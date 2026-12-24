@@ -368,3 +368,267 @@ def test_v1_1_two_tier_pilot_budget_gate_positive_and_negative() -> None:
     prior_drifted = {"all_verified_unchanged": True, "prefix_count": 3}
     r = r1_runner.evaluate_route1_pilot_v1_1_gate(_base_stages(), prior_before=prior_ok, prior_after=prior_drifted)
     assert r["prior_prefixes_immutable_ok"] is False and r["passed"] is False
+
+
+def test_parse_stages_local_partition_and_hdd_store_guard(tmp_path=None) -> None:
+    import tempfile
+    from pathlib import Path
+
+    assert r1_runner.parse_route1_stages(None) == r1_runner.ALL_ROUTE1_STAGES
+    assert r1_runner.parse_route1_stages("xshe_l2_v3, XSHE_SNAP_V4, xshe_l2_v3") == (
+        "XSHE_SNAP_V4", "XSHE_L2_V3",
+    )
+    assert r1_runner.parse_route1_stages(["XSHG_L2_V3", "XSHG_SNAP_V4"]) == (
+        "XSHG_SNAP_V4", "XSHG_L2_V3",
+    )
+    for bad in ("", "  ", "UNKNOWN_STAGE", "XSHE_SNAP_V4,BAD"):
+        with pytest.raises(ValueError):
+            r1_runner.parse_route1_stages(bad)
+
+    for bad_path in (
+        Path("/home/wangly/hdd-store/outputs/sirui/published/x"),
+        Path("/home/wenjie/hdd-store/outputs/sirui/imported/y"),
+    ):
+        with pytest.raises(ValueError, match="hdd-store"):
+            r1_runner._assert_not_hdd_store(bad_path)
+    ok_p = Path("/tmp/wangly-t0fp-w4-p1-data/published/t0fp-wave4/route1-xshe-v4-20261224")
+    assert r1_runner._assert_not_hdd_store(ok_p) == ok_p
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        day = "2024-01-02"
+        rec = np.zeros(2, dtype=PANEL_V4_ROW_DTYPE)
+        t0 = DECISION_CUTOFFS_NS_V2[1]
+        t1 = PM_WAKE_MAX_V4_NS
+        rec["decision_at_ns"] = [t0, t1]
+        rec["max_feature_available_at_ns"] = [t0 - SECOND_NS, t1 - SECOND_NS]
+        rec["code_idx"] = [0, 1]
+        rec["market_board"] = [2, 3]
+        rec["slot_id"] = [1, 17]
+        tbl = binary_to_panel_v4_table(
+            day, ["000001", "302132"], rec.tobytes(),
+            metadata={"t0fp_identity": "id1", "t0fp_market": "XSHE", "t0fp_date": day, "t0fp_input_sha256": "in1"},
+        )
+        pq_b = encode_lossless_zstd3_parquet_v4(tbl)
+        part = r1_runner.LocalDayPartition(root, "xshe_snap_v4", "id1", [day], max_bytes=10_000_000)
+        part.inspect()
+        assert part.verify_existing_day(day, "in1") is None
+        part.commit_day(
+            day, pq_b,
+            {
+                "date": day, "market": "XSHE", "identity": "id1", "input_sha256": "in1",
+                "parquet_bytes": len(pq_b), "parquet_sha256": r1_runner._sha256(pq_b),
+            },
+        )
+        part2 = r1_runner.LocalDayPartition(root, "xshe_snap_v4", "id1", [day], max_bytes=10_000_000)
+        part2.inspect()
+        assert part2.verify_existing_day(day, "in1") is not None
+        assert part2.verify_existing_day(day, "wrong_in") is None
+        assert part2.finalize_local()["object_count"] == 1
+        cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+        dec_b = r1_runner._load_decisions_bin_from_local_snap(root / "xshe_snap_v4", day, ["000001", "302132"], cat)
+        assert dec_b == extract_l2_decision_input_bytes_from_bin(rec.tobytes())
+        # Tamper shard bytes -> verify_existing_day must reject
+        (root / "xshe_snap_v4" / f"{day}.parquet").write_bytes(pq_b + b"x")
+        assert part2.verify_existing_day(day, "in1") is None
+
+
+def test_ingest_imported_xshe_seals_and_rejects_tamper(tmp_path=None) -> None:
+    import hashlib
+    import json
+    import tempfile
+    from pathlib import Path
+    from unittest import mock
+
+    class _FakeCtrl:
+        def __init__(self, objs: dict[str, bytes]) -> None:
+            self.objs = objs
+
+        def list_level(self, prefix: str, limit: int = 1000):
+            keys = sorted(k for k in self.objs if k.startswith(prefix) and "/" not in k[len(prefix):])
+            return keys, [], True
+
+        def head(self, key: str):
+            b = self.objs.get(key)
+            if b is None:
+                return None
+            return {"key": key, "bytes": len(b), "etag": f'"{hashlib.md5(b).hexdigest()}"'}
+
+        def delete_objects(self, keys: list[str]) -> None:
+            for k in keys:
+                self.objs.pop(k, None)
+
+        def get(self, key: str):
+            return self.objs.get(key)
+
+        def create(self, key: str, data: bytes) -> None:
+            self.objs[key] = bytes(data)
+
+    class _FakeStore:
+        def __init__(self) -> None:
+            self.objs: dict[str, bytes] = {}
+            self._ctrl = _FakeCtrl(self.objs)
+
+        def list_level(self, prefix: str, limit: int = 1000):
+            return self._ctrl.list_level(prefix, limit=limit)
+
+        def head(self, key: str):
+            return self._ctrl.head(key)
+
+        def get(self, key: str):
+            return self._ctrl.get(key)
+
+        def create(self, key: str, data: bytes) -> None:
+            self._ctrl.create(key, data)
+
+    def _build_fixture(root: Path, day: str, *, market: str = "XSHE", leak: bool = False, dup: bool = False) -> tuple[Path, list[dict]]:
+        imp = root / "imp"
+        (imp / "xshe_snap_v4").mkdir(parents=True)
+        (imp / "xshe_snap_v4_day_receipts").mkdir(parents=True)
+        (imp / "xshe_l2_v3").mkdir(parents=True)
+        (imp / "xshe_l2_v3_day_receipts").mkdir(parents=True)
+        t0 = DECISION_CUTOFFS_NS_V2[1]
+        t1 = t0 if dup else t0 + 15 * SECOND_NS
+
+        snap_rec = np.zeros(2, dtype=PANEL_V4_ROW_DTYPE)
+        snap_rec["decision_at_ns"] = [t0, t1]
+        snap_rec["max_feature_available_at_ns"] = [t0 + 1 if leak else t0 - SECOND_NS, t1 - SECOND_NS]
+        snap_rec["code_idx"] = [0, 0]
+        snap_rec["market_board"] = [2, 2]
+        snap_rec["slot_id"] = [1, 1]
+        snap_tbl = binary_to_panel_v4_table(
+            day, ["000001"], snap_rec.tobytes(),
+            metadata={"t0fp_identity": "snap_id", "t0fp_market": market, "t0fp_date": day, "t0fp_input_sha256": "si"},
+        ) if not (leak or dup) else None
+
+        if snap_tbl is None:
+            import pyarrow as pa
+            base_rec = snap_rec.copy()
+            base_rec["max_feature_available_at_ns"] = [t0 - SECOND_NS, t1 - SECOND_NS]
+            base_rec["decision_at_ns"] = [t0, t0 + 15 * SECOND_NS]
+            snap_tbl = binary_to_panel_v4_table(
+                day, ["000001"], base_rec.tobytes(),
+                metadata={"t0fp_identity": "snap_id", "t0fp_market": market, "t0fp_date": day, "t0fp_input_sha256": "si"},
+            )
+            if leak:
+                cols = dict(zip(snap_tbl.column_names, snap_tbl.columns))
+                cols["max_feature_available_at_ns"] = pa.array([t0 + 1, t0], type=pa.int64())
+                snap_tbl = pa.table(cols, metadata=snap_tbl.schema.metadata)
+            if dup:
+                cols = dict(zip(snap_tbl.column_names, snap_tbl.columns))
+                cols["decision_at_ns"] = pa.array([t0, t0], type=pa.int64())
+                snap_tbl = pa.table(cols, metadata=snap_tbl.schema.metadata)
+        snap_pq = encode_lossless_zstd3_parquet_v4(snap_tbl)
+        (imp / f"xshe_snap_v4/{day}.parquet").write_bytes(snap_pq)
+        snap_dr = r1_runner._encode_json({
+            "date": day, "market": "XSHE", "identity": "snap_id", "input_sha256": "si",
+            "parquet_bytes": len(snap_pq), "parquet_sha256": r1_runner._sha256(snap_pq),
+        }) + b"\n"
+        (imp / f"xshe_snap_v4_day_receipts/{day}.json").write_bytes(snap_dr)
+        snap_led = r1_runner._encode_json({
+            "market": "XSHE", "identity": "snap_id", "git_revision": "abc123",
+            "prefix": "outputs/sirui/trials/t0fp-wave4-xshe-snap-v4-20261224/",
+        }) + b"\n"
+        (imp / "xshe_snap_v4_ledger.json").write_bytes(snap_led)
+
+        l2_rec = np.zeros(2, dtype=L2_V3_ROW_DTYPE)
+        l2_rec["decision_at_ns"] = [t0, t0 + 15 * SECOND_NS]
+        l2_rec["max_l2_available_at_ns"] = [t0 - SECOND_NS, t0]
+        l2_rec["code_idx"] = [0, 0]
+        l2_rec["slot_id"] = [1, 1]
+        l2_rec["valid_mask"] = [1, 1]
+        l2_tbl = binary_to_l2_v3_table(
+            day, ["000001"], l2_rec.tobytes(),
+            metadata={"t0fp_identity": "l2_id", "t0fp_market": "XSHE", "t0fp_date": day, "t0fp_input_sha256": "li"},
+        )
+        l2_pq = encode_lossless_zstd3_parquet_v4(l2_tbl)
+        (imp / f"xshe_l2_v3/{day}.parquet").write_bytes(l2_pq)
+        l2_dr = r1_runner._encode_json({
+            "date": day, "market": "XSHE", "identity": "l2_id", "input_sha256": "li",
+            "parquet_bytes": len(l2_pq), "parquet_sha256": r1_runner._sha256(l2_pq),
+        }) + b"\n"
+        (imp / f"xshe_l2_v3_day_receipts/{day}.json").write_bytes(l2_dr)
+        l2_led = r1_runner._encode_json({
+            "market": "XSHE", "identity": "l2_id", "git_revision": "abc123",
+            "prefix": "outputs/sirui/trials/t0fp-wave4-xshe-l2-v3-20261224/",
+        }) + b"\n"
+        (imp / "xshe_l2_v3_ledger.json").write_bytes(l2_led)
+
+        files = []
+        for p in sorted(imp.rglob("*")):
+            if p.is_file():
+                rel = p.relative_to(imp).as_posix()
+                b = p.read_bytes()
+                files.append({"path": rel, "bytes": len(b), "sha256": r1_runner._sha256(b)})
+        man_b = r1_runner._encode_json({"run_id": "r1", "producer": "wangly", "files": files}) + b"\n"
+        (imp / "TRANSFER_MANIFEST.json").write_bytes(man_b)
+        mark_b = r1_runner._encode_json({
+            "run_id": "r1", "producer": "wangly", "manifest_sha256": r1_runner._sha256(man_b),
+        }) + b"\n"
+        (imp / "_IMPORT_VERIFIED").write_bytes(mark_b)
+        return imp, files
+
+    # Fake seal to avoid invoking external storage_lifecycle_cli subprocess in unit test
+    def _fake_seal(self, work_dir, git_revision, repo_root, **kwargs):
+        self.store.create(self.prefix + "_keys.jsonl.gz", b"k")
+        self.store.create(self.prefix + "_ledger.json", b'{"objects":1}')
+        self.sealed = True
+        return {
+            "sealed": True, "ledger": {"objects": len(self.days)},
+            "ledger_sha256": r1_runner._sha256(b'{"objects":1}'),
+            "keys_sha256": r1_runner._sha256(b"k"),
+            "total_bytes": self.total_bytes(), "object_count": len(self.days),
+        }
+
+    day = "2024-06-24"
+    with tempfile.TemporaryDirectory() as td:
+        imp, _ = _build_fixture(Path(td), day)
+        fstore = _FakeStore()
+        # Seed a stale unsealed valid Parquet object with mismatched identity that must be purged
+        stale_k = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v4-20261224/2024-06-24.parquet"
+        stale_rec = np.zeros(1, dtype=PANEL_V4_ROW_DTYPE)
+        stale_rec["decision_at_ns"] = [DECISION_CUTOFFS_NS_V2[1]]
+        stale_rec["max_feature_available_at_ns"] = [DECISION_CUTOFFS_NS_V2[1] - SECOND_NS]
+        stale_rec["code_idx"] = [0]
+        stale_rec["market_board"] = [2]
+        stale_rec["slot_id"] = [1]
+        stale_tbl = binary_to_panel_v4_table(
+            day, ["000001"], stale_rec.tobytes(),
+            metadata={"t0fp_identity": "stale_old_id", "t0fp_market": "XSHE", "t0fp_date": day, "t0fp_input_sha256": "stale_in"},
+        )
+        fstore.create(stale_k, encode_lossless_zstd3_parquet_v4(stale_tbl))
+        with mock.patch.object(r1_runner.SealedDayPartition, "seal", _fake_seal):
+            res = r1_runner.ingest_imported_xshe(
+                import_dir=imp, work_dir=Path(td) / "work", store=fstore,
+                days_override=[day], skip_system_checks=True,
+            )
+        assert res["new_prefixes"]["XSHE_SNAP_V4"]["object_count"] == 1
+        assert res["new_prefixes"]["XSHE_SNAP_V4"]["purged_unsealed_days"] == 1
+        assert res["new_prefixes"]["XSHE_L2_V3"]["object_count"] == 1
+        assert_zero_security_codes(res)
+
+    # Tampered SHA-256 rejected
+    with tempfile.TemporaryDirectory() as td:
+        imp, _ = _build_fixture(Path(td), day)
+        p = imp / f"xshe_snap_v4/{day}.parquet"
+        p.write_bytes(p.read_bytes() + b"X")
+        with pytest.raises(RuntimeError, match="SHA-256"):
+            r1_runner.ingest_imported_xshe(
+                import_dir=imp, work_dir=Path(td) / "work", store=_FakeStore(),
+                days_override=[day], skip_system_checks=True,
+            )
+
+    # Causality violation, duplicate key, and wrong market rejected
+    for kw, msg in (
+        ({"leak": True}, "因果"),
+        ({"dup": True}, "重复"),
+        ({"market": "XSHG"}, "元数据"),
+    ):
+        with tempfile.TemporaryDirectory() as td:
+            imp, _ = _build_fixture(Path(td), day, **kw)
+            with mock.patch.object(r1_runner.SealedDayPartition, "seal", _fake_seal):
+                with pytest.raises(RuntimeError, match=msg):
+                    r1_runner.ingest_imported_xshe(
+                        import_dir=imp, work_dir=Path(td) / "work", store=_FakeStore(),
+                        days_override=[day], skip_system_checks=True,
+                    )

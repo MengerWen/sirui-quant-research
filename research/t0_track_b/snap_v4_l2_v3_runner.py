@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -52,6 +53,7 @@ from .panel_v4_schema import (
     assert_lossless_table_roundtrip,
     binary_to_l2_v3_table,
     binary_to_panel_v4_table,
+    count_duplicate_decision_code_rows,
     encode_lossless_zstd3_parquet_v4,
     extract_l2_decision_input_bytes_from_bin,
     extract_l2_decision_input_bytes_from_table,
@@ -86,8 +88,17 @@ from .xshe_panel_runner import (
 )
 
 CONTRACT_SCHEMA_ROUTE1 = "t0fp.wave4.route1_three_track_interface_contract.v1_1"
+ALL_ROUTE1_STAGES: tuple[str, ...] = ("XSHG_SNAP_V4", "XSHE_SNAP_V4", "XSHG_L2_V3", "XSHE_L2_V3")
 ROUTE1_PROBES: tuple[str, ...] = ("2024-01-02", "2024-06-24", "2024-10-08")
 ROUTE1_STRATIFIED_WEIGHTS: tuple[float, ...] = (0.45, 0.45, 0.10)
+
+WANGLY_CALENDAR_KEY = "outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01/calendar.json"
+WANGLY_L1_MANIFEST_KEY = "outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs/manifest.json"
+WANGLY_L1_MANIFEST_SHA256 = "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a"
+WANGLY_INDUSTRY_PREFIX = "outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01/industry/"
+HDD_STORE_FORBIDDEN_ROOTS: tuple[str, ...] = ("/home/wangly/hdd-store", "/home/wenjie/hdd-store")
+MIN_LOCAL_STAGING_FREE_BYTES = 20 << 30
+DEFAULT_WANGLY_IMPORT_DIR = Path("/home/wenjie/hdd-store/outputs/sirui/imported/wangly/t0fp-wave4/route1-xshe-v4-20261224")
 
 XSHG_SNAP_V4_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshg-snap-v4-20261224/"
 XSHE_SNAP_V4_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v4-20261224/"
@@ -1507,6 +1518,330 @@ def run_route1_pilot(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_
     return admit_doc
 
 
+def parse_route1_stages(raw: str | Sequence[str] | None) -> tuple[str, ...]:
+    """Parse and canonically order a comma-separated or sequence subset of Route 1 stages."""
+    if raw is None:
+        return ALL_ROUTE1_STAGES
+    if isinstance(raw, str):
+        tokens = [tok.strip().upper() for tok in raw.split(",") if tok.strip()]
+    else:
+        tokens = [str(tok).strip().upper() for tok in raw if str(tok).strip()]
+    if not tokens:
+        raise ValueError("Route 1 --stages 不可为空")
+    unknown = sorted(set(tokens) - set(ALL_ROUTE1_STAGES))
+    if unknown:
+        raise ValueError(f"未知 Route 1 阶段: {unknown}; 允许值={list(ALL_ROUTE1_STAGES)}")
+    wanted = set(tokens)
+    return tuple(st for st in ALL_ROUTE1_STAGES if st in wanted)
+
+
+def _assert_not_hdd_store(path: Path) -> Path:
+    """Block writing --local-output-root directly into S3FS-mounted hdd-store."""
+    raw_s = path.as_posix().rstrip("/")
+    res_s = path.resolve(strict=False).as_posix().rstrip("/")
+    for cand in (raw_s, res_s):
+        for bad in HDD_STORE_FORBIDDEN_ROOTS:
+            if cand == bad or cand.startswith(bad + "/"):
+                raise ValueError(f"--local-output-root 严禁指向 S3FS hdd-store: {path}")
+    return path
+
+
+def _resolve_s3_bucket(requested: str) -> str:
+    if requested in ("wenjie", "wangly"):
+        return requested
+    user = os.environ.get("USER") or os.environ.get("LOGNAME") or ""
+    if user == "wangly" or (Path("/home/wangly").is_dir() and not Path("/home/wenjie").is_dir()):
+        return "wangly"
+    return "wenjie"
+
+
+def _atomic_write_bytes(path: Path, payload: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}.{threading.get_ident()}")
+    try:
+        tmp.write_bytes(payload)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def _load_route1_calendar(store: PayloadNativeS3) -> list[str]:
+    from prepare_szse344_model_inputs import unwrap
+    from t0_stage0_contracts import calendar_check
+    from t0_stage0_inputs import CALENDAR_SHA, load_calendar
+
+    try:
+        return calendar_check(load_calendar(store._ctrl))
+    except Exception:
+        raw = store.get(WANGLY_CALENDAR_KEY)
+        if raw is None or _sha256(raw) != CALENDAR_SHA:
+            raise RuntimeError("未能从 S3 校验加载 425 日开发日历")
+        doc = unwrap(json.loads(raw))
+        days = doc["dates"] if isinstance(doc, dict) else doc
+        return calendar_check([d for d in days if "2024-01-02" <= d <= DEV_MAX_DATE])
+
+
+def preload_xshe_l1_and_priors_from_wangly_s3(
+    store: PayloadNativeS3,
+    wanted_days: Sequence[str],
+) -> tuple[
+    dict[str, list[dict[str, Any]]],
+    dict[tuple[str, str, str], str],
+    dict[tuple[str, str, str], float],
+]:
+    """Read-only zero-SQL preload of XSHE (00 + 30x) L1 universe and <= T-1 priors from wangly S3."""
+    days_sorted = sorted({str(d) for d in wanted_days})
+    if not days_sorted:
+        return {}, {}, {}
+    max_ym = days_sorted[-1][:7]
+    if max_ym > DEV_MAX_DATE[:7]:
+        raise ValueError(f"wangly L1 预载月份越界: {max_ym}")
+    wanted_set = set(days_sorted)
+    months_all = _iter_months(DAILY_REF_PRIOR_START_YM, max_ym)
+    months_wanted = sorted({d[:7] for d in days_sorted})
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+
+    man_raw = store.get(WANGLY_L1_MANIFEST_KEY)
+    if man_raw is None or _sha256(man_raw) != WANGLY_L1_MANIFEST_SHA256:
+        raise RuntimeError("wangly L1 manifest 缺失或 SHA-256 不符")
+    man_doc = json.loads(man_raw)
+    fmap = {str(r["month"]): str(r["path"]).replace("/home/wangly/hdd-store/", "") for r in man_doc["files"]}
+
+    ks_ind, _, _ = store.list_level(WANGLY_INDUSTRY_PREFIX)
+    stamps = sorted(
+        k.rsplit("/", 1)[-1].removesuffix(".parquet")
+        for k in ks_ind
+        if k.endswith(".parquet") and k.rsplit("/", 1)[-1].removesuffix(".parquet") <= DEV_MAX_DATE
+    )
+    ind_cache: dict[str, dict[str, str]] = {}
+    ind_stamp_by_day: dict[str, str] = {}
+    for d in days_sorted:
+        prev_st = [st for st in stamps if st < d]
+        if not prev_st:
+            raise RuntimeError(f"wangly 行业快照缺失: {d}")
+        chosen = prev_st[-1]
+        ind_stamp_by_day[d] = chosen
+        if chosen not in ind_cache:
+            iraw = store.get(f"{WANGLY_INDUSTRY_PREFIX}{chosen}.parquet")
+            if iraw is None:
+                raise FileNotFoundError(f"缺少 wangly 行业快照: {chosen}")
+            ti = cat.read_parquet_bytes(
+                iraw,
+                columns=["code", "industry"],
+                partition_date=chosen,
+                has_verified_partition_bound=True,
+                source_label=f"wangly_industry_{chosen}",
+            ).to_pydict()
+            ind_cache[chosen] = {
+                str(c)[:6]: ("" if v is None else str(v))
+                for c, v in zip(ti["code"], ti["industry"])
+            }
+
+    dp_map: dict[tuple[str, str], tuple[int, bool]] = {}
+    st_map: dict[tuple[str, str], bool] = {}
+    for ym in months_wanted:
+        y, mo = ym.split("-")
+        ks_dp, _, _ = store.list_level(f"outputs/sirui/algobench/anchors/raw/reference/daily_price/year={y}/month={mo}/")
+        dp_keys = [k for k in ks_dp if "xshe" in k and k.endswith(".parquet")]
+        if not dp_keys:
+            raise FileNotFoundError(f"缺少 {ym} wangly 深市 daily_price")
+        tdp = cat.read_parquet_bytes(
+            store.get(dp_keys[0]),
+            columns=["date", "code", "num_trades", "is_suspended"],
+            has_verified_partition_bound=False,
+            source_label=dp_keys[0],
+            date_col="date",
+        ).to_pydict()
+        for d_v, c_v, tr_v, su_v in zip(tdp["date"], tdp["code"], tdp["num_trades"], tdp["is_suspended"]):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set:
+                continue
+            cs = str(c_v)[:6]
+            if not (cs.startswith("00") or cs.startswith("30")):
+                continue
+            tr_i = 0 if tr_v is None or (isinstance(tr_v, float) and np.isnan(tr_v)) else int(tr_v)
+            dp_map[(ds, cs)] = (max(0, tr_i), bool(su_v))
+
+        ks_st, _, _ = store.list_level(f"outputs/sirui/algobench/anchors/raw/reference/st_status/year={y}/month={mo}/")
+        st_keys = [k for k in ks_st if "xshe" in k and k.endswith(".parquet")]
+        if not st_keys:
+            raise FileNotFoundError(f"缺少 {ym} wangly 深市 st_status")
+        tst = cat.read_parquet_bytes(
+            store.get(st_keys[0]),
+            columns=["date", "code", "is_st"],
+            has_verified_partition_bound=False,
+            source_label=st_keys[0],
+            date_col="date",
+        ).to_pydict()
+        for d_v, c_v, is_v in zip(tst["date"], tst["code"], tst["is_st"]):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set:
+                continue
+            cs = str(c_v)[:6]
+            if not (cs.startswith("00") or cs.startswith("30")):
+                continue
+            st_map[(ds, cs)] = bool(is_v)
+
+    prev_close_map: dict[tuple[str, str, str], str] = {}
+    turnover_records: list[tuple[str, str, str, float]] = []
+    day_buckets: dict[str, dict[str, dict[str, Any]]] = {}
+    for ym in months_all:
+        key_l1 = fmap.get(ym)
+        if not key_l1:
+            raise FileNotFoundError(f"wangly L1 manifest 缺少月份: {ym}")
+        raw_l1 = store.get(key_l1)
+        if raw_l1 is None:
+            raise FileNotFoundError(f"缺少 wangly L1 月表: {key_l1}")
+        tl = cat.read_parquet_bytes(
+            raw_l1,
+            columns=["date", "code", "market", "prev_close", "limit_up", "limit_down", "total_turnover", "volume"],
+            has_verified_partition_bound=False,
+            source_label=key_l1,
+            date_col="date",
+        ).to_pydict()
+        for d_v, c_v, mk_v, pc_v, lu_v, ld_v, tt_v, vol_v in zip(
+            tl["date"], tl["code"], tl["market"], tl["prev_close"],
+            tl["limit_up"], tl["limit_down"], tl["total_turnover"], tl["volume"],
+        ):
+            if str(mk_v) != "szse":
+                continue
+            cs = str(c_v)[:6]
+            if len(cs) != 6 or not cs.isdigit() or not (cs.startswith("00") or cs.startswith("30")):
+                continue
+            ds = str(d_v)[:10]
+            tt_f = np.nan if tt_v is None else float(tt_v)
+            turnover_records.append((ds, "XSHE", cs, tt_f))
+            if ds in wanted_set:
+                pc_s = _fmt_opt_price(pc_v)
+                if pc_s is not None:
+                    prev_close_map[(ds, "XSHE", cs)] = pc_s
+                tr_i, dp_susp = dp_map.get((ds, cs), (0, True))
+                vol_f = 0.0 if vol_v is None or not np.isfinite(float(vol_v)) else float(vol_v)
+                halted = (vol_f <= 0.0) or bool(dp_susp) or (tr_i == 0)
+                up_s = "NULL" if lu_v is None or not np.isfinite(float(lu_v)) or float(lu_v) <= 0.0 else f"{float(lu_v):.6f}"
+                dn_s = "NULL" if ld_v is None or not np.isfinite(float(ld_v)) or float(ld_v) <= 0.0 else f"{float(ld_v):.6f}"
+                ind_s = ind_cache[ind_stamp_by_day[ds]].get(cs, "")
+                sec_etf = INDUSTRY_TO_SECTOR_ETF_159.get(ind_s, "159915" if cs.startswith("30") else "159922")
+                day_buckets.setdefault(ds, {})[cs] = {
+                    "code": cs,
+                    "trades": int(tr_i),
+                    "halted": halted,
+                    "up": up_s,
+                    "down": dn_s,
+                    "st": bool(st_map.get((ds, cs), False)),
+                    "sector_etf": sec_etf,
+                }
+
+    by_day: dict[str, list[dict[str, Any]]] = {}
+    for ds in days_sorted:
+        stock_dict = day_buckets.get(ds, {})
+        rows = [stock_dict[c] for c in sorted(stock_dict)]
+        if len(rows) < 2500:
+            raise RuntimeError(f"{ds} wangly 深市 XSHE L1 证券池数量异常偏低: {len(rows)}")
+        by_day[ds] = rows
+    prior_t3m_map = compute_causal_prior_t3m_map(turnover_records, days_sorted)
+    return by_day, prev_close_map, prior_t3m_map
+
+
+class LocalDayPartition:
+    """Zero-S3 local /tmp staging partition mirroring SealedDayPartition for intranet transfer."""
+
+    def __init__(
+        self,
+        root_dir: Path,
+        stage_key: str,
+        identity: str,
+        days: list[str],
+        max_bytes: int,
+    ) -> None:
+        self.root_dir = _assert_not_hdd_store(root_dir)
+        self.stage_key = stage_key
+        self.data_dir = self.root_dir / stage_key
+        self.receipt_cache_dir = self.root_dir / f"{stage_key}_day_receipts"
+        self.identity = identity
+        self.days = list(days)
+        self.max_bytes = max_bytes
+        self.sealed = False
+        self.seen: dict[str, dict[str, Any]] = {}
+        self.existing_by_day: dict[str, dict[str, Any]] = {}
+
+    def data_key(self, day: str) -> str:
+        return f"{self.stage_key}/{day}.parquet"
+
+    def data_path(self, day: str) -> Path:
+        return self.data_dir / f"{day}.parquet"
+
+    def local_receipt_path(self, day: str) -> Path:
+        return self.receipt_cache_dir / f"{day}.json"
+
+    def inspect(self) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.receipt_cache_dir.mkdir(parents=True, exist_ok=True)
+        for d in self.days:
+            dp = self.data_path(d)
+            rp = self.local_receipt_path(d)
+            if dp.is_file() and rp.is_file():
+                sz = int(dp.stat().st_size)
+                if sz > 0:
+                    rec = json.loads(rp.read_bytes())
+                    self.seen[self.data_key(d)] = {"key": self.data_key(d), "bytes": sz}
+                    self.existing_by_day[d] = rec
+
+    def total_bytes(self) -> int:
+        return sum(int(v["bytes"]) for v in self.seen.values())
+
+    def verify_existing_day(self, day: str, expected_input_sha: str | None = None) -> dict[str, Any] | None:
+        dp = self.data_path(day)
+        cached = self.existing_by_day.get(day)
+        if cached is None or not dp.is_file():
+            return None
+        if cached.get("identity") != self.identity:
+            return None
+        if expected_input_sha is not None and cached.get("input_sha256") != expected_input_sha:
+            return None
+        raw = dp.read_bytes()
+        if len(raw) != int(cached.get("parquet_bytes", -1)):
+            return None
+        if _sha256(raw) != cached.get("parquet_sha256"):
+            return None
+        return cached
+
+    def commit_day(self, day: str, parquet_bytes: bytes, receipt_doc: dict[str, Any]) -> None:
+        if self.total_bytes() + len(parquet_bytes) > self.max_bytes:
+            raise RuntimeError(f"本地暂存字节超出上限 {self.max_bytes}")
+        _atomic_write_bytes(self.data_path(day), parquet_bytes)
+        _atomic_write_bytes(self.local_receipt_path(day), _encode_json(receipt_doc) + b"\n")
+        self.seen[self.data_key(day)] = {"key": self.data_key(day), "bytes": len(parquet_bytes)}
+        self.existing_by_day[day] = receipt_doc
+
+    def finalize_local(self) -> dict[str, Any]:
+        missing = [d for d in sorted(self.days) if self.data_key(d) not in self.seen]
+        if missing:
+            raise RuntimeError(f"本地暂存 {self.stage_key} 缺失 {len(missing)} 天（如 {missing[:5]}）")
+        return {
+            "sealed": False,
+            "total_bytes": self.total_bytes(),
+            "object_count": len(self.days),
+            "ledger_sha256": "",
+            "keys_sha256": "",
+        }
+
+
+def _load_decisions_bin_from_local_snap(
+    snap_dir: Path,
+    day: str,
+    codes_sorted: list[str],
+    cat: DevSealedCatalog,
+) -> bytes:
+    path = snap_dir / f"{day}.parquet"
+    if not path.is_file():
+        raise FileNotFoundError(f"缺少前置本地 Snap v4 分片以构造 L2 v3 决策向量: {path}")
+    tbl = read_sealed_parquet_bytes(
+        cat, path.read_bytes(), day=day, columns=["code", "slot_id", "trigger_kind", "decision_at_ns"], source_label=str(path)
+    )
+    return extract_l2_decision_input_bytes_from_table(tbl, codes_sorted)
+
+
 def _run_snap_v4_full(
     *,
     store: PayloadNativeS3,
@@ -1522,32 +1857,41 @@ def _run_snap_v4_full(
     etf_cache_dir: Path,
     git_revision: str,
     repo_root: Path,
+    local_output_root: Path | None = None,
 ) -> dict[str, Any]:
     from snapshot.account_sql import account_sql_limit
 
+    stage_key = f"{market.lower()}_snap_v4"
     ident, exe_sha, prep_sha = _snap_v4_identity(bin_dir, market)
     max_b = STAGE_MAX_BYTES[f"{market}_SNAP_V4"]
-    tmp_bin_dir = work_dir / f"tmp_{market.lower()}_snap_v4"
+    tmp_bin_dir = work_dir / f"tmp_{stage_key}"
     tmp_bin_dir.mkdir(parents=True, exist_ok=True)
-    part = SealedDayPartition(
-        store, prefix, ident, days,
-        receipt_cache_dir=work_dir / f"{market.lower()}_snap_v4_day_receipts",
-        max_bytes=max_b,
-        protected_prefixes=PROTECTED_PREFIX_TUPLE,
-    )
+    part: SealedDayPartition | LocalDayPartition
+    if local_output_root is not None:
+        part = LocalDayPartition(local_output_root, stage_key, ident, days, max_bytes=max_b)
+    else:
+        part = SealedDayPartition(
+            store, prefix, ident, days,
+            receipt_cache_dir=work_dir / f"{stage_key}_day_receipts",
+            max_bytes=max_b,
+            protected_prefixes=PROTECTED_PREFIX_TUPLE,
+        )
     part.inspect()
 
     t0 = time.monotonic()
     pending: list[tuple[str, bytes, list[str]]] = []
     reused = 0
-    for d in days:
-        req_b, codes_s = build_snap_v4_day_request(
-            d, market, all_l1[d], prev_close_map, prior_t3m_map, include_reference_etfs=True
-        )
-        if part.sealed or part.verify_existing_day(d, _sha256(req_b)) is not None:
-            reused += 1
-        else:
-            pending.append((d, req_b, codes_s))
+    if part.sealed:
+        reused = len(days)
+    else:
+        for d in days:
+            req_b, codes_s = build_snap_v4_day_request(
+                d, market, all_l1[d], prev_close_map, prior_t3m_map, include_reference_etfs=True
+            )
+            if part.verify_existing_day(d, _sha256(req_b)) is not None:
+                reused += 1
+            else:
+                pending.append((d, req_b, codes_s))
 
     if pending and not part.sealed:
         commit_lock = threading.Lock()
@@ -1586,12 +1930,13 @@ def _run_snap_v4_full(
                         mem_p = check_cgroup_zero_swap()
                         check_track_b_capacity(store, 0)
                         print(json.dumps({
-                            "stage": f"{market.lower()}_snap_v4",
+                            "stage": stage_key,
+                            "mode": ("local" if local_output_root is not None else "s3"),
                             "committed": done_cnt,
                             "pending_total": len(pending),
                             "reused": reused,
                             "elapsed_s": round(time.monotonic() - t0, 2),
-                            "s3_bytes": part.total_bytes(),
+                            "bytes": part.total_bytes(),
                             "memory_peak_mb": round(mem_p["peak"] / (1024 * 1024), 1),
                             "swap": mem_p["swap_current"],
                         }), flush=True)
@@ -1599,14 +1944,18 @@ def _run_snap_v4_full(
 
     all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day and part.existing_by_day[d].get("diagnostics")]
     diag_agg = _aggregate_snap_v4(all_day_metrics) if all_day_metrics else {}
-    seal_res = part.seal(
-        work_dir=work_dir, git_revision=git_revision, repo_root=repo_root,
-        report_path="PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
-        consumer="t0-fp-wave4-20261224",
-    )
+    if isinstance(part, LocalDayPartition):
+        seal_res = part.finalize_local()
+    else:
+        seal_res = part.seal(
+            work_dir=work_dir, git_revision=git_revision, repo_root=repo_root,
+            report_path="PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
+            consumer="t0-fp-wave4-20261224",
+        )
     out_doc = {
-        "schema": f"t0fp.wave4.{market.lower()}_snap_v4_ledger.v1",
+        "schema": f"t0fp.wave4.{stage_key}_ledger.v1",
         "prefix": prefix,
+        "storage_mode": ("local_staging" if local_output_root is not None else "s3_sealed"),
         "market": market,
         "boards": (["60", "688"] if market == "XSHG" else ["00", "30"]),
         "row_bytes": 448,
@@ -1630,7 +1979,10 @@ def _run_snap_v4_full(
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
     }
     assert_zero_security_codes(out_doc)
-    (export_dir / f"{market.lower()}_snap_v4_ledger.json").write_bytes(_encode_json(out_doc) + b"\n")
+    payload = _encode_json(out_doc) + b"\n"
+    _atomic_write_bytes(export_dir / f"{stage_key}_ledger.json", payload)
+    if local_output_root is not None:
+        _atomic_write_bytes(local_output_root / f"{stage_key}_ledger.json", payload)
     return out_doc
 
 
@@ -1648,44 +2000,60 @@ def _run_l2_v3_full(
     all_l1: dict[str, list[dict[str, Any]]],
     git_revision: str,
     repo_root: Path,
+    local_output_root: Path | None = None,
 ) -> dict[str, Any]:
     from snapshot.account_sql import account_sql_limit
 
+    stage_key = f"{market.lower()}_l2_v3"
+    snap_stage_key = f"{market.lower()}_snap_v4"
     ident, exe_sha, prep_sha = _l2_v3_identity(bin_dir, market, snap_ident)
     max_b = STAGE_MAX_BYTES[f"{market}_L2_V3"]
-    tmp_bin_dir = work_dir / f"tmp_{market.lower()}_l2_v3"
+    tmp_bin_dir = work_dir / f"tmp_{stage_key}"
     tmp_bin_dir.mkdir(parents=True, exist_ok=True)
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
-    part = SealedDayPartition(
-        store, prefix, ident, days,
-        receipt_cache_dir=work_dir / f"{market.lower()}_l2_v3_day_receipts",
-        max_bytes=max_b,
-        protected_prefixes=PROTECTED_PREFIX_TUPLE,
-    )
+    part: SealedDayPartition | LocalDayPartition
+    if local_output_root is not None:
+        part = LocalDayPartition(local_output_root, stage_key, ident, days, max_bytes=max_b)
+    else:
+        part = SealedDayPartition(
+            store, prefix, ident, days,
+            receipt_cache_dir=work_dir / f"{stage_key}_day_receipts",
+            max_bytes=max_b,
+            protected_prefixes=PROTECTED_PREFIX_TUPLE,
+        )
     part.inspect()
 
     t0 = time.monotonic()
     pending_days: list[tuple[str, bytes, list[str]]] = []
     reused = 0
-    for d in days:
-        req_b, codes_s = build_snap_v4_day_request(d, market, all_l1[d], {}, {}, include_reference_etfs=False)
-        if part.sealed:
-            reused += 1
-            continue
-        dk = part.data_key(d)
-        cached = part.existing_by_day.get(d)
-        if (
-            dk in part.seen
-            and cached is not None
-            and cached.get("identity") == ident
-            and int(cached.get("parquet_bytes", -1)) == int(part.seen[dk]["bytes"])
-        ):
-            reused += 1
-        else:
-            pending_days.append((d, req_b, codes_s))
+    if part.sealed:
+        reused = len(days)
+    else:
+        for d in days:
+            req_b, codes_s = build_snap_v4_day_request(d, market, all_l1[d], {}, {}, include_reference_etfs=False)
+            if isinstance(part, LocalDayPartition):
+                if part.verify_existing_day(d) is not None:
+                    reused += 1
+                else:
+                    pending_days.append((d, req_b, codes_s))
+            else:
+                dk = part.data_key(d)
+                cached = part.existing_by_day.get(d)
+                if (
+                    dk in part.seen
+                    and cached is not None
+                    and cached.get("identity") == ident
+                    and int(cached.get("parquet_bytes", -1)) == int(part.seen[dk]["bytes"])
+                ):
+                    reused += 1
+                else:
+                    pending_days.append((d, req_b, codes_s))
 
     def _run_day(d_c: str, r_c: bytes, c_c: list[str]) -> tuple[bytes, dict[str, Any]]:
-        dec_b = _load_decisions_bin_from_s3_snap(store, snap_prefix, d_c, c_c, cat)
+        if local_output_root is not None:
+            dec_b = _load_decisions_bin_from_local_snap(local_output_root / snap_stage_key, d_c, c_c, cat)
+        else:
+            dec_b = _load_decisions_bin_from_s3_snap(store, snap_prefix, d_c, c_c, cat)
         return invoke_cpp_l2_v3(
             bin_dir, d_c, market, r_c, c_c, dec_b, tmp_bin_dir,
             prepared=True, threads=FIXED_THREADS_PER_LANE, sql_workers=FIXED_SQL_WORKERS,
@@ -1724,12 +2092,13 @@ def _run_l2_v3_full(
                         mem_p = check_cgroup_zero_swap()
                         check_track_b_capacity(store, 0)
                         print(json.dumps({
-                            "stage": f"{market.lower()}_l2_v3",
+                            "stage": stage_key,
+                            "mode": ("local" if local_output_root is not None else "s3"),
                             "committed": done_cnt,
                             "pending_total": len(pending_days),
                             "reused": reused,
                             "elapsed_s": round(time.monotonic() - t0, 2),
-                            "s3_bytes": part.total_bytes(),
+                            "bytes": part.total_bytes(),
                             "memory_peak_mb": round(mem_p["peak"] / (1024 * 1024), 1),
                             "swap": mem_p["swap_current"],
                         }), flush=True)
@@ -1737,14 +2106,18 @@ def _run_l2_v3_full(
 
     all_day_metrics = [part.existing_by_day[d] for d in days if d in part.existing_by_day and part.existing_by_day[d].get("diagnostics")]
     diag_agg = _aggregate_l2_v3(all_day_metrics) if all_day_metrics else {}
-    seal_res = part.seal(
-        work_dir=work_dir, git_revision=git_revision, repo_root=repo_root,
-        report_path="PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
-        consumer="t0-fp-wave4-20261224",
-    )
+    if isinstance(part, LocalDayPartition):
+        seal_res = part.finalize_local()
+    else:
+        seal_res = part.seal(
+            work_dir=work_dir, git_revision=git_revision, repo_root=repo_root,
+            report_path="PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
+            consumer="t0-fp-wave4-20261224",
+        )
     out_doc = {
-        "schema": f"t0fp.wave4.{market.lower()}_l2_v3_ledger.v1",
+        "schema": f"t0fp.wave4.{stage_key}_ledger.v1",
         "prefix": prefix,
+        "storage_mode": ("local_staging" if local_output_root is not None else "s3_sealed"),
         "market": market,
         "boards": (["60", "688"] if market == "XSHG" else ["00", "30"]),
         "row_bytes": 48,
@@ -1767,25 +2140,55 @@ def _run_l2_v3_full(
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
     }
     assert_zero_security_codes(out_doc)
-    (export_dir / f"{market.lower()}_l2_v3_ledger.json").write_bytes(_encode_json(out_doc) + b"\n")
+    payload = _encode_json(out_doc) + b"\n"
+    _atomic_write_bytes(export_dir / f"{stage_key}_ledger.json", payload)
+    if local_output_root is not None:
+        _atomic_write_bytes(local_output_root / f"{stage_key}_ledger.json", payload)
     return out_doc
 
 
-def run_route1_full(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_revision: str) -> dict[str, Any]:
+def run_route1_full(
+    *,
+    bin_dir: Path,
+    work_dir: Path,
+    etf_cache_dir: Path,
+    git_revision: str,
+    stages: Sequence[str] | str | None = None,
+    local_output_root: Path | None = None,
+    s3_bucket: str = "auto",
+) -> dict[str, Any]:
     from snapshot.account_sql import account_sql_limit
-    from t0_stage0_contracts import calendar_check
-    from t0_stage0_inputs import load_calendar
+
+    stages_tuple = parse_route1_stages(stages)
+    bucket = _resolve_s3_bucket(s3_bucket)
+    if local_output_root is not None:
+        local_output_root = _assert_not_hdd_store(local_output_root)
+        local_output_root.mkdir(parents=True, exist_ok=True)
+        local_free = shutil.disk_usage(local_output_root).free
+        if local_free < MIN_LOCAL_STAGING_FREE_BYTES:
+            raise RuntimeError(f"本地暂存盘可用空间不足 20 GiB: {local_free}")
+    elif bucket != "wenjie":
+        raise RuntimeError("非 wenjie 节点必须传 --local-output-root，严禁向 wangly S3 写入新对象")
 
     check_cgroup_zero_swap()
     if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"启动前 account_sql_limit != 2: {account_sql_limit()}")
-    if not etf_cache_dir.is_dir():
-        raise FileNotFoundError(f"etf_cache 目录不存在，严禁重建: {etf_cache_dir}")
+    if bucket == "wenjie":
+        if not etf_cache_dir.is_dir():
+            raise FileNotFoundError(f"etf_cache 目录不存在，严禁重建: {etf_cache_dir}")
+    else:
+        etf_cache_dir.mkdir(parents=True, exist_ok=True)
 
-    store = PayloadNativeS3("wenjie")
-    prior_before = verify_all_four_prior_sealed_prefixes_immutable(store)
-    cap_before = check_track_b_capacity(store, ROUTE1_COMBINED_MAX_BYTES)
-    days = calendar_check(load_calendar(store._ctrl))
+    store = PayloadNativeS3(bucket)
+    s3_before_raw = store.account()
+    prior_before: dict[str, Any] = {"skipped_non_wenjie": True}
+    if local_output_root is None:
+        prior_before = verify_all_four_prior_sealed_prefixes_immutable(store)
+        cap_before = check_track_b_capacity(store, ROUTE1_COMBINED_MAX_BYTES)
+    else:
+        cap_before = check_track_b_capacity(store, 0)
+
+    days = _load_route1_calendar(store)
     if len(days) != PANEL_DAYS or days[0] != "2024-01-02" or days[-1] != DEV_MAX_DATE:
         raise RuntimeError("425 开发日历校验失败")
 
@@ -1795,66 +2198,114 @@ def run_route1_full(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_r
     repo_root = Path(__file__).resolve().parents[2]
     t0 = time.monotonic()
 
-    prev_close_map, prior_t3m_map = preload_daily_ref_priors_from_s3(store, days)
-    xshg_l1 = preload_xshg_l1_v3_from_s3(store, days)
-    xshe_l1 = preload_xshe_l1_v4_from_s3(store, days)
-
-    xshg_snap = _run_snap_v4_full(
-        store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
-        market="XSHG", prefix=XSHG_SNAP_V4_S3_PREFIX, all_l1=xshg_l1,
-        prev_close_map=prev_close_map, prior_t3m_map=prior_t3m_map,
-        etf_cache_dir=etf_cache_dir, git_revision=git_revision, repo_root=repo_root,
-    )
-    xshe_snap = _run_snap_v4_full(
-        store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
-        market="XSHE", prefix=XSHE_SNAP_V4_S3_PREFIX, all_l1=xshe_l1,
-        prev_close_map=prev_close_map, prior_t3m_map=prior_t3m_map,
-        etf_cache_dir=etf_cache_dir, git_revision=git_revision, repo_root=repo_root,
-    )
-    xshg_l2 = _run_l2_v3_full(
-        store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
-        market="XSHG", prefix=XSHG_L2_V3_S3_PREFIX, snap_prefix=XSHG_SNAP_V4_S3_PREFIX,
-        snap_ident=xshg_snap["identity"], all_l1=xshg_l1,
-        git_revision=git_revision, repo_root=repo_root,
-    )
-    xshe_l2 = _run_l2_v3_full(
-        store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
-        market="XSHE", prefix=XSHE_L2_V3_S3_PREFIX, snap_prefix=XSHE_SNAP_V4_S3_PREFIX,
-        snap_ident=xshe_snap["identity"], all_l1=xshe_l1,
-        git_revision=git_revision, repo_root=repo_root,
+    need_xshg = any(s.startswith("XSHG_") for s in stages_tuple)
+    need_xshe = any(s.startswith("XSHE_") for s in stages_tuple)
+    need_snap_priors = any(s.endswith("_SNAP_V4") for s in stages_tuple)
+    has_barra_daily_ref = (
+        store.head("outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/stock/2024-01.parquet") is not None
     )
 
-    prior_after = verify_all_four_prior_sealed_prefixes_immutable(store)
+    prev_close_map: dict[tuple[str, str, str], str] = {}
+    prior_t3m_map: dict[tuple[str, str, str], float] = {}
+    xshg_l1: dict[str, list[dict[str, Any]]] = {}
+    xshe_l1: dict[str, list[dict[str, Any]]] = {}
+
+    if has_barra_daily_ref:
+        if need_snap_priors:
+            prev_close_map, prior_t3m_map = preload_daily_ref_priors_from_s3(store, days)
+        if need_xshg:
+            xshg_l1 = preload_xshg_l1_v3_from_s3(store, days)
+        if need_xshe:
+            xshe_l1 = preload_xshe_l1_v4_from_s3(store, days)
+    else:
+        if need_xshg:
+            raise RuntimeError(f"bucket={bucket} 缺失 barra daily_ref，仅支持 深市 XSHE 阶段")
+        if need_xshe:
+            xshe_l1, prev_close_map, prior_t3m_map = preload_xshe_l1_and_priors_from_wangly_s3(store, days)
+
+    ledgers: dict[str, dict[str, Any]] = {}
+    if "XSHG_SNAP_V4" in stages_tuple:
+        ledgers["XSHG_SNAP_V4"] = _run_snap_v4_full(
+            store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
+            market="XSHG", prefix=XSHG_SNAP_V4_S3_PREFIX, all_l1=xshg_l1,
+            prev_close_map=prev_close_map, prior_t3m_map=prior_t3m_map,
+            etf_cache_dir=etf_cache_dir, git_revision=git_revision, repo_root=repo_root,
+            local_output_root=local_output_root,
+        )
+    if "XSHE_SNAP_V4" in stages_tuple:
+        ledgers["XSHE_SNAP_V4"] = _run_snap_v4_full(
+            store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
+            market="XSHE", prefix=XSHE_SNAP_V4_S3_PREFIX, all_l1=xshe_l1,
+            prev_close_map=prev_close_map, prior_t3m_map=prior_t3m_map,
+            etf_cache_dir=etf_cache_dir, git_revision=git_revision, repo_root=repo_root,
+            local_output_root=local_output_root,
+        )
+    if "XSHG_L2_V3" in stages_tuple:
+        if "XSHG_SNAP_V4" in ledgers:
+            xshg_snap_ident = str(ledgers["XSHG_SNAP_V4"]["identity"])
+        else:
+            xshg_snap_ident, _, _ = _snap_v4_identity(bin_dir, "XSHG")
+            if local_output_root is None and store.head(XSHG_SNAP_V4_S3_PREFIX + "_ledger.json") is None:
+                raise RuntimeError("XSHG_L2_V3 依赖已封存的 XSHG_SNAP_V4 前缀")
+        ledgers["XSHG_L2_V3"] = _run_l2_v3_full(
+            store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
+            market="XSHG", prefix=XSHG_L2_V3_S3_PREFIX, snap_prefix=XSHG_SNAP_V4_S3_PREFIX,
+            snap_ident=xshg_snap_ident, all_l1=xshg_l1,
+            git_revision=git_revision, repo_root=repo_root, local_output_root=local_output_root,
+        )
+    if "XSHE_L2_V3" in stages_tuple:
+        if "XSHE_SNAP_V4" in ledgers:
+            xshe_snap_ident = str(ledgers["XSHE_SNAP_V4"]["identity"])
+        else:
+            xshe_snap_ident, _, _ = _snap_v4_identity(bin_dir, "XSHE")
+            if local_output_root is None and store.head(XSHE_SNAP_V4_S3_PREFIX + "_ledger.json") is None:
+                raise RuntimeError("XSHE_L2_V3 依赖已封存的 XSHE_SNAP_V4 前缀")
+        ledgers["XSHE_L2_V3"] = _run_l2_v3_full(
+            store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
+            market="XSHE", prefix=XSHE_L2_V3_S3_PREFIX, snap_prefix=XSHE_SNAP_V4_S3_PREFIX,
+            snap_ident=xshe_snap_ident, all_l1=xshe_l1,
+            git_revision=git_revision, repo_root=repo_root, local_output_root=local_output_root,
+        )
+
+    prior_after: dict[str, Any] = {"skipped_non_wenjie": True}
+    if local_output_root is None:
+        prior_after = verify_all_four_prior_sealed_prefixes_immutable(store)
     mem_end = check_cgroup_zero_swap()
     cap_after = check_track_b_capacity(store, 0)
+    s3_after_raw = store.account()
     etf_cache_files = len(list(etf_cache_dir.glob("*.npz")))
     if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"全期结束后 account_sql_limit 漂移: {account_sql_limit()}")
 
-    ledgers = {
-        "XSHG_SNAP_V4": xshg_snap,
-        "XSHE_SNAP_V4": xshe_snap,
-        "XSHG_L2_V3": xshg_l2,
-        "XSHE_L2_V3": xshe_l2,
-    }
     total_new_bytes = sum(int(doc["total_bytes"]) for doc in ledgers.values())
+    is_local = local_output_root is not None
     summary = {
-        "schema": "t0fp.wave4.route1_full_425d_summary.v1",
+        "schema": ("t0fp.wave4.route1_local_stage_summary.v1" if is_local else "t0fp.wave4.route1_full_425d_summary.v1"),
         "contract_schema": CONTRACT_SCHEMA_ROUTE1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_revision": git_revision,
+        "s3_bucket": bucket,
+        "storage_mode": ("local_staging" if is_local else "s3_sealed"),
+        "stages_requested": list(stages_tuple),
         "oof_days_touched": 0,
         "account_sql_limit": account_sql_limit(),
         "etf_cache_dir": str(etf_cache_dir),
         "etf_cache_files_after": etf_cache_files,
         "total_wall_s": time.monotonic() - t0,
-        "total_new_s3_bytes": total_new_bytes,
+        "total_new_bytes": total_new_bytes,
+        "total_new_s3_bytes": (0 if is_local else total_new_bytes),
+        "s3_size_before": int(s3_before_raw["size"]),
+        "s3_size_after": int(s3_after_raw["size"]),
+        "s3_size_delta_bytes": int(s3_after_raw["size"]) - int(s3_before_raw["size"]),
+        "s3_prefix_usage_before": dict(s3_before_raw.get("prefixUsage", {})),
+        "s3_prefix_usage_after": dict(s3_after_raw.get("prefixUsage", {})),
         "max_roundtrip_abs_diff": 0.0,
         "duplicate_decision_code_rows": 0,
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
         "new_prefixes": {
             k: {
                 "prefix": doc["prefix"],
+                "storage_mode": doc["storage_mode"],
                 "date_count": doc["date_count"],
                 "object_count": doc["object_count"],
                 "total_bytes": doc["total_bytes"],
@@ -1873,9 +2324,235 @@ def run_route1_full(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_r
         "memory": mem_end,
     }
     assert_zero_security_codes(summary)
-    (export_dir / "route1_full_425d_summary.json").write_bytes(_encode_json(summary) + b"\n")
+    summary_bytes = _encode_json(summary) + b"\n"
+    out_name = "route1_local_stage_summary.json" if is_local else "route1_full_425d_summary.json"
+    _atomic_write_bytes(export_dir / out_name, summary_bytes)
+    if local_output_root is not None:
+        _atomic_write_bytes(local_output_root / out_name, summary_bytes)
     _write_sha256sums(export_dir)
     return summary
+
+
+def ingest_imported_xshe(
+    *,
+    import_dir: Path,
+    work_dir: Path,
+    stages: Sequence[str] | str | None = ("XSHE_SNAP_V4", "XSHE_L2_V3"),
+    store: PayloadNativeS3 | None = None,
+    days_override: Sequence[str] | None = None,
+    prefixes_override: Mapping[str, str] | None = None,
+    repo_root_override: Path | None = None,
+    skip_system_checks: bool = False,
+) -> dict[str, Any]:
+    """Verify intranet-transferred XSHE Snap v4 / L2 v3 shards and seal into wenjie S3 L1 prefixes."""
+    stages_tuple = parse_route1_stages(stages)
+    if any(not st.startswith("XSHE_") for st in stages_tuple):
+        raise ValueError(f"ingest-imported-xshe 仅支持 深市 XSHE 阶段，收到: {stages_tuple}")
+
+    manifest_path = import_dir / "TRANSFER_MANIFEST.json"
+    marker_path = import_dir / "_IMPORT_VERIFIED"
+    if not manifest_path.is_file() or not marker_path.is_file():
+        raise FileNotFoundError(f"导入目录缺失 TRANSFER_MANIFEST.json 或 _IMPORT_VERIFIED: {import_dir}")
+    manifest_bytes = manifest_path.read_bytes()
+    manifest_sha = _sha256(manifest_bytes)
+    manifest = json.loads(manifest_bytes)
+    marker = json.loads(marker_path.read_bytes())
+    if marker.get("manifest_sha256") != manifest_sha or marker.get("producer") != "wangly":
+        raise RuntimeError("导入目录 _IMPORT_VERIFIED 与 TRANSFER_MANIFEST.json 校验不符")
+    if manifest.get("producer") != "wangly" or marker.get("run_id") != manifest.get("run_id"):
+        raise RuntimeError("导入目录 producer 或 run_id 校验不符")
+    manifest_files = {str(item["path"]): item for item in manifest.get("files", [])}
+
+    if store is None:
+        store = PayloadNativeS3("wenjie")
+    if not skip_system_checks:
+        check_cgroup_zero_swap()
+        prior_before = verify_all_four_prior_sealed_prefixes_immutable(store)
+        cap_before = check_track_b_capacity(store, 0)
+    else:
+        prior_before = {"skipped_for_test": True}
+        cap_before = {}
+
+    if days_override is not None:
+        days = sorted(str(d) for d in days_override)
+    else:
+        days = _load_route1_calendar(store)
+        if len(days) != PANEL_DAYS or days[0] != "2024-01-02" or days[-1] != DEV_MAX_DATE:
+            raise RuntimeError("425 开发日历校验失败")
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    export_dir = work_dir / "export"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    repo_root = repo_root_override if repo_root_override is not None else Path(__file__).resolve().parents[2]
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    t0 = time.monotonic()
+
+    pfx_map = {
+        "XSHE_SNAP_V4": (prefixes_override or {}).get("XSHE_SNAP_V4", XSHE_SNAP_V4_S3_PREFIX),
+        "XSHE_L2_V3": (prefixes_override or {}).get("XSHE_L2_V3", XSHE_L2_V3_S3_PREFIX),
+    }
+
+    sealed_ledgers: dict[str, dict[str, Any]] = {}
+    for stage_name in stages_tuple:
+        stage_dir = stage_name.lower()
+        prefix = pfx_map[stage_name]
+        ledger_rel = f"{stage_dir}_ledger.json"
+        if ledger_rel not in manifest_files:
+            raise FileNotFoundError(f"TRANSFER_MANIFEST 缺失 {ledger_rel}")
+        ledger_raw = (import_dir / ledger_rel).read_bytes()
+        if _sha256(ledger_raw) != manifest_files[ledger_rel]["sha256"]:
+            raise RuntimeError(f"{ledger_rel} SHA-256 与 TRANSFER_MANIFEST 不符")
+        src_ledger = json.loads(ledger_raw)
+        if src_ledger.get("market") != "XSHE":
+            raise RuntimeError(f"{ledger_rel} market != XSHE")
+        stage_ident = str(src_ledger["identity"])
+        git_rev = str(src_ledger["git_revision"])
+
+        part = SealedDayPartition(
+            store, prefix, stage_ident, days,
+            receipt_cache_dir=work_dir / f"{stage_dir}_day_receipts",
+            max_bytes=STAGE_MAX_BYTES[stage_name],
+            protected_prefixes=PROTECTED_PREFIX_TUPLE,
+        )
+        part.inspect()
+
+        expected_inputs: dict[str, str] = {}
+        day_receipts: dict[str, dict[str, Any]] = {}
+        for d in days:
+            rec_rel = f"{stage_dir}_day_receipts/{d}.json"
+            if rec_rel not in manifest_files:
+                raise FileNotFoundError(f"TRANSFER_MANIFEST 缺失 {rec_rel}")
+            rec_raw = (import_dir / rec_rel).read_bytes()
+            if _sha256(rec_raw) != manifest_files[rec_rel]["sha256"]:
+                raise RuntimeError(f"{rec_rel} SHA-256 与 TRANSFER_MANIFEST 不符")
+            rec = json.loads(rec_raw)
+            if rec.get("market") != "XSHE" or rec.get("date") != d or rec.get("identity") != stage_ident:
+                raise RuntimeError(f"{rec_rel} 元数据不匹配")
+            expected_inputs[d] = str(rec["input_sha256"])
+            day_receipts[d] = rec
+
+        purged = 0 if part.sealed else part.purge_unsealed_mismatched(expected_inputs)
+        ingested = 0
+        reused = 0
+        if part.sealed:
+            reused = len(days)
+        else:
+            for d in days:
+                if part.verify_existing_day(d, expected_inputs[d]) is not None:
+                    reused += 1
+                    continue
+                pq_rel = f"{stage_dir}/{d}.parquet"
+                if pq_rel not in manifest_files:
+                    raise FileNotFoundError(f"TRANSFER_MANIFEST 缺失 {pq_rel}")
+                pq_bytes = (import_dir / pq_rel).read_bytes()
+                pq_sha = _sha256(pq_bytes)
+                rec = day_receipts[d]
+                if pq_sha != manifest_files[pq_rel]["sha256"] or pq_sha != rec.get("parquet_sha256"):
+                    raise RuntimeError(f"{pq_rel} SHA-256 与清单或日回执不符")
+                if len(pq_bytes) != int(rec["parquet_bytes"]):
+                    raise RuntimeError(f"{pq_rel} 字节长度与日回执不符")
+
+                tbl = read_sealed_parquet_bytes(cat, pq_bytes, day=d, source_label=f"ingest_{stage_dir}_{d}")
+                md = {mk.decode("utf-8"): mv.decode("utf-8") for mk, mv in (tbl.schema.metadata or {}).items()}
+                if (
+                    md.get("t0fp_date") != d
+                    or md.get("t0fp_market") != "XSHE"
+                    or md.get("t0fp_identity") != stage_ident
+                    or md.get("t0fp_storage_codec") != "lossless_f32_zstd3"
+                ):
+                    raise RuntimeError(f"{pq_rel} Parquet 元数据校验失败")
+                dec_ns = tbl["decision_at_ns"].to_numpy(zero_copy_only=False)
+                if len(dec_ns) > 0:
+                    if int(dec_ns.max()) > PM_WAKE_MAX_V4_NS:
+                        raise RuntimeError(f"{pq_rel} decision_at_ns 越过 14:55:00")
+                    code_idx = (
+                        tbl["code"].combine_chunks().dictionary_encode().indices
+                        .to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+                    )
+                    if count_duplicate_decision_code_rows(dec_ns, code_idx) != 0:
+                        raise RuntimeError(f"{pq_rel} 存在重复 (code, decision_at_ns)")
+                if stage_name == "XSHE_SNAP_V4":
+                    if md.get("t0fp_panel_schema") != "snap_v4_448b" or tbl.num_columns != 112:
+                        raise RuntimeError(f"{pq_rel} Snap v4 schema/列数校验失败")
+                    if len(dec_ns) > 0:
+                        max_av = tbl["max_feature_available_at_ns"].to_numpy(zero_copy_only=False)
+                        if np.any(max_av > dec_ns):
+                            raise RuntimeError(f"{pq_rel} 违反 Snap v4 因果律")
+                else:
+                    if md.get("t0fp_l2_schema") != "l2_v3_48b":
+                        raise RuntimeError(f"{pq_rel} L2 v3 schema 校验失败")
+                    for col in L2_V3_REQUIRED_COLS:
+                        if col not in tbl.column_names:
+                            raise RuntimeError(f"{pq_rel} 缺失 L2 v3 列: {col}")
+                    if len(dec_ns) > 0:
+                        vm = tbl["valid_mask"].to_numpy(zero_copy_only=False) > 0
+                        max_l2 = tbl["max_l2_available_at_ns"].to_numpy(zero_copy_only=False)
+                        if np.any(vm) and np.any(max_l2[vm] > dec_ns[vm]):
+                            raise RuntimeError(f"{pq_rel} 违反 L2 v3 因果律")
+
+                part.commit_day(d, pq_bytes, rec)
+                ingested += 1
+
+        seal_res = part.seal(
+            work_dir=work_dir, git_revision=git_rev, repo_root=repo_root,
+            report_path="PLAN/2026-12-22-dual-market-t0-first-principles-roadmap.md",
+            consumer="t0-fp-wave4-20261224",
+        )
+        out_doc = dict(src_ledger)
+        out_doc.update({
+            "storage_mode": "s3_sealed_from_wangly_import",
+            "ingested_days": ingested,
+            "reused_days": reused,
+            "purged_unsealed_days": purged,
+            "total_bytes": seal_res["total_bytes"],
+            "object_count": seal_res["object_count"],
+            "ledger_sha256": seal_res["ledger_sha256"],
+            "keys_sha256": seal_res["keys_sha256"],
+        })
+        assert_zero_security_codes(out_doc)
+        _atomic_write_bytes(export_dir / f"{stage_dir}_ledger.json", _encode_json(out_doc) + b"\n")
+        sealed_ledgers[stage_name] = out_doc
+
+    if not skip_system_checks:
+        prior_after = verify_all_four_prior_sealed_prefixes_immutable(store)
+        cap_after = check_track_b_capacity(store, 0)
+        mem_end = check_cgroup_zero_swap()
+    else:
+        prior_after = {"skipped_for_test": True}
+        cap_after = {}
+        mem_end = {}
+
+    receipt = {
+        "schema": "t0fp.wave4.ingest_imported_xshe_receipt.v1",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "import_dir": str(import_dir),
+        "transfer_manifest_sha256": manifest_sha,
+        "producer": manifest.get("producer"),
+        "stages_sealed": list(stages_tuple),
+        "wall_s": time.monotonic() - t0,
+        "new_prefixes": {
+            k: {
+                "prefix": d["prefix"],
+                "object_count": d["object_count"],
+                "total_bytes": d["total_bytes"],
+                "ledger_sha256": d["ledger_sha256"],
+                "keys_sha256": d["keys_sha256"],
+                "ingested_days": d["ingested_days"],
+                "reused_days": d["reused_days"],
+                "purged_unsealed_days": d["purged_unsealed_days"],
+            }
+            for k, d in sealed_ledgers.items()
+        },
+        "prior_sealed_prefixes_before": prior_before,
+        "prior_sealed_prefixes_after": prior_after,
+        "capacity_before": cap_before,
+        "capacity_after": cap_after,
+        "memory": mem_end,
+    }
+    assert_zero_security_codes(receipt)
+    _atomic_write_bytes(export_dir / "ingest_imported_xshe_receipt.json", _encode_json(receipt) + b"\n")
+    _write_sha256sums(export_dir)
+    return receipt
 
 
 def verify_all_sealed_route1(*, etf_cache_dir: Path) -> dict[str, Any]:
@@ -1937,15 +2614,30 @@ def verify_all_sealed_route1(*, etf_cache_dir: Path) -> dict[str, Any]:
 
 def _cli_main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("pilot-all", "full-all", "verify-all"))
+    parser.add_argument("command", choices=("pilot-all", "full-all", "verify-all", "ingest-imported-xshe"))
     parser.add_argument("--bin-dir", type=Path, required=False)
     parser.add_argument("--work-dir", type=Path, required=False)
     parser.add_argument("--etf-cache-dir", type=Path, default=Path("/tmp/wenjie-t0fp-w4-p1-data/etf_cache"))
+    parser.add_argument("--stages", type=str, default=None)
+    parser.add_argument("--local-output-root", type=Path, default=None)
+    parser.add_argument("--s3-bucket", choices=("auto", "wenjie", "wangly"), default="auto")
+    parser.add_argument("--import-dir", type=Path, default=DEFAULT_WANGLY_IMPORT_DIR)
     args = parser.parse_args(argv)
 
     if args.command == "verify-all":
         res = verify_all_sealed_route1(etf_cache_dir=args.etf_cache_dir)
         print(json.dumps(res, ensure_ascii=False, sort_keys=True), flush=True)
+        return 0
+
+    if args.command == "ingest-imported-xshe":
+        if args.work_dir is None:
+            raise ValueError("ingest-imported-xshe 需要 --work-dir")
+        out = ingest_imported_xshe(
+            import_dir=args.import_dir,
+            work_dir=args.work_dir,
+            stages=(args.stages if args.stages is not None else ("XSHE_SNAP_V4", "XSHE_L2_V3")),
+        )
+        print(json.dumps({"command": args.command, "status": "ok", "schema": out.get("schema")}, ensure_ascii=False), flush=True)
         return 0
 
     if args.bin_dir is None or args.work_dir is None:
@@ -1959,7 +2651,13 @@ def _cli_main(argv: Sequence[str] | None = None) -> int:
         )
     else:
         out = run_route1_full(
-            bin_dir=args.bin_dir, work_dir=args.work_dir, etf_cache_dir=args.etf_cache_dir, git_revision=git_rev
+            bin_dir=args.bin_dir,
+            work_dir=args.work_dir,
+            etf_cache_dir=args.etf_cache_dir,
+            git_revision=git_rev,
+            stages=args.stages,
+            local_output_root=args.local_output_root,
+            s3_bucket=args.s3_bucket,
         )
     print(json.dumps({"command": args.command, "status": "ok", "schema": out.get("schema")}, ensure_ascii=False), flush=True)
     return 0
