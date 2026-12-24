@@ -79,6 +79,7 @@ from .inputs import PILOT, ROOT, calendar, daily_bytes, parquet as inputs_parque
 from .stages234 import _load_pit_pools, barra_residualize_day
 from .terrain import CLOCK
 from .track_c_xshe import (
+    CLOCK_LABELS,
     CLOCK_NS,
     FUTURES_1M_DELIVERY_LAG_NS,
     GRID_18_INDICES,
@@ -162,6 +163,31 @@ W4_DEFAULT_SPEED_GATE_CEILING_SECONDS = DEFAULT_W3_SPEED_GATE_CEILING_SECONDS
 W4_DEFAULT_MEMORY_CEILING_GIB = 65.0
 W4_MAX_ACCOUNT_CORES = 16
 W4_MAX_EXPORT_WORKERS = 14
+W4_TMP_MIN_HEADROOM_GIB = 16.0
+
+# 236 根连续竞价 1 分钟 bar 结束点：0..119 (09:31..11:30, 120 根) + 120..235 (13:01..14:56, 116 根)
+# 严格剔除午休 (11:31..13:00) 与收盘集合竞价 (236..239, >= 14:57)
+CONT_AUCTION_236_INDICES: tuple[int, ...] = tuple(range(236))
+CONT_AUCTION_236_LABELS: tuple[str, ...] = tuple(CLOCK_LABELS[i] for i in CONT_AUCTION_236_INDICES)
+W4_CUTOFF_PRESETS: dict[str, tuple[int, ...]] = {
+    "grid18": GRID_18_INDICES,
+    "cont236": CONT_AUCTION_236_INDICES,
+}
+W4_CUTOFF_DISPLAY_NAMES: dict[str, str] = {
+    "grid18": "GRID_18_INDICES",
+    "cont236": "CONT_AUCTION_236_INDICES",
+}
+W4_LUNCH_EXCLUSIVE_START_NS = 41_400_000_000_000   # 11:30:00
+W4_LUNCH_INCLUSIVE_END_NS = 46_800_000_000_000     # 13:00:00
+W4_CLOSING_AUCTION_START_NS = 53_820_000_000_000   # 14:57:00
+
+
+def resolve_w4_cutoffs(cutoffs: str) -> tuple[str, tuple[int, ...]]:
+    """规范化并校验波次 4 侧车输出截点预设（支持 grid18 与 cont236）。"""
+    mode = str(cutoffs).strip().lower()
+    if mode not in W4_CUTOFF_PRESETS:
+        raise ValueError(f"不支持的 cutoffs 预设: {cutoffs!r}，仅支持 {tuple(W4_CUTOFF_PRESETS)}")
+    return mode, W4_CUTOFF_PRESETS[mode]
 
 
 def validate_w4_core_budget(
@@ -322,13 +348,29 @@ def evaluate_w4_memory_gate(
     peak_source: str | None = None,
     fixed_overhead_gib: float = 0.0,
     use_live_probe: bool = True,
+    second_observed_peak_gib: float | None = None,
+    second_n_days: int | None = None,
 ) -> dict[str, Any]:
-    """按实测峰值（优先 cgroup memory.peak，回退 VmHWM）外推全期内存并执行上限 fail-closed 判定。"""
+    """按实测峰值（优先 cgroup memory.peak，回退 VmHWM）外推全期内存并执行上限 fail-closed 判定。
+
+    支持可选两点实测斜率外推（second_observed_peak_gib + second_n_days），口径与
+    `scripts/verify_guard_efficiency.py` 一致。
+    """
     if n_days < 1 or full_days < 1:
         raise ValueError(f"n_days 与 full_days 必须 >= 1，收到 n_days={n_days}, full_days={full_days}")
     ceil_gib = float(memory_ceiling_gib)
     if not (math.isfinite(ceil_gib) and ceil_gib > 0.0):
         raise ValueError(f"memory_ceiling_gib 必须为正有限数，收到 {memory_ceiling_gib!r}")
+    if (second_observed_peak_gib is None) != (second_n_days is None):
+        raise ValueError("second_observed_peak_gib 与 second_n_days 必须同时提供或同时省略")
+    if second_observed_peak_gib is not None and second_n_days is not None:
+        if isinstance(second_n_days, bool) or int(second_n_days) < 1:
+            raise ValueError(f"second_n_days 必须为 >= 1 的整数，收到 {second_n_days!r}")
+        if int(second_n_days) == int(n_days):
+            raise ValueError(f"second_n_days ({second_n_days}) 不能等于 n_days ({n_days})")
+        sec_b = float(second_observed_peak_gib)
+        if not (math.isfinite(sec_b) and sec_b >= 0.0):
+            raise ValueError(f"second_observed_peak_gib 必须为非负有限数，收到 {second_observed_peak_gib!r}")
     obs = observed_peak_gib
     src = peak_source or ("injected" if obs is not None else "unavailable")
     if obs is None and use_live_probe:
@@ -341,17 +383,33 @@ def evaluate_w4_memory_gate(
             "memory_ceiling_gib": ceil_gib,
             "peak_source": src,
             "memory_scale_factor": round(scale, 6),
+            "extrapolation_method": "unavailable",
+            "marginal_gib_per_day": None,
             "memory_gate_passed": False,
         }
     obs_f = float(obs)
-    fixed = max(0.0, float(fixed_overhead_gib))
-    projected = (fixed + max(0.0, obs_f - fixed) * scale) if scale > 1.0 else obs_f
+    if mode == "pilot_gate" and second_observed_peak_gib is not None and second_n_days is not None:
+        u1, b1 = float(second_n_days), float(second_observed_peak_gib)
+        u2, b2 = float(n_days), obs_f
+        slope = max(0.0, (b2 - b1) / (u2 - u1))
+        u_hi, b_hi = (u2, b2) if u2 >= u1 else (u1, b1)
+        scale = float(full_days) / u_hi
+        projected = max(b1, b2, b_hi + slope * max(0.0, float(full_days) - u_hi))
+        method = "two_point_empirical_slope"
+        marginal: float | None = round(slope, 6)
+    else:
+        fixed = max(0.0, float(fixed_overhead_gib))
+        projected = (fixed + max(0.0, obs_f - fixed) * scale) if scale > 1.0 else obs_f
+        method = "single_point_linear"
+        marginal = None
     return {
         "observed_peak_gib": round(obs_f, 6),
         "projected_full_memory_gib": round(projected, 6),
         "memory_ceiling_gib": ceil_gib,
         "peak_source": src,
         "memory_scale_factor": round(scale, 6),
+        "extrapolation_method": method,
+        "marginal_gib_per_day": marginal,
         "memory_gate_passed": bool(projected <= ceil_gib),
     }
 W4_DEFAULT_WARMUP_SAMPLE_SLOTS: tuple[str, ...] = (
@@ -692,11 +750,18 @@ def build_wave4_column_unlock_manifest(
     git_revision: str,
     coverage_by_market: Mapping[str, Mapping[str, float]] | None = None,
     ledgers_by_market: Mapping[str, Mapping[str, Any]] | None = None,
+    cutoffs: str = "grid18",
 ) -> dict[str, Any]:
     """构建零证券代码的权威 `wave4_column_unlock_manifest.json`。"""
+    cutoff_mode, cutoff_indices = resolve_w4_cutoffs(cutoffs)
+    cutoff_labels = GRID_18_LABELS if cutoff_mode == "grid18" else CONT_AUCTION_236_LABELS
+    minute_granularity = "minute_cont236_from_240m" if cutoff_mode == "cont236" else "minute_grid18_from_240m"
+
     cols_doc: dict[str, dict[str, Any]] = {}
     for col in W4_ALL_10_FACTOR_COLUMNS:
         meta = dict(W4_FEATURE_METADATA[col])
+        if col in W4_MINUTE_ALL_FEATURE_COLUMNS:
+            meta["granularity"] = minute_granularity
         cov_entry: dict[str, float] = {}
         if coverage_by_market is not None:
             for mk, cmap in sorted(coverage_by_market.items()):
@@ -731,9 +796,12 @@ def build_wave4_column_unlock_manifest(
         },
         "minute_sidecar_grid": {
             "computed_on_full_240m_stream": True,
-            "persisted_cutoffs": "GRID_18_INDICES",
-            "persisted_cutoff_count": len(GRID_18_INDICES),
-            "persisted_cutoff_labels": list(GRID_18_LABELS),
+            "persisted_cutoffs": W4_CUTOFF_DISPLAY_NAMES[cutoff_mode],
+            "persisted_cutoffs_mode": cutoff_mode,
+            "persisted_cutoff_count": len(cutoff_indices),
+            "persisted_cutoff_labels": list(cutoff_labels),
+            "excluded_windows": ["11:31..13:00", ">=14:57"],
+            "sort_order": ["code", "minute_idx"],
             "encoding": "float32_lossless_byte_stream_split_zstd9",
             "futures_lag1_offset_ns": FUTURES_LAG1_OFFSET_NS,
             "futures_rule": "fut_avail_ns - 60_000_000_000 <= decision_at_ns",
@@ -1441,6 +1509,8 @@ def compute_day_w4_minute_features_arrays(
         out_idx = np.asarray(output_minute_indices, dtype=np.int32)
         if out_idx.ndim != 1 or len(out_idx) == 0 or int(out_idx.min()) < 0 or int(out_idx.max()) > 239:
             raise ValueError(f"非法 output_minute_indices: {output_minute_indices}")
+        if len(out_idx) > 1 and not bool(np.all(out_idx[1:] > out_idx[:-1])):
+            raise ValueError("output_minute_indices 必须严格升序且无重复，以保证 (code, minute_idx) 排序")
     n_out_m = len(out_idx)
     n_rows = n_sub * n_out_m
 
@@ -2820,7 +2890,10 @@ def _verify_exported_w4_sidecar_dir(
     market: str,
     expected_days: Sequence[str],
     sample_days: Sequence[str],
+    *,
+    cutoffs: str = "grid18",
 ) -> dict[str, Any]:
+    cutoff_mode, expected_indices = resolve_w4_cutoffs(cutoffs)
     tag = market.lower()
     cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
     dp_path = out_dir / f"daily_priors_w4_{tag}.parquet"
@@ -2842,26 +2915,61 @@ def _verify_exported_w4_sidecar_dir(
     if actual_files != expected_files:
         raise RuntimeError(f"{mf_dir.name} 文件数不匹配: {len(actual_files)} != {len(expected_files)}")
 
-    expected_m_set = set(int(m) for m in GRID_18_INDICES)
+    expected_m_set = set(int(m) for m in expected_indices)
+    cols_5m_lunch = (
+        "w4_s1_price_vol_elasticity_5m",
+        "w4_s2_signed_tick_vol_x_dist_limit_up",
+        "w4_s3_turnover_20d_qtl_near_limit_up",
+        "w4_s4_vol_weighted_upper_wick_close_loc",
+        "w4_s5_intraday_high_retest_fail_count",
+    )
     checked_rows = 0
+    total_lunch_bars = 0
+    total_closing_auction_bars = 0
     for d in sample_days:
         p = mf_dir / f"{d}.parquet"
         tbl = cat.read_parquet(p, partition_date=d, date_col="date")
         if tbl.schema.names != list(W4_MINUTE_ALL_COLUMNS):
             raise RuntimeError(f"{p.name} 列名不匹配: {tbl.schema.names}")
+        for f in W4_MINUTE_FEATURES_ARROW_SCHEMA:
+            if tbl.schema.field(f.name).type != f.type:
+                raise RuntimeError(f"{p.name} 列 {f.name} 类型不符: {tbl.schema.field(f.name).type} != {f.type}")
         m_idx = tbl["minute_idx"].to_numpy()
         if set(int(x) for x in np.unique(m_idx)) != expected_m_set:
-            raise RuntimeError(f"{p.name} minute_idx 截点集合不等于 GRID_18_INDICES")
+            raise RuntimeError(
+                f"{p.name} minute_idx 截点集合不等于 {W4_CUTOFF_DISPLAY_NAMES[cutoff_mode]}"
+            )
         b_ns = tbl["bar_end_ns"].to_numpy()
         f_ns = tbl["fut_avail_ns"].to_numpy()
         if not np.all(f_ns - b_ns == FUTURES_1M_DELIVERY_LAG_NS):
             raise RuntimeError(f"{p.name} fut_avail_ns != bar_end_ns + 5s")
-        # 13:05 (idx=124) 必须隔离 5m 滚动特征与 16m vol-of-vol 特征
-        m_124 = m_idx == 124
-        for col_5 in ("w4_s1_price_vol_elasticity_5m", "w4_s2_signed_tick_vol_x_dist_limit_up", "w4_s3_turnover_20d_qtl_near_limit_up", "w4_s4_vol_weighted_upper_wick_close_loc", "w4_s5_intraday_high_retest_fail_count", "w4_s10_vol_of_vol_dispersion_x_tail_beta"):
-            if np.any(np.isfinite(tbl[col_5].to_numpy()[m_124])):
-                raise RuntimeError(f"{p.name} {col_5} 在 13:05 (idx=124) 存在跨午休泄漏")
-        # 13:25 (idx=144) 验证存在非空值
+        close_auc_n = int(np.count_nonzero(m_idx >= 236)) + int(np.count_nonzero(b_ns >= W4_CLOSING_AUCTION_START_NS))
+        total_closing_auction_bars += close_auc_n
+        if close_auc_n != 0:
+            raise RuntimeError(f"{p.name} 检测到收盘集合竞价 bar (>= 14:57): count={close_auc_n}")
+        lunch_bar_n = int(np.count_nonzero((b_ns > W4_LUNCH_EXCLUSIVE_START_NS) & (b_ns <= W4_LUNCH_INCLUSIVE_END_NS)))
+        total_lunch_bars += lunch_bar_n
+        if lunch_bar_n != 0:
+            raise RuntimeError(f"{p.name} 检测到午休时段 bar (11:31..13:00): count={lunch_bar_n}")
+        c_arr = np.asarray(tbl["code"].to_pylist(), dtype=object)
+        if len(c_arr) > 1:
+            c_prev, c_next = c_arr[:-1], c_arr[1:]
+            if np.any(c_next < c_prev) or np.any((c_next == c_prev) & (m_idx[1:] <= m_idx[:-1])):
+                raise RuntimeError(f"{p.name} 未按 (code, minute_idx) 严格升序排列")
+        if len(tbl) != len(np.unique(c_arr)) * len(expected_indices):
+            raise RuntimeError(
+                f"{p.name} 行数 {len(tbl)} != 股票数 {len(np.unique(c_arr))} * 截点数 {len(expected_indices)}"
+            )
+        # 13:01..13:05 (idx=120..124) 隔离 5m 滚动特征，13:01..13:16 (idx=120..135) 隔离 w4_s10
+        m_120_124 = (m_idx >= 120) & (m_idx <= 124)
+        if np.any(m_120_124):
+            for col_5 in cols_5m_lunch:
+                if np.any(np.isfinite(tbl[col_5].to_numpy()[m_120_124])):
+                    raise RuntimeError(f"{p.name} {col_5} 在 13:01..13:05 存在跨午休泄漏")
+        m_120_135 = (m_idx >= 120) & (m_idx <= 135)
+        if np.any(m_120_135):
+            if np.any(np.isfinite(tbl["w4_s10_vol_of_vol_dispersion_x_tail_beta"].to_numpy()[m_120_135])):
+                raise RuntimeError(f"{p.name} w4_s10 在 13:01..13:16 存在跨午休泄漏")
         if tbl.select(["date", "code", "minute_idx"]).to_pandas().duplicated().any():
             raise RuntimeError(f"{p.name} 存在重复主键 (date, code, minute_idx)")
         checked_rows += len(tbl)
@@ -2872,7 +2980,14 @@ def _verify_exported_w4_sidecar_dir(
         "minute_files_deep_verified": len(sample_days),
         "minute_rows_deep_verified": int(checked_rows),
         "max_date_verified": max(dp_dates),
-        "grid18_cutoffs_verified": True,
+        "cutoffs_mode": cutoff_mode,
+        "cutoffs_verified": True,
+        "grid18_cutoffs_verified": bool(cutoff_mode == "grid18"),
+        "cont236_cutoffs_verified": bool(cutoff_mode == "cont236"),
+        "bars_per_stock_day": len(expected_indices),
+        "lunch_bar_count": int(total_lunch_bars),
+        "closing_auction_bar_count": int(total_closing_auction_bars),
+        "sort_order_verified": True,
         "schema_and_types_matched": True,
         "lunch_isolation_verified": True,
         "primary_key_unique_verified": True,
@@ -3249,6 +3364,7 @@ def _init_w4_export_worker(
     stage_dir: str,
     final_mf_dir: str,
     use_s3_pub: bool,
+    output_minute_indices: tuple[int, ...] = GRID_18_INDICES,
 ) -> None:
     global _W4_EXP_ATEXIT_REGISTERED
     _cleanup_w4_export_worker()
@@ -3275,7 +3391,15 @@ def _init_w4_export_worker(
     if use_s3_pub:
         from algobench.artifact_io import ObjectPublication
         publisher = ObjectPublication.for_path(Path(final_mf_dir))
-    _G_W4_EXP.update(all_codes=all_codes, shms=shms, views=views, stage_dir=Path(stage_dir), final_mf_dir=Path(final_mf_dir), publisher=publisher)
+    _G_W4_EXP.update(
+        all_codes=all_codes,
+        shms=shms,
+        views=views,
+        stage_dir=Path(stage_dir),
+        final_mf_dir=Path(final_mf_dir),
+        publisher=publisher,
+        output_minute_indices=tuple(int(i) for i in output_minute_indices),
+    )
     if not _W4_EXP_ATEXIT_REGISTERED:
         atexit.register(_cleanup_w4_export_worker)
         _W4_EXP_ATEXIT_REGISTERED = True
@@ -3319,7 +3443,7 @@ def _w4_export_day_worker(task: tuple[Any, ...]) -> dict[str, Any]:
         concept_peer_idx=peer_idx_sub,
         concept_peer_weights=peer_w_sub,
         hist_amt_5m_20d=hist_amt5_sub,
-        output_minute_indices=GRID_18_INDICES,
+        output_minute_indices=st.get("output_minute_indices", GRID_18_INDICES),
     )
     stage_p = st["stage_dir"] / f"{d_str}.parquet"
     sz, dig = write_parquet_bss_zstd(tbl, stage_p, compression_level=9)
@@ -3345,11 +3469,13 @@ def export_w4_minute_sidecar_days(
     use_s3_pub: bool = False,
     export_workers: int = 1,
     created_shm_names_out: list[str] | None = None,
+    output_minute_indices: Sequence[int] = GRID_18_INDICES,
 ) -> list[dict[str, Any]]:
     """通过安全非 fork 多进程池 + SharedMemory 并行导出日级侧车，并确保视图清空与 SHM 全释放。"""
     if isinstance(export_workers, bool) or not isinstance(export_workers, int) or not (1 <= export_workers <= W4_MAX_EXPORT_WORKERS):
         raise ValueError(f"export_workers 必须为 1..{W4_MAX_EXPORT_WORKERS} 的整数，收到 {export_workers!r}")
     validate_w4_core_budget(export_workers, 1)
+    out_idx_tuple = tuple(int(i) for i in output_minute_indices)
 
     stage_p = Path(stage_dir)
     mf_p = Path(final_mf_dir)
@@ -3380,11 +3506,11 @@ def export_w4_minute_sidecar_days(
                 max_workers=eff_workers,
                 mp_context=get_safe_mp_context(),
                 initializer=_init_w4_export_worker,
-                initargs=(all_codes, shm_specs, str(stage_p), str(mf_p), bool(use_s3_pub)),
+                initargs=(all_codes, shm_specs, str(stage_p), str(mf_p), bool(use_s3_pub), out_idx_tuple),
             ) as e_pool:
                 return list(e_pool.map(_w4_export_day_worker, exp_tasks))
         try:
-            _init_w4_export_worker(all_codes, shm_specs, str(stage_p), str(mf_p), bool(use_s3_pub))
+            _init_w4_export_worker(all_codes, shm_specs, str(stage_p), str(mf_p), bool(use_s3_pub), out_idx_tuple)
             return [_w4_export_day_worker(t) for t in exp_tasks]
         finally:
             _cleanup_w4_export_worker()
@@ -3403,6 +3529,46 @@ def export_w4_minute_sidecar_days(
         owned_shms.clear()
 
 
+def _select_pilot_days_for_gate(full_days: Sequence[str], pilot_days_override: int | None) -> tuple[str, ...]:
+    base = list(_select_pilot_gate_days(full_days))
+    if pilot_days_override is None:
+        return tuple(base)
+    if isinstance(pilot_days_override, bool) or not isinstance(pilot_days_override, int):
+        raise ValueError(f"pilot_days_override 必须为整数，收到 {pilot_days_override!r}")
+    target = int(pilot_days_override)
+    if target < 2 or target > len(full_days):
+        raise ValueError(f"pilot_days_override 必须位于 2..{len(full_days)}，收到 {pilot_days_override!r}")
+    if target == len(base):
+        return tuple(base)
+    if target < len(base):
+        pos = np.linspace(0, len(base) - 1, num=target, dtype=int)
+        picked_idx = sorted(set(int(x) for x in pos))
+        chosen_set = set(picked_idx)
+        for j in range(len(base)):
+            if len(picked_idx) >= target:
+                break
+            if j not in chosen_set:
+                picked_idx.append(j)
+                chosen_set.add(j)
+        picked_idx.sort()
+        return tuple(base[j] for j in picked_idx)
+    picked = set(base)
+    remaining = [d for d in full_days if d not in picked]
+    need = target - len(picked)
+    pos = np.linspace(0, len(remaining) - 1, num=need, dtype=int)
+    chosen_idx = sorted(set(int(x) for x in pos))
+    chosen_set = set(chosen_idx)
+    for j in range(len(remaining)):
+        if len(chosen_idx) >= need:
+            break
+        if j not in chosen_set:
+            chosen_idx.append(j)
+            chosen_set.add(j)
+    for j in chosen_idx:
+        picked.add(remaining[j])
+    return tuple(d for d in full_days if d in picked)
+
+
 def export_wave4_pure_causal_sidecar_market(
     *,
     market: str,
@@ -3412,12 +3578,17 @@ def export_wave4_pure_causal_sidecar_market(
     scratch_root: str | Path | None = None,
     git_revision: str | None = None,
     export_workers: int | None = None,
+    cutoffs: str = "grid18",
+    pilot_days_override: int | None = None,
+    second_gate_memory_gib: float | None = None,
+    second_gate_days: int | None = None,
 ) -> dict[str, Any]:
     """仅物化波次 4 纯前向因果 `X_t` 侧车（物理零 `Y` 标签读取，`<= '2025-09-30'`）。"""
     if market not in SUPPORTED_MARKETS:
         raise ValueError(f"不支持的市场: {market!r}")
     if mode not in ("pilot_gate", "full"):
         raise ValueError(f"不支持的模式: {mode!r}")
+    cutoff_mode, cutoff_indices = resolve_w4_cutoffs(cutoffs)
 
     configure_w4_runtime_threads(workers=1, threads_per_worker=1, pyarrow_io_threads=1)
     t0 = time.perf_counter()
@@ -3435,7 +3606,7 @@ def export_wave4_pure_causal_sidecar_market(
 
     factors_meta = _open_native_collection("XSHE", Path(scratch_root or "/tmp") / f"w4_exp_meta_{tag}")
     full_days = calendar(factors_meta.dates)
-    days = _select_pilot_gate_days(full_days) if mode == "pilot_gate" else full_days
+    days = _select_pilot_days_for_gate(full_days, pilot_days_override) if mode == "pilot_gate" else full_days
     for d in days:
         dev(d)
     if mode == "full" and (len(days) != 425 or max(days) != DEV_MAX_DATE):
@@ -3482,7 +3653,7 @@ def export_wave4_pure_causal_sidecar_market(
         del dp_tbl
         dp_s = time.perf_counter() - t_dp
 
-        # 2) 按日并行导出 GRID_18 无损 float32 BSS+Zstd9 分钟侧车（worker 内按因果 [T-20, T-1] 计算 5m 成交额分位）
+        # 2) 按日并行导出无损 float32 BSS+Zstd9 分钟侧车（worker 内按因果 [T-20, T-1] 计算 5m 成交额分位）
         t_mf = time.perf_counter()
         core_shms = st["core_shms"]
         core_specs: dict[str, tuple[tuple[int, ...], str]] = {
@@ -3529,12 +3700,15 @@ def export_wave4_pure_causal_sidecar_market(
             extra_arrays=extra_arrays,
             use_s3_pub=(publisher is not None),
             export_workers=eff_export_workers,
+            output_minute_indices=cutoff_indices,
         )
         mf_s = time.perf_counter() - t_mf
         _release_parent_shms(core_shms, st)
 
         sample_days = sorted({days[0], days[-1], *(d for d in PILOT if d in set(days))})
-        verify_diag = _verify_exported_w4_sidecar_dir(out_path, market, days, sample_days)
+        verify_diag = _verify_exported_w4_sidecar_dir(
+            out_path, market, days, sample_days, cutoffs=cutoff_mode
+        )
 
         day_diags.sort(key=lambda r: r["date"])
         total_mf_rows = sum(int(d["rows"]) for d in day_diags)
@@ -3565,7 +3739,19 @@ def export_wave4_pure_causal_sidecar_market(
             n_days=n_days,
             full_days=425,
             memory_ceiling_gib=memory_ceiling_gib,
+            second_observed_peak_gib=second_gate_memory_gib,
+            second_n_days=second_gate_days,
         )
+
+        cutoffs_ok = bool(verify_diag.get("cutoffs_verified", verify_diag.get("grid18_cutoffs_verified", False)))
+        if cutoff_mode == "cont236":
+            cutoffs_ok = bool(
+                cutoffs_ok
+                and verify_diag.get("cont236_cutoffs_verified", False)
+                and verify_diag.get("lunch_bar_count") == 0
+                and verify_diag.get("closing_auction_bar_count") == 0
+                and verify_diag.get("sort_order_verified", False)
+            )
 
         summary: dict[str, Any] = {
             "schema": W4_SIDECAR_SUMMARY_SCHEMA,
@@ -3594,7 +3780,12 @@ def export_wave4_pure_causal_sidecar_market(
             "minute_features": {
                 "relative_dir": f"minute_features_w4_{tag}",
                 "file_count": len(day_diags),
-                "cutoffs": "GRID_18_INDICES",
+                "cutoffs": W4_CUTOFF_DISPLAY_NAMES[cutoff_mode],
+                "cutoffs_mode": cutoff_mode,
+                "bars_per_stock_day": len(cutoff_indices),
+                "sort_order": ["code", "minute_idx"],
+                "lunch_bar_count": int(verify_diag.get("lunch_bar_count", 0)),
+                "closing_auction_bar_count": int(verify_diag.get("closing_auction_bar_count", 0)),
                 "encoding": "float32_lossless_byte_stream_split_zstd9",
                 "total_rows": int(total_mf_rows),
                 "total_bytes": int(total_mf_bytes),
@@ -3615,12 +3806,14 @@ def export_wave4_pure_causal_sidecar_market(
                 "observed_peak_gib": mem_gate["observed_peak_gib"],
                 "projected_full_memory_gib": mem_gate["projected_full_memory_gib"],
                 "memory_peak_source": mem_gate["peak_source"],
+                "memory_extrapolation_method": mem_gate.get("extrapolation_method"),
+                "memory_marginal_gib_per_day": mem_gate.get("marginal_gib_per_day"),
                 "memory_gate_passed": mem_gate["memory_gate_passed"],
                 "parent_vm_hwm_mb": _read_linux_vm_hwm_mb(),
             },
             "passed": bool(
                 verify_diag["schema_and_types_matched"]
-                and verify_diag["grid18_cutoffs_verified"]
+                and cutoffs_ok
                 and verify_diag["lunch_isolation_verified"]
                 and verify_diag["primary_key_unique_verified"]
                 and total_lunch_nn == 0

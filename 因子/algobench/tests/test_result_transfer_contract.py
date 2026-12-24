@@ -345,3 +345,70 @@ def test_version_one_canonical_orders_with_directory_prefixes(tmp_path,ordering)
     if ordering=='invalid':
         with pytest.raises(contract.ContractError,match='canonically ordered'):contract.verify(source,hash_workers=4)
     else:assert contract.verify(source,hash_workers=4)['file_count']==4
+
+
+def test_transfer_source_root_override_preserves_default_and_validates(monkeypatch):
+    from pathlib import PurePosixPath
+    from types import SimpleNamespace
+
+    parsed_default = transfer._parser().parse_args(["t0fp-wave4/run", "a" * 40])
+    assert parsed_default.source_root is None
+    assert transfer.transfer_route().source_root == transfer.SOURCE_ROOT
+
+    custom_raw = "/tmp/wangly-t0fp-w4-track2-240m/published"
+    parsed_custom = transfer._parser().parse_args(["--source-root", custom_raw, "t0fp-wave4/run", "a" * 40])
+    assert parsed_custom.source_root == custom_raw
+
+    route_custom = transfer.transfer_route("wangly-to-wenjie", source_root=custom_raw + "/")
+    assert route_custom.source_root == PurePosixPath(custom_raw)
+    assert route_custom.target_root == transfer.TARGET_ROOT
+
+    for bad_root in ("", "/", "relative/path", "/tmp/../escape", "/tmp//double", "/tmp/./dot", "C:\\tmp\\win", "/tmp/bad\nline"):
+        with pytest.raises(transfer.TransferError):
+            transfer.transfer_route("wangly-to-wenjie", source_root=bad_root)
+
+    res_doc = dict(
+        manifest_sha256="a" * 64,
+        file_count=1,
+        directory_count=0,
+        total_bytes=10,
+        run_id="run",
+        producer="wangly",
+        producer_host="dataserver-2",
+        git_revision="b" * 40,
+    )
+    remote_calls, server_sources, download_targets = [], [], []
+
+    def fake_remote(alias, arguments):
+        remote_calls.append((alias, list(arguments)))
+        return SimpleNamespace(stdout=json.dumps(res_doc))
+
+    fake_srv = SimpleNamespace(
+        returncode=0,
+        communicate=lambda timeout: (json.dumps(dict(stream_bytes=512)), ""),
+        kill=lambda: None,
+    )
+    monkeypatch.setattr(transfer, "_run_remote", fake_remote)
+    monkeypatch.setattr(transfer, "_target_state", lambda target, **kwargs: "absent")
+    monkeypatch.setattr(
+        transfer,
+        "_start_server",
+        lambda source, token, **kwargs: (server_sources.append(source) or (fake_srv, dict(port=2345, spki_pin="pin"))),
+    )
+    monkeypatch.setattr(
+        transfer,
+        "_download_to_target",
+        lambda target, **kwargs: (download_targets.append(target) or 0.5),
+    )
+
+    out = transfer.transfer(
+        "t0fp-wave4/run",
+        expected_revision="b" * 40,
+        source_root=custom_raw,
+    )
+    assert out["status"] == "transferred_and_verified"
+    assert server_sources == [PurePosixPath(f"{custom_raw}/t0fp-wave4/run")]
+    assert remote_calls[0][0] == "sirui-server-wangly"
+    assert f"{custom_raw}/t0fp-wave4/run" in remote_calls[0][1]
+    assert remote_calls[1][0] == "sirui-server-wenjie"
+    assert download_targets == [PurePosixPath("/home/wenjie/hdd-store/outputs/sirui/imported/wangly/t0fp-wave4/run")]
