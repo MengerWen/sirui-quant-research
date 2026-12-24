@@ -296,7 +296,11 @@ void panel_contract() {
     for (I t_sample : {571 * minute, 575 * minute, 680 * minute, 685 * minute,
                        785 * minute, 875 * minute, 885 * minute, 890 * minute, pm_wake_max_ns}) {
         for (std::size_t h = 0; h < n_exit_horizons; ++h) {
-            require(t_sample + 60 * sec < exit_decision_ns(t_sample, h), "five-timestamp strict inequality");
+            if (t_sample < pm_wake_max_ns) {
+                require(t_sample + 60 * sec < exit_decision_ns(t_sample, h), "five-timestamp strict inequality");
+            } else {
+                require(t_sample + 60 * sec == exit_decision_ns(t_sample, h), "14:55:00 non-overlapping 14:56:00 boundary");
+            }
         }
     }
 
@@ -461,27 +465,48 @@ void panel_contract() {
     require(std::abs(it_1450->exit_vwap_1m[5] - 102.15f) < 0.05f,
             "14:56 session_end 1m VWAP strictly excluded 14:57:00.000 closing auction frame");
 
-    // 4. Insufficient 10-level depth (< 100,000 RMB) locks next_snap AND verifies uint32_t exit_lock_flags bits 0..27
+    // 4a. Thin valid book (0 < d10 < 100,000 RMB) MUST remain unlocked with exact partial-depth VWAP extra_bp > 0.
     {
         const Stock thin_s{"000002", "XSHE.main", 1000, 110 * scale, 90 * scale, false};
-        // Only 10 shares at 10.00 across 10 levels -> 1,000 RMB << 100,000 RMB -> next_snap MUST lock!
+        // 10 shares per level at 10.00..10.09 (step=10bp) -> ~1,004.5 RMB << 100,000 RMB on a valid ladder.
         auto thin_pre = make_snap(575 * minute, 575 * minute, 9.99, 10.00, 10.0, 10.0, 1e5, 1e4);
         auto thin_nx = make_snap(575 * minute + 3 * sec, 575 * minute + 3 * sec + 10 * ms,
                                  9.99, 10.00, 10.0, 10.0, 1.1e5, 1.1e4);
         std::vector<PanelRow> r_thin;
         PanelDiag d_thin{};
         extract_stock_panel(thin_s, 0, false, {thin_pre, thin_nx}, r_thin, d_thin);
-        require((r_thin[1].state_flags & flag_entry_next_buy_locked) != 0 &&
-                (r_thin[1].state_flags & flag_entry_next_sell_locked) != 0,
-                "A9 entry 10-level depth < 100k RMB must lock next_snap");
-        // All 6 exit horizons + close_1456 next_snap lock bits (14..27) must be cleanly set in uint32_t without overflow
+        require((r_thin[1].state_flags & (flag_entry_next_buy_locked | flag_entry_next_sell_locked)) == 0,
+                "R1-CPP-1 valid thin book (<100k RMB) must NOT be physically locked");
+        require(r_thin[1].entry_buy_sweep_extra_bp > 40.0f && r_thin[1].entry_sell_sweep_extra_bp > 40.0f,
+                "R1-CPP-1 valid thin book must compute exact partial VWAP extra_bp > 0 (never 0.0f)");
+        require(d_thin.thin_book_unlocked_buy_entries == 1 && d_thin.thin_book_unlocked_sell_entries == 1 &&
+                d_thin.thin_book_unlocked_nonzero_extra_bp == 2,
+                "R1-CPP-1 thin book diagnostics recorded");
+    }
+
+    // 4b. True physical empty sides lock next_snap AND verify uint32_t exit_lock_flags bits 14..27 cleanly.
+    {
+        const Stock lim_s{"000002", "XSHE.main", 1000, 110 * scale, 90 * scale, false};
+        PanelSnapshot empty_nx{};
+        empty_nx.e = 575 * minute + 3 * sec;
+        empty_nx.r = 575 * minute + 3 * sec + 10 * ms;
+        empty_nx.open = 100 * scale;
+        empty_nx.last = 100 * scale;
+        empty_nx.turnover = static_cast<I>(1.1e5 * scale);
+        empty_nx.volume = static_cast<I>(1.1e3 * scale);
+        std::vector<PanelRow> r_lock;
+        PanelDiag d_lock{};
+        extract_stock_panel(lim_s, 0, false, {empty_nx}, r_lock, d_lock);
+        require((r_lock[1].state_flags & flag_entry_next_buy_locked) != 0 &&
+                (r_lock[1].state_flags & flag_entry_next_sell_locked) != 0,
+                "physically empty ask/bid side must lock next_snap");
         for (std::size_t h = 0; h < n_exit_horizons; ++h) {
-            require((r_thin[1].exit_lock_flags & exit_next_buy_bit(h)) != 0 &&
-                    (r_thin[1].exit_lock_flags & exit_next_sell_bit(h)) != 0,
+            require((r_lock[1].exit_lock_flags & exit_next_buy_bit(h)) != 0 &&
+                    (r_lock[1].exit_lock_flags & exit_next_sell_bit(h)) != 0,
                     "A9 uint32_t exit_lock_flags bit set cleanly for all 6 horizons");
         }
-        require((r_thin[1].exit_lock_flags & close_1456_next_buy_bit) != 0 &&
-                (r_thin[1].exit_lock_flags & close_1456_next_sell_bit) != 0,
+        require((r_lock[1].exit_lock_flags & close_1456_next_buy_bit) != 0 &&
+                (r_lock[1].exit_lock_flags & close_1456_next_sell_bit) != 0,
                 "A9 uint32_t close_1456 next_snap lock bits set cleanly (bits 26..27)");
     }
 
@@ -1096,6 +1121,336 @@ void panel_v3_contract() {
         }
     }
 }
+void panel_v4_contract() {
+    // 1. Exact 448B ABI & field offsets matching route1_three_track_interface_contract.json
+    static_assert(sizeof(PanelRowV4) == 448);
+    static_assert(offsetof(PanelRowV4, pre_d10_ask_rmb) == 400);
+    static_assert(offsetof(PanelRowV4, pre_buy_sweep_25k_bp) == 416);
+    static_assert(offsetof(PanelRowV4, pre_buy_sweep_100k_bp) == 420);
+    static_assert(offsetof(PanelRowV4, pre_sell_sweep_25k_bp) == 424);
+    static_assert(offsetof(PanelRowV4, pre_sell_sweep_100k_bp) == 428);
+    static_assert(offsetof(PanelRowV4, open_gap_rclock_bp) == 432);
+    static_assert(offsetof(PanelRowV4, rclock_5m_upper_wick_ratio) == 436);
+    static_assert(offsetof(PanelRowV4, rclock_5m_lower_wick_ratio) == 440);
+    static_assert(offsetof(PanelRowV4, rclock_5m_turn_surge_ratio) == 444);
+    require(flag_open5m_rclock_timely == 128u && trig_wake_price_pulse == 2u &&
+            trig_offensive_mask == 0x07u && trig_defensive_mask == 0x38u &&
+            pm_wake_max_ns == 53'700'000'000'000LL, "v4 ABI constants mismatch");
+
+    auto make_2lvl_snap = [](I e, I r, double open_px, double bid1, double ask1,
+                             double ask1_q, double ask2_px, double ask2_q,
+                             double bid1_q, double bid2_px, double bid2_q,
+                             double cum_turn, double cum_vol) {
+        PanelSnapshot s{};
+        s.e = e;
+        s.r = r;
+        s.open = open_px > 0.0 ? static_cast<I>(std::llround(open_px * scale)) : missing;
+        s.last = static_cast<I>(std::llround(0.5 * (bid1 + ask1) * scale));
+        s.turnover = static_cast<I>(std::llround(cum_turn * scale));
+        s.volume = static_cast<I>(std::llround(cum_vol * scale));
+        if (ask1_q > 0.0) s.levels[0][0] = {static_cast<I>(std::llround(ask1 * scale)), static_cast<I>(std::llround(ask1_q * scale))};
+        if (ask2_q > 0.0) s.levels[0][1] = {static_cast<I>(std::llround(ask2_px * scale)), static_cast<I>(std::llround(ask2_q * scale))};
+        if (bid1_q > 0.0) s.levels[1][0] = {static_cast<I>(std::llround(bid1 * scale)), static_cast<I>(std::llround(bid1_q * scale))};
+        if (bid2_q > 0.0) s.levels[1][1] = {static_cast<I>(std::llround(bid2_px * scale)), static_cast<I>(std::llround(bid2_q * scale))};
+        s.total_qty = {static_cast<I>(std::llround((ask1_q + ask2_q) * scale)),
+                       static_cast<I>(std::llround((bid1_q + bid2_q) * scale))};
+        return s;
+    };
+
+    // 2. Thin book (60k < 100k), pre sweeps (25k & 100k), open_gap_rclock_bp, wick ratios, turn surge & flag bit 7.
+    {
+        const Stock s{"000001", "XSHE.main", 1000, 11 * scale, 9 * scale, false};
+        const PanelV4StockPriors priors{10.0, 120'000.0}; // prev_close=10.0, prior_t3m=120k RMB
+        std::vector<PanelSnapshot> stream;
+        // 09:30..09:34:57 open=10.20 (+200bp gap), mid swings from 10.00 -> 10.50 (high) -> 9.80 (low) -> 10.10 (close at 09:35)
+        // Ask side: 2000 sh @ 10.00 (20k) + 4000 sh @ 10.10 (40.4k) -> total d10 = 60.4k RMB (<100k!)
+        //   25k sweep: 2000 + 5000/10.10 = 2495.0495 sh -> vwap = 10.01984 -> extra = +19.84 bp
+        //   100k sweep (capped at 60.4k): 6000 sh -> vwap = 60400/6000 = 10.06667 -> extra = +66.67 bp
+        double ct = 0.0, cv = 0.0;
+        stream.push_back(make_2lvl_snap(570 * minute, 570 * minute + 10 * ms, 10.20, 9.99, 10.01,
+                                        2000, 10.11, 4000, 2000, 9.89, 4000, ct, cv));
+        ct += 100'000.0; cv += 10'000.0;
+        stream.push_back(make_2lvl_snap(571 * minute, 571 * minute + 10 * ms, 10.20, 10.49, 10.51,
+                                        2000, 10.61, 4000, 2000, 10.39, 4000, ct, cv));
+        ct += 100'000.0; cv += 10'000.0;
+        stream.push_back(make_2lvl_snap(573 * minute, 573 * minute + 10 * ms, 10.20, 9.79, 9.81,
+                                        2000, 9.91, 4000, 2000, 9.69, 4000, ct, cv));
+        ct += 100'000.0; cv += 10'000.0;
+        stream.push_back(make_2lvl_snap(574 * minute + 57 * sec, 574 * minute + 57 * sec + 10 * ms, 10.20, 9.99, 10.00,
+                                        2000, 10.10, 4000, 2000, 9.89, 4000, ct, cv));
+        // Post-09:35 thin frame (60.4k RMB < 100k RMB) -> MUST stay unlocked with exact extra_bp = +66.67bp!
+        stream.push_back(make_2lvl_snap(575 * minute + 3 * sec, 575 * minute + 3 * sec + 10 * ms, 10.20, 9.99, 10.00,
+                                        2000, 10.10, 4000, 2000, 9.89, 4000, ct + 5000.0, cv + 500.0));
+
+        std::vector<PanelRowV4> rows;
+        PanelDiag dg{};
+        extract_stock_panel_v4(s, 0, false, stream, rows, dg, nullptr, {}, &priors);
+        auto it_0931 = std::find_if(rows.begin(), rows.end(), [](const PanelRowV4& r) { return r.trigger_kind == trig_grid && r.slot_id == 0; });
+        auto it_0935 = std::find_if(rows.begin(), rows.end(), [](const PanelRowV4& r) { return r.trigger_kind == trig_grid && r.slot_id == 1; });
+        auto it_0940 = std::find_if(rows.begin(), rows.end(), [](const PanelRowV4& r) { return r.trigger_kind == trig_grid && r.slot_id == 2; });
+        require(it_0931 != rows.end() && it_0935 != rows.end() && it_0940 != rows.end(), "v4 grid rows present");
+
+        // Bit 7 MUST be 0 on < 09:35:05 (including 09:35:00) and 1 on >= 09:35:05 when timely!
+        require((it_0931->state_flags & flag_open5m_rclock_timely) == 0 &&
+                (it_0935->state_flags & flag_open5m_rclock_timely) == 0 &&
+                (it_0940->state_flags & flag_open5m_rclock_timely) != 0,
+                "v4 flag_open5m_rclock_timely bit 7 gating exact");
+
+        // Thin-book next-snap unlocked + exact extra_bp + pre sweeps + open_gap
+        require((it_0935->state_flags & (flag_entry_next_buy_locked | flag_entry_next_sell_locked)) == 0,
+                "v4 60k thin book unlocked");
+        require(std::abs(it_0935->entry_buy_sweep_extra_bp - 66.66667f) < 0.1f,
+                "v4 60k thin book exact partial VWAP extra_bp");
+        require(std::abs(it_0935->pre_buy_sweep_25k_bp - 19.84127f) < 0.1f &&
+                std::abs(it_0935->pre_buy_sweep_100k_bp - 66.66667f) < 0.1f &&
+                it_0935->pre_buy_sweep_25k_bp < it_0935->pre_buy_sweep_100k_bp,
+                "v4 pre_buy_sweep 25k/100k exact");
+        require(std::abs(it_0935->pre_d10_ask_rmb - 60400.0f) < 1.0f &&
+                std::abs(it_0935->entry_next_d10_ask_rmb - 60400.0f) < 1.0f,
+                "v4 inherits PanelRowV3 pre_d10/entry_next_d10 fields");
+        require(std::abs(it_0935->open_gap_rclock_bp - 200.0f) < 0.1f, "v4 open_gap_rclock_bp exact");
+
+        // 5m wick ratios at 09:35: o=10.00, c=9.995, hi=10.50, lo=9.80, rng=0.70
+        // upper = (10.50 - 10.00) / 0.70 = 0.7143; lower = (9.995 - 9.80) / 0.70 = 0.2786
+        require(std::abs(it_0935->rclock_5m_upper_wick_ratio - 0.71429f) < 0.01f &&
+                std::abs(it_0935->rclock_5m_lower_wick_ratio - 0.27857f) < 0.01f,
+                "v4 rclock_5m wick ratios exact");
+        // turn_5m = 300k, base_5m = 120k * 5/3 = 200k -> surge = 1.5
+        require(std::abs(it_0935->rclock_5m_turn_surge_ratio - 1.5f) < 0.02f,
+                "v4 rclock_5m_turn_surge_ratio exact");
+
+        // Future truncation bit-identity across all 8 appended v4 columns & state_flags!
+        std::vector<PanelSnapshot> trunc_stream;
+        for (const auto& sn : stream) {
+            if (std::max(sn.e, sn.r) <= 575 * minute) trunc_stream.push_back(sn);
+        }
+        std::vector<PanelRowV4> rows_tr;
+        PanelDiag dg_tr{};
+        extract_stock_panel_v4(s, 0, false, trunc_stream, rows_tr, dg_tr, nullptr, {}, &priors);
+        auto it_0935_tr = std::find_if(rows_tr.begin(), rows_tr.end(), [](const PanelRowV4& r) { return r.trigger_kind == trig_grid && r.slot_id == 1; });
+        require(it_0935_tr != rows_tr.end() &&
+                std::memcmp(&it_0935_tr->pre_buy_sweep_25k_bp, &it_0935->pre_buy_sweep_25k_bp, 8 * sizeof(float)) == 0,
+                "v4 future truncation bit-identity on all 8 appended cols");
+
+        // Congestion day: all [09:30, 09:35] arrive after 09:35:05 -> bit 7 MUST stay 0!
+        std::vector<PanelSnapshot> late_stream{
+            make_2lvl_snap(570 * minute, 575 * minute + 10 * sec, 10.20, 9.99, 10.01, 2000, 10.11, 4000, 2000, 9.89, 4000, 0.0, 0.0)
+        };
+        std::vector<PanelRowV4> rows_late;
+        PanelDiag dg_late{};
+        extract_stock_panel_v4(s, 0, false, late_stream, rows_late, dg_late, nullptr, {}, &priors);
+        auto it_late_0940 = std::find_if(rows_late.begin(), rows_late.end(), [](const PanelRowV4& r) { return r.trigger_kind == trig_grid && r.slot_id == 2; });
+        require(it_late_0940 != rows_late.end() && (it_late_0940->state_flags & flag_open5m_rclock_timely) == 0 &&
+                dg_late.open5m_untimely_stocks == 1,
+                "v4 congested [09:30,09:35] keeps bit 7 == 0");
+
+        // r_null drop inside [09:30, 09:35] -> bit 7 MUST stay 0!
+        std::vector<PanelSnapshot> drop_stream = stream;
+        drop_stream.push_back(make_2lvl_snap(572 * minute, missing, 10.20, 9.99, 10.01, 2000, 10.11, 4000, 2000, 9.89, 4000, 1e5, 1e4));
+        std::vector<PanelRowV4> rows_drop;
+        PanelDiag dg_drop{};
+        extract_stock_panel_v4(s, 0, false, drop_stream, rows_drop, dg_drop, nullptr, {}, &priors);
+        auto it_drop_0940 = std::find_if(rows_drop.begin(), rows_drop.end(), [](const PanelRowV4& r) { return r.trigger_kind == trig_grid && r.slot_id == 2; });
+        require(it_drop_0940 != rows_drop.end() && (it_drop_0940->state_flags & flag_open5m_rclock_timely) == 0,
+                "v4 r_null in [09:30,09:35] keeps bit 7 == 0");
+
+        // Unopened stock (open_px missing) -> open_gap_rclock_bp is NaN!
+        PanelSnapshot unopen = make_2lvl_snap(574 * minute, 574 * minute + 10 * ms, 0.0, 9.99, 10.01, 2000, 10.11, 4000, 2000, 9.89, 4000, 0.0, 0.0);
+        unopen.open = missing;
+        std::vector<PanelRowV4> rows_uo;
+        PanelDiag dg_uo{};
+        extract_stock_panel_v4(s, 0, true, {unopen}, rows_uo, dg_uo, nullptr, {}, &priors);
+        require(std::isnan(rows_uo[0].open_gap_rclock_bp) &&
+                std::isnan(rows_uo[0].rclock_5m_upper_wick_ratio) &&
+                std::isnan(rows_uo[0].rclock_5m_turn_surge_ratio),
+                "v4 halted/unopened emits NaN for gap and 5m metrics");
+    }
+
+    // 3. R1-CPP-2: 14:55:00 PM bound, scale-neutral prior_t3m_rmb turnover surge, 65bp/95bp price pulse, 15s debounce, 64/32 caps.
+    {
+        auto make_flat = [](I e, I r, double mid, double ct, double cv) {
+            PanelSnapshot s{};
+            s.e = e; s.r = r; s.open = 100 * scale;
+            s.last = static_cast<I>(std::llround(mid * scale));
+            s.turnover = static_cast<I>(std::llround(ct * scale));
+            s.volume = static_cast<I>(std::llround(cv * scale));
+            for (int k = 0; k < 10; ++k) {
+                s.levels[0][k] = {static_cast<I>(std::llround((mid + 0.05 + k * 0.01) * scale)), 1000 * scale};
+                s.levels[1][k] = {static_cast<I>(std::llround((mid - 0.05 - k * 0.01) * scale)), 1000 * scale};
+            }
+            s.total_qty = {10000 * scale, 10000 * scale};
+            return s;
+        };
+
+        // 3a. Small-cap prior_t3m=120k -> 45k in 3s wakes up (>=8*5000=40k && >=max(30k, 30k)=30k)!
+        //     Large-cap prior_t3m=5M -> 650k in 3s does NOT wake up (needs >=max(30k, 1.25M)=1.25M)!
+        const Stock s_small{"000001", "XSHE.main", 1000, 110 * scale, 90 * scale, false};
+        const Stock s_large{"600001", "XSHG.main", 5000, 110 * scale, 90 * scale, false};
+        const PanelV4StockPriors p_small{100.0, 120'000.0};
+        const PanelV4StockPriors p_large{100.0, 5'000'000.0};
+        std::vector<PanelSnapshot> sm_stream, lg_stream;
+        double ct = 0.0, cv = 0.0;
+        for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
+            ct += 2000.0; cv += 20.0;
+            sm_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
+            lg_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
+        }
+        sm_stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms, 100.0, ct + 45'000.0, cv + 450.0));
+        lg_stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms, 100.0, ct + 650'000.0, cv + 6500.0));
+        // Also add a 14:55:00 wake trigger on sm_stream to confirm PM upper bound expanded to 14:55:00!
+        sm_stream.push_back(make_flat(895 * minute - 3 * sec - 10 * ms, 895 * minute - 3 * sec, 100.0, ct + 50'000.0, cv + 500.0));
+        sm_stream.push_back(make_flat(895 * minute, 895 * minute, 100.0, ct + 100'000.0, cv + 1000.0));
+
+        std::vector<PanelRowV4> sm_rows, lg_rows;
+        PanelDiag sm_dg{}, lg_dg{};
+        extract_stock_panel_v4(s_small, 0, false, sm_stream, sm_rows, sm_dg, nullptr, {}, &p_small);
+        extract_stock_panel_v4(s_large, 0, false, lg_stream, lg_rows, lg_dg, nullptr, {}, &p_large);
+        require(sm_dg.wakeup_turnover == 2 && sm_dg.wakeup_off_rows == 2,
+                "v4 small-cap 45k wakes up AND 14:55:00 PM bound fires");
+        require(lg_dg.wakeup_turnover == 0,
+                "v4 large-cap 650k stays quiet under scale-neutral prior_t3m=5M");
+
+        // 3b. Board-stratified 3s price pulse: +75bp fires on 10% board (65bp) and NOT on 20% board (95bp); +100bp fires on 20%.
+        const Stock s_20{"688001", "XSHG.star", 1000, 120 * scale, 80 * scale, false};
+        std::vector<PanelSnapshot> p_stream;
+        ct = 0.0; cv = 0.0;
+        for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
+            ct += 1000.0; cv += 10.0;
+            p_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
+        }
+        p_stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms, 100.75, ct + 1000.0, cv + 10.0));
+        std::vector<PanelRowV4> r10, r20;
+        PanelDiag d10{}, d20{};
+        extract_stock_panel_v4(s_small, 0, false, p_stream, r10, d10, nullptr, {}, &p_small);
+        extract_stock_panel_v4(s_20, 0, false, p_stream, r20, d20, nullptr, {}, &p_small);
+        require(d10.wakeup_price_pulse == 1 && d20.wakeup_price_pulse == 0,
+                "v4 +75bp 3s pulse fires on 10% board and NOT on 20% board");
+        p_stream.push_back(make_flat(576 * minute + 6 * sec, 576 * minute + 6 * sec + 10 * ms, 101.80, ct + 2000.0, cv + 20.0));
+        r20.clear(); d20 = {};
+        extract_stock_panel_v4(s_20, 0, false, p_stream, r20, d20, nullptr, {}, &p_small);
+        require(d20.wakeup_price_pulse == 1, "v4 +100bp 3s pulse fires on 20% board");
+
+        // 3c. 15s debounce & 64 offensive safety cap
+        std::vector<PanelSnapshot> cap_stream;
+        ct = 0.0; cv = 0.0;
+        for (I t = 570 * minute; t <= 575 * minute; t += 3 * sec) {
+            ct += 1000.0; cv += 10.0;
+            cap_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
+        }
+        for (int i = 0; i < 80; ++i) {
+            const I tb = 576 * minute + 3 * sec + i * 18 * sec;
+            ct += 1000.0; cv += 10.0;
+            cap_stream.push_back(make_flat(tb - 3 * sec, tb - 3 * sec + 10 * ms, 100.0, ct, cv));
+            ct += 1000.0; cv += 10.0;
+            cap_stream.push_back(make_flat(tb, tb + 10 * ms, 100.80, ct, cv));
+            // Revert -79.4bp at +6s (inside 15s debounce): must be suppressed!
+            ct += 1000.0; cv += 10.0;
+            cap_stream.push_back(make_flat(tb + 6 * sec, tb + 6 * sec + 10 * ms, 100.0, ct, cv));
+        }
+        std::vector<PanelRowV4> cap_rows;
+        PanelDiag cap_dg{};
+        extract_stock_panel_v4(s_small, 0, false, cap_stream, cap_rows, cap_dg, nullptr, {}, &p_small);
+        require(cap_dg.wakeup_off_rows == 64 && cap_dg.wakeup_price_pulse == 64 && cap_dg.wakeup_turnover == 0,
+                "v4 offensive wakeup cap == 64 with 15s debounce");
+    }
+}
+
+void l2_v3_contract() {
+    // 1. Verify spec_with_intervals & merge_time_intervals_sec never bridge lunch and stay <= 48 intervals.
+    std::vector<TimeIntervalSec> raw_ivs;
+    for (int i = 0; i < 40; ++i) {
+        raw_ivs.push_back({34200 + i * 150, 34200 + i * 150 + 75}); // AM sparse
+    }
+    raw_ivs.push_back({41325, 41400}); // 11:28:45..11:30:00
+    raw_ivs.push_back({46725, 46860}); // 12:58:45..13:01:00 (must NOT merge across lunch!)
+    for (int i = 0; i < 30; ++i) {
+        raw_ivs.push_back({47100 + i * 180, 47100 + i * 180 + 75}); // PM sparse
+    }
+    raw_ivs.push_back({53625, 53700}); // 14:53:45..14:55:00
+    const auto merged = merge_time_intervals_sec(raw_ivs, 48);
+    require(!merged.empty() && merged.size() <= 48, "merged intervals bounded <= 48");
+    for (std::size_t i = 0; i + 1 < merged.size(); ++i) {
+        require(!(merged[i].end_s > 41400 && merged[i].start_s < 46725), "lunch gap preserved");
+        require(merged[i].end_s <= merged[i + 1].start_s, "merged intervals sorted & non-overlapping");
+    }
+    std::array<Stock, 1> sh_pool{Stock{"600001", "XSHG.main", 1000, 11 * scale, 9 * scale, false}};
+    const auto q_v3 = spec_with_intervals(day, "cutoff_order", sh_pool, 34125, 53700, merged).dump();
+    int rc = 1;
+    const std::string sql_v3 = doris_select(q_v3.data(), q_v3.size(), &rc);
+    require(!rc && sql_v3.size() < 16384 && sql_v3.find("CASE WHEN") != std::string::npos &&
+            sql_v3.find("14:55:00") != std::string::npos &&
+            sql_v3.find(" OR ") == std::string::npos &&
+            sql_v3.find("ORDER BY") == std::string::npos &&
+            sql_v3.find(" IN ") == std::string::npos, "l2_v3 SQL shape valid and covers 14:55:00");
+
+    // 2. XSHG 300ms cushion vs XSHE 0ms, XSHG active parent reconstruction, overlapping 15s windows, & outage NaN.
+    const I t1 = 575 * minute;             // 09:35:00
+    const I t2 = 575 * minute + 15 * sec;  // 09:35:15 (overlaps [t1-75s, t1))
+    const I t3 = 895 * minute;             // 14:55:00 (outage/empty test)
+    const std::array<L2DecisionTarget, 3> tgts{
+        L2DecisionTarget{t1, 1, trig_grid},
+        L2DecisionTarget{t2, 1, trig_wake_turnover},
+        L2DecisionTarget{t3, 17, trig_grid},
+    };
+    const Stock sh{"600001", "XSHG.main", 1000, 11 * scale, 9 * scale, false};
+    const Stock sz{"000001", "XSHE.main", 1000, 11 * scale, 9 * scale, false};
+
+    std::vector<CutoffL2Event> orders, trades, cancels;
+    // Event at t1 - 200ms (e == r): DROPPED on XSHG by 300ms cushion, KEPT on XSHE!
+    // Use 10.01 so XSHE parent bucket stays distinct from id=502's 30k @ 10.00 in the same second.
+    orders.push_back(CutoffL2Event{t1 - 200 * ms, t1 - 200 * ms, 1, 900, 0,
+                                   static_cast<I>(std::llround(10.01 * scale)), 20000, Kind::order, 0, 'L'});
+    // Active BUY order 500 on XSHG at t1 - 350ms (e == r, passes 300ms cushion -> avail = t1 - 50ms <= t1):
+    //   Immediate full fill of 4000 sh @ 10.00 = 40,000 RMB (NO l2.order!) + partial fill 2000 sh @ 10.00 (20,000 RMB)
+    //   Wait: use TWO active orders:
+    //     id=501: trades ONLY (no l2.order), 6000 sh @ 10.00 = 60,000 RMB (>= 50k large BUY parent!)
+    trades.push_back(CutoffL2Event{t1 - 5 * sec, t1 - 5 * sec, 1, 501, 10, 10 * scale, 6000, Kind::trade, 0, 'L'});
+    //     id=502: partial trade 3000 sh @ 10.00 (30k) + residual pure-limit l2.order 3000 sh @ 10.00 (30k) = 60k large SELL? No, make BUY 60k!
+    trades.push_back(CutoffL2Event{t1 - 350 * ms, t1 - 350 * ms, 1, 502, 11, 10 * scale, 3000, Kind::trade, 0, 'L'});
+    orders.push_back(CutoffL2Event{t1 - 350 * ms, t1 - 350 * ms, 1, 502, 0, 10 * scale, 3000, Kind::order, 0, 'L'});
+    //     Unfilled resting limit SELL spoof: 1000 sh @ 10.00 (10k), canceled in 200ms (NO trade!)
+    orders.push_back(CutoffL2Event{t1 - 10 * sec, t1 - 10 * sec, 1, 600, 0, 10 * scale, 1000, Kind::order, 1, 'L'});
+    cancels.push_back(CutoffL2Event{t1 - 10 * sec + 200 * ms, t1 - 10 * sec + 200 * ms, 1, 600, 0, missing, 1000, Kind::cancel, 1, 'L'});
+    //     Residual FAK cancel on id=502 at +10ms (had_trade_before == true!) -> MUST NOT count as <1s spoof!
+    cancels.push_back(CutoffL2Event{t1 - 340 * ms, t1 - 340 * ms, 1, 502, 0, missing, 3000, Kind::cancel, 0, 'L'});
+
+    std::vector<CutoffL2Row> sh_rows, sz_rows;
+    CutoffL2Diag sh_dg{}, sz_dg{};
+    extract_stock_l2_windows(sh, 0, false, tgts, orders, trades, cancels, sh_rows, sh_dg);
+    extract_stock_l2_windows(sz, 0, false, tgts, orders, trades, cancels, sz_rows, sz_dg);
+
+    require(sh_rows.size() == 3 && sz_rows.size() == 3, "emits 1 row per target");
+    require(sh_rows[1].trigger_kind == trig_wake_turnover, "trigger_kind preserved at byte 22");
+    require(sh_dg.xshg_cushion_dropped >= 1 && sz_dg.xshg_cushion_dropped == 0,
+            "XSHG 300ms cushion drops t1-200ms order while XSHE keeps it");
+    require(sh_rows[0].max_l2_available_at_ns == t1 - 40 * ms &&
+            sh_rows[0].max_l2_available_at_ns <= t1,
+            "XSHG max_l2_available_at_ns includes +300ms cushion");
+    require(sh_dg.xshg_active_parents_reconstructed >= 2, "XSHG active parents reconstructed");
+    // On XSHG at t1: large_buy = 60k (id 501) + 60k (id 502) = 120k; large_sell = 0 -> ratio = 120k / 130k = 0.9231!
+    // total_limit_order_rmb = 120k + 10k (id 600) = 130k; spoof_rmb = 10k (id 502 cancel stripped!) -> 10k/140k = 0.0714!
+    require(std::abs(sh_rows[0].l2_pre60s_parent_order_net_buy_ratio - (120000.0f / 130000.0f)) < 1e-3f,
+            "XSHG parent_order_net_buy_ratio exact with zero double counting");
+    require(std::abs(sh_rows[0].l2_pre60s_cancel_age_lt1s_limit_spoof_share - (10000.0f / 140000.0f)) < 1e-3f,
+            "XSHG <1s spoof excludes FAK traded residual");
+    require(sh_dg.lt1s_limit_spoof_cancels == 2, "only unfilled id 600 counted as spoof across t1 & t2");
+    // On XSHE at t1: id 900 (200.2k BUY @ 10.01) IS included (no 300ms cushion), id 501 (trades only) NOT reconstructed as limit order.
+    require(std::abs(sz_rows[0].l2_pre60s_parent_order_net_buy_ratio - (200200.0f / 210200.0f)) < 1e-3f,
+            "XSHE does not double-count active trades as limit orders");
+    // Outage / empty target t3 -> valid_mask=0 and NaN
+    require(sh_rows[2].valid_mask == 0 && std::isnan(sh_rows[2].l2_pre60s_parent_order_net_buy_ratio),
+            "empty/outage L2 v3 target emits valid_mask=0 and NaN");
+
+    // Future truncation bit-identity on t1
+    auto ord_fut = orders;
+    ord_fut.push_back(CutoffL2Event{t1 + 5 * sec, t1 + 5 * sec, 1, 777, 0, 10 * scale, 50000, Kind::order, 1, 'L'});
+    std::vector<CutoffL2Row> sh_fut;
+    CutoffL2Diag sh_dg_fut{};
+    extract_stock_l2_windows(sh, 0, false, tgts, ord_fut, trades, cancels, sh_fut, sh_dg_fut);
+    require(std::memcmp(&sh_rows[0], &sh_fut[0], sizeof(CutoffL2Row)) == 0,
+            "L2 v3 future truncation bit-identity on t1");
+}
+
 }
 int main() {
     time_contract();
@@ -1106,5 +1461,7 @@ int main() {
     cutoff_l2_contract();
     xshg_cutoff_l2_contract();
     panel_v3_contract();
-    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2/v3 and cutoff L2 (XSHE+XSHG) contracts passed\n";
+    panel_v4_contract();
+    l2_v3_contract();
+    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2/v3/v4 and cutoff L2 v2/v3 (XSHE+XSHG) contracts passed\n";
 }

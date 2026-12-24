@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace t0 {
 namespace {
@@ -10,6 +11,7 @@ namespace {
 constexpr float qnan_f() { return std::numeric_limits<float>::quiet_NaN(); }
 constexpr I order_lookback_ns = 75 * sec;
 constexpr I event_lookback_ns = 60 * sec;
+constexpr I xshg_causal_cushion_ns = 300 * ms;
 constexpr double large_parent_threshold_rmb = 50'000.0;
 
 struct OrderKey {
@@ -24,6 +26,28 @@ struct OrderKeyHash {
         const std::uint64_t b = static_cast<std::uint64_t>(k.id) ^ (a >> 27);
         return static_cast<std::size_t>(b * 0xbf58476d1ce4e5b9ULL);
     }
+};
+
+struct AggParentKey {
+    I channel{};
+    I id{};
+    std::uint8_t side{};
+    bool operator==(const AggParentKey& o) const = default;
+};
+
+struct AggParentKeyHash {
+    std::size_t operator()(const AggParentKey& k) const noexcept {
+        std::uint64_t h = static_cast<std::uint64_t>(k.channel) * 0x9e3779b97f4a7c15ULL;
+        h ^= static_cast<std::uint64_t>(k.id) + 0x517cc1b727220a95ULL + (h << 6) + (h >> 2);
+        h ^= static_cast<std::uint64_t>(k.side);
+        return static_cast<std::size_t>(h);
+    }
+};
+
+struct AggParentAcc {
+    double traded_rmb{};
+    I first_trade_e{std::numeric_limits<I>::max()};
+    I first_trade_price{};
 };
 
 struct OrderMeta {
@@ -60,72 +84,118 @@ struct AggSweepAcc {
     std::uint8_t side{}; // 0=B, 1=S
 };
 
-int cutoff_slot_for(I e, I lookback_ns) {
-    // 18 decision cutoffs are strictly sorted with >= 240s spacing (> 75s), so windows are disjoint.
-    const auto it = std::upper_bound(decision_cutoffs.begin(), decision_cutoffs.end(), e);
-    if (it == decision_cutoffs.end()) return -1;
-    const std::size_t idx = static_cast<std::size_t>(it - decision_cutoffs.begin());
-    const I t_cut = decision_cutoffs[idx];
-    if (e >= t_cut - lookback_ns && e < t_cut) return static_cast<int>(idx);
-    return -1;
+struct IndexedL2Event {
+    I e{};
+    I avail{};
+    I raw_eff{};
+    const CutoffL2Event* ptr{};
+};
+
+std::vector<IndexedL2Event> prepare_sorted_events(const std::vector<CutoffL2Event>& src,
+                                                  I cushion_ns,
+                                                  CutoffL2Diag& diag) {
+    std::vector<IndexedL2Event> out;
+    out.reserve(src.size());
+    for (const auto& ev : src) {
+        if (ev.e >= pm_auction_ns) continue;
+        if (ev.r == missing || ev.r < 0 || ev.r >= 86400 * sec) {
+            ++diag.r_null_or_other_dropped;
+            continue;
+        }
+        const I raw_eff = std::max(ev.e, ev.r);
+        const I avail = std::max(ev.e + cushion_ns, ev.r);
+        out.push_back(IndexedL2Event{ev.e, avail, raw_eff, &ev});
+    }
+    std::sort(out.begin(), out.end(), [](const IndexedL2Event& a, const IndexedL2Event& b) {
+        return a.e < b.e;
+    });
+    return out;
 }
 
 } // namespace
 
-void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
-                             const std::vector<CutoffL2Event>& orders,
-                             const std::vector<CutoffL2Event>& trades,
-                             const std::vector<CutoffL2Event>& cancels,
-                             std::vector<CutoffL2Row>& out_rows,
-                             CutoffL2Diag& diag) {
-    (void)encode_market_board(stock.code); // Enforce A4: reject ETF / unsupported prefixes immediately.
+void extract_stock_l2_windows(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
+                              std::span<const L2DecisionTarget> targets,
+                              const std::vector<CutoffL2Event>& orders,
+                              const std::vector<CutoffL2Event>& trades,
+                              const std::vector<CutoffL2Event>& cancels,
+                              std::vector<CutoffL2Row>& out_rows,
+                              CutoffL2Diag& diag) {
+    const std::uint8_t board_id = encode_market_board(stock.code); // Enforce A4: reject ETF / unsupported prefixes.
+    const bool is_xshg = (board_id == 0 || board_id == 1);
+    const I cushion_ns = is_xshg ? xshg_causal_cushion_ns : 0;
+
+    for (std::size_t i = 0; i < targets.size(); ++i) {
+        require(targets[i].decision_at_ns <= pm_wake_max_ns && targets[i].decision_at_ns < pm_auction_ns,
+                "L2 decision timestamp exceeds 14:55:00 bound");
+        if (i > 0) {
+            require(targets[i].decision_at_ns > targets[i - 1].decision_at_ns,
+                    "L2 decision targets must be strictly ascending");
+        }
+    }
+
     diag.raw_orders += orders.size();
     diag.raw_trades += trades.size();
     diag.raw_cancels += cancels.size();
 
-    std::array<std::vector<const CutoffL2Event*>, n_decision_cutoffs> slot_orders{};
-    std::array<std::vector<const CutoffL2Event*>, n_decision_cutoffs> slot_trades{};
-    std::array<std::vector<const CutoffL2Event*>, n_decision_cutoffs> slot_cancels{};
+    std::vector<IndexedL2Event> ord_sorted;
+    std::vector<IndexedL2Event> trd_sorted;
+    std::vector<IndexedL2Event> can_sorted;
+    if (!l1_halted) {
+        ord_sorted = prepare_sorted_events(orders, cushion_ns, diag);
+        trd_sorted = prepare_sorted_events(trades, cushion_ns, diag);
+        can_sorted = prepare_sorted_events(cancels, cushion_ns, diag);
+    }
 
-    auto bucket_events = [&](const std::vector<CutoffL2Event>& src, I lookback_ns,
-                             std::array<std::vector<const CutoffL2Event*>, n_decision_cutoffs>& dst) {
-        for (const auto& ev : src) {
-            if (ev.e >= pm_auction_ns) continue;
-            if (ev.r == missing || ev.r < 0 || ev.r >= 86400 * sec) {
-                ++diag.r_null_or_other_dropped;
-                continue;
-            }
-            const int s = cutoff_slot_for(ev.e, lookback_ns);
-            if (s < 0) continue;
-            const I t_cut = decision_cutoffs[static_cast<std::size_t>(s)];
-            const I eff = std::max(ev.e, ev.r);
-            if (eff > t_cut) {
+    std::size_t ord_l = 0, ord_r = 0;
+    std::size_t trd_l = 0, trd_r = 0;
+    std::size_t can_l = 0, can_r = 0;
+
+    std::vector<const CutoffL2Event*> s_ord;
+    std::vector<const CutoffL2Event*> s_trd;
+    std::vector<const CutoffL2Event*> s_can;
+
+    auto collect_window = [&](const std::vector<IndexedL2Event>& sorted,
+                              std::size_t& ptr_l, std::size_t& ptr_r,
+                              I win_start, I t_dec,
+                              std::vector<const CutoffL2Event*>& dst) {
+        dst.clear();
+        while (ptr_l < sorted.size() && sorted[ptr_l].e < win_start) ++ptr_l;
+        if (ptr_r < ptr_l) ptr_r = ptr_l;
+        while (ptr_r < sorted.size() && sorted[ptr_r].e < t_dec) ++ptr_r;
+        dst.reserve(ptr_r - ptr_l);
+        for (std::size_t i = ptr_l; i < ptr_r; ++i) {
+            const auto& item = sorted[i];
+            if (item.avail > t_dec) {
                 ++diag.r_late_dropped;
+                if (is_xshg && item.raw_eff <= t_dec) ++diag.xshg_cushion_dropped;
                 continue;
             }
-            diag.max_l2_e_ns = std::max(diag.max_l2_e_ns, ev.e);
-            dst[static_cast<std::size_t>(s)].push_back(&ev);
+            diag.max_l2_e_ns = std::max(diag.max_l2_e_ns, item.e);
+            dst.push_back(item.ptr);
         }
     };
 
-    if (!l1_halted) {
-        bucket_events(orders, order_lookback_ns, slot_orders);
-        bucket_events(trades, event_lookback_ns, slot_trades);
-        bucket_events(cancels, event_lookback_ns, slot_cancels);
-    }
-
-    for (std::size_t s = 0; s < n_decision_cutoffs; ++s) {
-        const I t_cut = decision_cutoffs[s];
+    for (const auto& tgt : targets) {
+        const I t_cut = tgt.decision_at_ns;
+        const I t_75_start = t_cut - order_lookback_ns;
         const I t_60_start = t_cut - event_lookback_ns;
 
         CutoffL2Row row{};
         row.decision_at_ns = t_cut;
         row.code_idx = code_idx;
-        row.slot_id = static_cast<std::uint8_t>(s);
+        row.slot_id = tgt.slot_id;
+        row.trigger_kind = tgt.trigger_kind;
 
-        const auto& s_ord = slot_orders[s];
-        const auto& s_trd = slot_trades[s];
-        const auto& s_can = slot_cancels[s];
+        if (!l1_halted) {
+            collect_window(ord_sorted, ord_l, ord_r, t_75_start, t_cut, s_ord);
+            collect_window(trd_sorted, trd_l, trd_r, t_60_start, t_cut, s_trd);
+            collect_window(can_sorted, can_l, can_r, t_60_start, t_cut, s_can);
+        } else {
+            s_ord.clear();
+            s_trd.clear();
+            s_can.clear();
+        }
 
         if (l1_halted || (s_ord.empty() && s_trd.empty() && s_can.empty())) {
             row.valid_mask = 0;
@@ -141,17 +211,17 @@ void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1
         }
 
         I max_avail = 0;
-        // 1. Per-stock, per-cutoff isolated (channel_no, order_id) table across [t_cut - 75s, t_cut).
+        // 1. Per-stock, per-window isolated (channel_no, order_id) table across [t_cut - 75s, t_cut).
         std::unordered_map<OrderKey, OrderMeta, OrderKeyHash> order_map;
         order_map.reserve(s_ord.size() + 16);
 
-        // Parent order reconstruction in [t_cut - 60s, t_cut) (pure limit orders only).
+        // Parent order reconstruction in [t_cut - 60s, t_cut).
         std::unordered_map<ParentBucketKey, double, ParentBucketHash> parent_buckets;
-        parent_buckets.reserve(s_ord.size() + 16);
+        parent_buckets.reserve(s_ord.size() + s_trd.size() + 16);
         double total_limit_order_rmb = 0.0;
 
         for (const auto* ev : s_ord) {
-            max_avail = std::max(max_avail, std::max(ev->e, ev->r));
+            max_avail = std::max(max_avail, std::max(ev->e + cushion_ns, ev->r));
             const bool pure_limit = (ev->ord_type == 'L' && ev->price > 0 && ev->qty > 0);
             if (!pure_limit) ++diag.non_limit_orders_stripped;
 
@@ -166,7 +236,7 @@ void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1
                 it->second.is_pure_limit = pure_limit;
             }
 
-            if (pure_limit && ev->e >= t_60_start && (ev->side == 0 || ev->side == 1)) {
+            if (!is_xshg && pure_limit && ev->e >= t_60_start && (ev->side == 0 || ev->side == 1)) {
                 const double notional = (static_cast<double>(ev->price) / scale) * static_cast<double>(ev->qty);
                 if (notional > 0.0 && std::isfinite(notional)) {
                     total_limit_order_rmb += notional;
@@ -176,15 +246,18 @@ void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1
             }
         }
 
-        // 2. Process trades in [t_cut - 60s, t_cut): mark partially traded orders (FAK guard) & track active sweeps.
+        // 2. Process trades in [t_cut - 60s, t_cut): mark partially traded orders (FAK guard),
+        //    track active sweeps, and for XSHG accumulate active parent initiators by (channel, agg_id, agg_side).
         std::unordered_map<OrderKey, AggSweepAcc, OrderKeyHash> agg_sweeps;
         agg_sweeps.reserve(s_trd.size() + 16);
+        std::unordered_map<AggParentKey, AggParentAcc, AggParentKeyHash> xshg_agg_parents;
+        if (is_xshg) xshg_agg_parents.reserve(s_trd.size() + 16);
         double total_trade_rmb = 0.0;
         double active_buy_rmb = 0.0;
         double active_sell_rmb = 0.0;
 
         for (const auto* ev : s_trd) {
-            max_avail = std::max(max_avail, std::max(ev->e, ev->r));
+            max_avail = std::max(max_avail, std::max(ev->e + cushion_ns, ev->r));
             if (ev->price <= 0 || ev->qty <= 0) continue;
             const double notional = (static_cast<double>(ev->price) / scale) * static_cast<double>(ev->qty);
             if (!(notional > 0.0) || !std::isfinite(notional)) continue;
@@ -231,6 +304,56 @@ void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1
                 acc.max_price = std::max(acc.max_price, ev->price);
                 ++acc.fills;
                 acc.side = static_cast<std::uint8_t>(agg_side);
+
+                if (is_xshg) {
+                    auto& p_acc = xshg_agg_parents[AggParentKey{ev->channel, agg_id, static_cast<std::uint8_t>(agg_side)}];
+                    p_acc.traded_rmb += notional;
+                    if (ev->e < p_acc.first_trade_e) {
+                        p_acc.first_trade_e = ev->e;
+                        p_acc.first_trade_price = ev->price;
+                    }
+                }
+            }
+        }
+
+        // 2b. XSHG 60/688 continuous-auction parent reconstruction (trading-rules §8):
+        //     causal_traded_rmb + residual pure-limit l2.order once per (channel, agg_id, agg_side).
+        if (is_xshg) {
+            std::unordered_set<OrderKey, OrderKeyHash> consumed_orders;
+            consumed_orders.reserve(xshg_agg_parents.size() + 16);
+            for (const auto& [apk, p_acc] : xshg_agg_parents) {
+                double total_rmb = p_acc.traded_rmb;
+                I e_first = p_acc.first_trade_e;
+                I bucket_px = p_acc.first_trade_price;
+                const OrderKey ok{apk.channel, apk.id};
+                const auto it_om = order_map.find(ok);
+                if (it_om != order_map.end() && it_om->second.is_pure_limit && it_om->second.side == apk.side) {
+                    const double res_rmb =
+                        (static_cast<double>(it_om->second.price) / scale) * static_cast<double>(it_om->second.qty);
+                    if (res_rmb > 0.0 && std::isfinite(res_rmb)) {
+                        total_rmb += res_rmb;
+                    }
+                    e_first = std::min(e_first, it_om->second.e);
+                    bucket_px = it_om->second.price;
+                    consumed_orders.insert(ok);
+                }
+                if (e_first >= t_60_start && e_first < t_cut && total_rmb > 0.0 && std::isfinite(total_rmb)) {
+                    total_limit_order_rmb += total_rmb;
+                    ParentBucketKey pk{e_first / sec, bucket_px, apk.side};
+                    parent_buckets[pk] += total_rmb;
+                    ++diag.xshg_active_parents_reconstructed;
+                }
+            }
+            for (const auto& [ok, om] : order_map) {
+                if (consumed_orders.find(ok) != consumed_orders.end()) continue;
+                if (om.is_pure_limit && om.e >= t_60_start && om.e < t_cut && (om.side == 0 || om.side == 1)) {
+                    const double notional = (static_cast<double>(om.price) / scale) * static_cast<double>(om.qty);
+                    if (notional > 0.0 && std::isfinite(notional)) {
+                        total_limit_order_rmb += notional;
+                        ParentBucketKey pk{om.e / sec, om.price, om.side};
+                        parent_buckets[pk] += notional;
+                    }
+                }
             }
         }
 
@@ -250,7 +373,7 @@ void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1
         double gt10s_sell_qty = 0.0;
 
         for (const auto* ev : s_can) {
-            max_avail = std::max(max_avail, std::max(ev->e, ev->r));
+            max_avail = std::max(max_avail, std::max(ev->e + cushion_ns, ev->r));
             if (ev->qty <= 0) continue;
             const auto it = order_map.find(OrderKey{ev->channel, ev->id});
             if (it != order_map.end()) {
@@ -324,6 +447,19 @@ void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1
         ++diag.valid_slot_rows;
         out_rows.push_back(row);
     }
+}
+
+void extract_stock_cutoff_l2(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
+                             const std::vector<CutoffL2Event>& orders,
+                             const std::vector<CutoffL2Event>& trades,
+                             const std::vector<CutoffL2Event>& cancels,
+                             std::vector<CutoffL2Row>& out_rows,
+                             CutoffL2Diag& diag) {
+    std::array<L2DecisionTarget, n_decision_cutoffs> targets{};
+    for (std::size_t s = 0; s < n_decision_cutoffs; ++s) {
+        targets[s] = L2DecisionTarget{decision_cutoffs[s], static_cast<std::uint8_t>(s), 0u};
+    }
+    extract_stock_l2_windows(stock, code_idx, l1_halted, targets, orders, trades, cancels, out_rows, diag);
 }
 
 } // namespace t0
