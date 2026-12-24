@@ -1,0 +1,19 @@
+id: no-subprocess-shell-true
+valid:
+  - |
+    import subprocess
+    subprocess.run(["python", "-V"], check=True)
+  - |
+    import subprocess
+    subprocess.Popen(["ls", "-la"], shell=False)
+invalid:
+  - |
+    import subprocess
+    subprocess.run("echo hi", shell=True)
+  - |
+    import subprocess
+    subprocess.check_output(
+        "echo hi",
+        shell=True,
+        text=True,
+    )

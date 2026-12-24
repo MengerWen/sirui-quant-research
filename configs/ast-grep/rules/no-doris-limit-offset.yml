@@ -1,0 +1,11 @@
+id: no-doris-limit-offset
+language: python
+severity: error
+message: Doris 查询禁止使用 LIMIT ... OFFSET 分页（每页都会重扫全量排序）；请按 code 区间等排序键分页并走 QueryPlan.for_research。
+note: 遵循 AGENT.md Doris 查询规则。
+ignores:
+  - "**/tests/**"
+  - scripts/check_factor_candidates_round11.py
+rule:
+  kind: string
+  regex: (?is)\bLIMIT\b[^\n;]*\bOFFSET\b

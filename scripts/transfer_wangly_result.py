@@ -47,20 +47,65 @@ class TransferRoute(NamedTuple):
     producer_host: str
 
 
-def transfer_route(direction: str = "wangly-to-wenjie", *, producer_host: str | None = None) -> TransferRoute:
+def _validate_source_root(raw_value: str) -> PurePosixPath:
+    if (
+        not raw_value
+        or "\\" in raw_value
+        or any(ord(character) < 32 or ord(character) == 127 for character in raw_value)
+    ):
+        raise TransferError(f"invalid source root: {raw_value!r}")
+    stripped = raw_value.rstrip("/")
+    if not stripped:
+        raise TransferError(f"unsafe source root: {raw_value!r}")
+    path = PurePosixPath(stripped)
+    if (
+        not path.is_absolute()
+        or len(path.parts) < 2
+        or any(part in {"", ".", ".."} for part in path.parts[1:])
+    ):
+        raise TransferError(f"unsafe source root: {raw_value!r}")
+    if path.as_posix() != stripped:
+        raise TransferError(f"non-canonical source root: {raw_value!r}")
+    return path
+
+
+def transfer_route(
+    direction: str = "wangly-to-wenjie",
+    *,
+    producer_host: str | None = None,
+    source_root: str | PurePosixPath | None = None,
+) -> TransferRoute:
+    custom_source = _validate_source_root(str(source_root)) if source_root is not None else None
     if direction == "wangly-to-wenjie":
-        return TransferRoute(direction, "wangly", SOURCE_ALIAS, TARGET_ALIAS, SOURCE_ROOT, TARGET_ROOT,
-                             SOURCE_SCRIPTS, TARGET_CONTRACT, "192.168.209.22", producer_host or "dataserver-2")
+        return TransferRoute(
+            direction,
+            "wangly",
+            SOURCE_ALIAS,
+            TARGET_ALIAS,
+            custom_source if custom_source is not None else SOURCE_ROOT,
+            TARGET_ROOT,
+            SOURCE_SCRIPTS,
+            TARGET_CONTRACT,
+            "192.168.209.22",
+            producer_host or "dataserver-2",
+        )
     if direction != "wenjie-to-wangly":
         raise TransferError("unknown transfer direction")
     if not producer_host or any(c.isspace() for c in producer_host):
         raise TransferError("reverse transfer requires the actual source hostname")
-    return TransferRoute(direction, "wenjie", "sirui-server-wenjie", "sirui-server-wangly",
-                         PurePosixPath("/home/wenjie/hdd-store/outputs/sirui/published"),
-                         PurePosixPath("/home/wangly/hdd-store/outputs/sirui/imported/wenjie"),
-                         PurePosixPath("/home/wenjie/lib/sirui-result-transfer/current/scripts"),
-                         PurePosixPath("/home/wangly/lib/sirui-result-transfer/current/scripts/result_transfer_contract.py"),
-                         "192.168.209.21", producer_host)
+    default_reverse_source = PurePosixPath("/home/wenjie/hdd-store/outputs/sirui/published")
+    return TransferRoute(
+        direction,
+        "wenjie",
+        "sirui-server-wenjie",
+        "sirui-server-wangly",
+        custom_source if custom_source is not None else default_reverse_source,
+        PurePosixPath("/home/wangly/hdd-store/outputs/sirui/imported/wenjie"),
+        PurePosixPath("/home/wenjie/lib/sirui-result-transfer/current/scripts"),
+        PurePosixPath("/home/wangly/lib/sirui-result-transfer/current/scripts/result_transfer_contract.py"),
+        "192.168.209.21",
+        producer_host,
+    )
 
 
 def _validate_relative_run(raw_value: str) -> PurePosixPath:
@@ -257,10 +302,11 @@ def transfer(
     restart_partial: bool = False,
     direction: str = "wangly-to-wenjie",
     producer_host: str | None = None,
+    source_root: str | PurePosixPath | None = None,
 ) -> dict[str, object]:
     if direction == "wenjie-to-wangly" and producer_host is None:
         producer_host = _run_remote("sirui-server-wenjie", ["hostname"]).stdout.strip()
-    route = transfer_route(direction, producer_host=producer_host)
+    route = transfer_route(direction, producer_host=producer_host, source_root=source_root)
     relative = _validate_relative_run(relative_run)
     source = route.source_root / relative
     target = route.target_root / relative
@@ -354,6 +400,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--direction", choices=("wangly-to-wenjie", "wenjie-to-wangly"), default="wangly-to-wenjie")
     parser.add_argument("--producer-host")
     parser.add_argument(
+        "--source-root",
+        default=None,
+        help="optional absolute POSIX source root override (defaults to the route's published root)",
+    )
+    parser.add_argument(
         "--restart-partial", action="store_true",
         help="remove and retransmit only the exact unverified target directory",
     )
@@ -369,6 +420,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             restart_partial=args.restart_partial,
             direction=args.direction,
             producer_host=args.producer_host,
+            source_root=args.source_root,
         )
     except (TransferError, json.JSONDecodeError, KeyError, ValueError) as exc:
         print(f"result transfer failed: {exc}", file=sys.stderr)

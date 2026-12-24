@@ -1,0 +1,32 @@
+id: no-cpp-oversubscribe-or-system
+snapshots:
+  "void f() { omp_set_num_threads(24); }\n":
+    labels:
+    - source: omp_set_num_threads(24)
+      style: primary
+      start: 11
+      end: 34
+    - source: "24"
+      style: secondary
+      start: 31
+      end: 33
+  "void f() { std::system(\"ls\"); }\n":
+    labels:
+    - source: std::system("ls")
+      style: primary
+      start: 11
+      end: 28
+    - source: std::system
+      style: secondary
+      start: 11
+      end: 22
+  "void f() { system(\"ls\"); }\n":
+    labels:
+    - source: system("ls")
+      style: primary
+      start: 11
+      end: 23
+    - source: system
+      style: secondary
+      start: 11
+      end: 17

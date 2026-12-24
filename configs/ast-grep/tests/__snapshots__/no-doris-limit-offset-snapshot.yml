@@ -1,0 +1,14 @@
+id: no-doris-limit-offset
+snapshots:
+  "sql = \"SELECT * FROM l2.snapshot WHERE date = '2026-01-02' LIMIT 1000 OFFSET 5000\"\n":
+    labels:
+    - source: "\"SELECT * FROM l2.snapshot WHERE date = '2026-01-02' LIMIT 1000 OFFSET 5000\""
+      style: primary
+      start: 6
+      end: 82
+  "sql = (\n    \"SELECT code FROM l2.snapshot \"\n    \"limit 100 offset 200\"\n)\n":
+    labels:
+    - source: "\"limit 100 offset 200\""
+      style: primary
+      start: 48
+      end: 70

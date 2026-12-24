@@ -1,0 +1,14 @@
+id: warn-cuda-autoswitch
+snapshots:
+  "import torch\ndev = \"cuda\" if torch.cuda.is_available() else \"cpu\"\n":
+    labels:
+    - source: torch.cuda.is_available()
+      style: primary
+      start: 29
+      end: 54
+  "import torch\nif (\n    torch.cuda.is_available()\n):\n    pass\n":
+    labels:
+    - source: torch.cuda.is_available()
+      style: primary
+      start: 22
+      end: 47

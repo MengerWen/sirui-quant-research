@@ -1,0 +1,58 @@
+id: no-sub-ulp-rmb-epsilon
+snapshots:
+  "MIN_MARGIN_RMB = 1.0e-12\n":
+    labels:
+    - source: MIN_MARGIN_RMB = 1.0e-12
+      style: primary
+      start: 0
+      end: 24
+    - source: MIN_MARGIN_RMB
+      style: secondary
+      start: 0
+      end: 14
+    - source: "1.0e-12"
+      style: secondary
+      start: 17
+      end: 24
+  "_EPS_CASH = 1e-9\n":
+    labels:
+    - source: _EPS_CASH = 1e-9
+      style: primary
+      start: 0
+      end: 16
+    - source: _EPS_CASH
+      style: secondary
+      start: 0
+      end: 9
+    - source: "1e-9"
+      style: secondary
+      start: 12
+      end: 16
+  "equity_eps = 1e-10\n":
+    labels:
+    - source: equity_eps = 1e-10
+      style: primary
+      start: 0
+      end: 18
+    - source: equity_eps
+      style: secondary
+      start: 0
+      end: 10
+    - source: "1e-10"
+      style: secondary
+      start: 13
+      end: 18
+  "if cons_err > 1e-9:\n    raise RuntimeError(\"boom\")\n":
+    labels:
+    - source: cons_err > 1e-9
+      style: primary
+      start: 3
+      end: 18
+    - source: cons_err
+      style: secondary
+      start: 3
+      end: 11
+    - source: "1e-9"
+      style: secondary
+      start: 14
+      end: 18

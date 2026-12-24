@@ -1337,3 +1337,292 @@ def test_memory_ceiling_gate_cgroup_priority_fallback_and_pilot_fail(tmp_path: P
     assert s_fail["runtime_profile"]["memory_gate_passed"] is False
     assert s_fail["runtime_profile"]["projected_full_memory_gib"] == pytest.approx(79.6875, abs=1e-5)
     assert "open_1m" not in state_fail
+
+
+def test_cont236_indices_exclude_lunch_and_closing_auction_and_roundtrip_sorted_bss_zstd9(tmp_path: Path) -> None:
+    """验证 cont236 严格包含 236 根连续竞价 bar（剔除午休与收盘竞价）、无损 BSS+zstd9 回读及 (code, minute_idx) 排序。"""
+    import hashlib
+    import pyarrow.parquet as pq
+    from research.t0_eval_fixture import wave4_sell_regime_factors as w4_mod
+
+    assert w4_mod.CONT_AUCTION_236_INDICES == tuple(range(236))
+    assert len(w4_mod.CONT_AUCTION_236_LABELS) == 236
+    assert w4_mod.CONT_AUCTION_236_LABELS[0] == "09:31"
+    assert w4_mod.CONT_AUCTION_236_LABELS[119] == "11:30"
+    assert w4_mod.CONT_AUCTION_236_LABELS[120] == "13:01"
+    assert w4_mod.CONT_AUCTION_236_LABELS[235] == "14:56"
+    for lbl in w4_mod.CONT_AUCTION_236_LABELS:
+        hh, mm = (int(x) for x in lbl.split(":"))
+        mins = hh * 60 + mm
+        assert not (690 < mins <= 780), f"午休 bar 泄漏: {lbl}"
+        assert mins < 897, f"收盘竞价 bar 泄漏: {lbl}"
+
+    assert w4_mod.resolve_w4_cutoffs("grid18") == ("grid18", GRID_18_INDICES)
+    assert w4_mod.resolve_w4_cutoffs("CONT236") == ("cont236", w4_mod.CONT_AUCTION_236_INDICES)
+    with pytest.raises(ValueError):
+        w4_mod.resolve_w4_cutoffs("bad_mode")
+
+    # 污染收盘竞价 236..239 不得影响 0..235 输出
+    inp = _make_w4_synthetic_day(n_sub=10, seed=2026)
+    inp_poison = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in inp.items()}
+    inp_poison["close_1m"][:, 236:] *= 10.0
+    inp_poison["high_1m"][:, 236:] *= 10.0
+    inp_poison["low_1m"][:, 236:] *= 0.1
+    inp_poison["vol_1m"][:, 236:] *= 100.0
+    inp_poison["amt_1m"][:, 236:] *= 100.0
+    inp_poison["fut_ret_1m_bp"][:, 236:] = 999.0
+
+    tbl_base, diag_base = compute_day_w4_minute_features_arrays(
+        **inp, output_minute_indices=w4_mod.CONT_AUCTION_236_INDICES
+    )
+    tbl_poison, _ = compute_day_w4_minute_features_arrays(
+        **inp_poison, output_minute_indices=w4_mod.CONT_AUCTION_236_INDICES
+    )
+    assert diag_base["cutoffs"] == 236
+    assert diag_base["rows"] == 10 * 236
+    assert diag_base["lunch_non_null_count"] == 0
+    for col in W4_MINUTE_ALL_FEATURE_COLUMNS:
+        np.testing.assert_array_equal(tbl_base[col].to_numpy(), tbl_poison[col].to_numpy())
+
+    # 拒绝乱序或重复 minute_idx
+    with pytest.raises(ValueError, match="严格升序"):
+        compute_day_w4_minute_features_arrays(**inp, output_minute_indices=(1, 0))
+
+    # BSS + Zstd-9 写出并校验 Parquet 编码元数据及无损 float32 往返
+    d_str = "2024-06-03"
+    ok_dir = tmp_path / "ok_cont236"
+    mf_path = ok_dir / "minute_features_w4_xshe" / f"{d_str}.parquet"
+    write_parquet_bss_zstd(tbl_base, mf_path, compression_level=9)
+
+    rg0 = pq.read_metadata(mf_path).row_group(0)
+    names = tbl_base.schema.names
+    for col in W4_MINUTE_ALL_FEATURE_COLUMNS:
+        col_meta = rg0.column(names.index(col))
+        assert col_meta.compression == "ZSTD"
+        assert "BYTE_STREAM_SPLIT" in tuple(str(e) for e in col_meta.encodings)
+
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+    readback = cat.read_parquet(mf_path, partition_date=d_str, date_col="date")
+    for col in W4_MINUTE_ALL_FEATURE_COLUMNS:
+        np.testing.assert_array_equal(
+            readback[col].to_numpy().view(np.uint32),
+            tbl_base[col].to_numpy().view(np.uint32),
+        )
+    rb_codes = np.asarray(readback["code"].to_pylist(), dtype=object)
+    rb_mins = readback["minute_idx"].to_numpy()
+    assert np.all((rb_codes[1:] > rb_codes[:-1]) | ((rb_codes[1:] == rb_codes[:-1]) & (rb_mins[1:] > rb_mins[:-1])))
+
+    dp_tbl, _ = build_w4_daily_priors_table(
+        days=[d_str],
+        all_codes=inp["codes"],
+        day_active_code_indices=[np.arange(10, dtype=np.int32)],
+        feature_matrices={c: np.zeros((1, 10), dtype=np.float32) for c in W4_DAILY_FEATURE_COLUMNS},
+    )
+    write_parquet_zstd(dp_tbl, ok_dir / "daily_priors_w4_xshe.parquet")
+    ver = _verify_exported_w4_sidecar_dir(ok_dir, "XSHE", [d_str], [d_str], cutoffs="cont236")
+    assert ver["cont236_cutoffs_verified"] is True
+    assert ver["bars_per_stock_day"] == 236
+    assert ver["lunch_bar_count"] == 0
+    assert ver["closing_auction_bar_count"] == 0
+    assert ver["sort_order_verified"] is True
+
+    # 负向 1：注入收盘竞价 minute_idx=236 必须 fail-closed
+    bad_auc = tmp_path / "bad_auc"
+    write_parquet_zstd(dp_tbl, bad_auc / "daily_priors_w4_xshe.parquet")
+    extra_row = pa.table({
+        "date": pa.array([d_str], type=pa.string()),
+        "code": pa.array([inp["codes"][-1]], type=pa.string()),
+        "minute_idx": pa.array([236], type=pa.uint8()),
+        "bar_end_ns": pa.array([int(CLOCK_NS[236])], type=pa.int64()),
+        "fut_avail_ns": pa.array([int(CLOCK_NS[236] + FUTURES_1M_DELIVERY_LAG_NS)], type=pa.int64()),
+        **{c: pa.array([np.float32(0.0)], type=pa.float32()) for c in W4_MINUTE_ALL_FEATURE_COLUMNS},
+    })
+    write_parquet_bss_zstd(
+        pa.concat_tables([tbl_base, extra_row]),
+        bad_auc / "minute_features_w4_xshe" / f"{d_str}.parquet",
+    )
+    with pytest.raises(RuntimeError):
+        _verify_exported_w4_sidecar_dir(bad_auc, "XSHE", [d_str], [d_str], cutoffs="cont236")
+
+    # 负向 2：打乱 (code, minute_idx) 排序必须 fail-closed
+    bad_sort = tmp_path / "bad_sort"
+    write_parquet_zstd(dp_tbl, bad_sort / "daily_priors_w4_xshe.parquet")
+    rev_tbl = tbl_base.take(pa.array(np.arange(len(tbl_base) - 1, -1, -1)))
+    write_parquet_bss_zstd(rev_tbl, bad_sort / "minute_features_w4_xshe" / f"{d_str}.parquet")
+    with pytest.raises(RuntimeError, match="升序"):
+        _verify_exported_w4_sidecar_dir(bad_sort, "XSHE", [d_str], [d_str], cutoffs="cont236")
+
+    # workers=1 vs workers=2 在 cont236 下逐字节一致且零 SHM 残留
+    day_inputs = [_make_w4_synthetic_day(n_sub=8, seed=900 + i) for i in range(2)]
+    all_codes = tuple(day_inputs[0]["codes"])
+    c_sub = np.arange(8, dtype=np.int32)
+    extra_arrays = {
+        "open": np.stack([d["open_1m"].astype(np.float32) for d in day_inputs], axis=0),
+        "close": np.stack([d["close_1m"].astype(np.float32) for d in day_inputs], axis=0),
+        "low": np.stack([d["low_1m"].astype(np.float32) for d in day_inputs], axis=0),
+        "high": np.stack([d["high_1m"].astype(np.float32) for d in day_inputs], axis=0),
+        "vol": np.stack([d["vol_1m"].astype(np.float32) for d in day_inputs], axis=0),
+        "amt": np.stack([d["amt_1m"].astype(np.float32) for d in day_inputs], axis=0),
+        "l1_open": np.stack([d["l1_open"] for d in day_inputs], axis=0),
+        "l1_prev_close": np.stack([d["l1_prev_close"] for d in day_inputs], axis=0),
+        "l1_limit_up": np.stack([d["l1_limit_up"] for d in day_inputs], axis=0),
+        "l1_limit_down": np.stack([d["l1_limit_down"] for d in day_inputs], axis=0),
+        "lag_amount": np.stack([d["lag_amount"] for d in day_inputs], axis=0),
+        "ind_code_idx": np.stack([d["ind_codes"] for d in day_inputs], axis=0),
+        "pool_idx": np.stack([d["pool_idx"] for d in day_inputs], axis=0),
+        "tail_beta_asym": np.stack([d["tail_beta_asym"] for d in day_inputs], axis=0),
+        "fut_ret_1m_bp": np.stack([d["fut_ret_1m_bp"] for d in day_inputs], axis=0),
+    }
+    exp_tasks = [
+        (i, f"2024-06-0{3 + i}", c_sub, day_inputs[i]["concept_peer_idx"], day_inputs[i]["concept_peer_weights"])
+        for i in range(2)
+    ]
+    w4_mod.export_w4_minute_sidecar_days(
+        all_codes=all_codes, exp_tasks=exp_tasks, stage_dir=tmp_path / "cs1", final_mf_dir=tmp_path / "co1",
+        extra_arrays=extra_arrays, export_workers=1, output_minute_indices=w4_mod.CONT_AUCTION_236_INDICES,
+    )
+    w4_mod.export_w4_minute_sidecar_days(
+        all_codes=all_codes, exp_tasks=exp_tasks, stage_dir=tmp_path / "cs2", final_mf_dir=tmp_path / "co2",
+        extra_arrays=extra_arrays, export_workers=2, output_minute_indices=w4_mod.CONT_AUCTION_236_INDICES,
+    )
+    for i in range(2):
+        fn = f"2024-06-0{3 + i}.parquet"
+        assert hashlib.sha256((tmp_path / "co1" / fn).read_bytes()).hexdigest() == hashlib.sha256(
+            (tmp_path / "co2" / fn).read_bytes()
+        ).hexdigest()
+
+    man = build_wave4_column_unlock_manifest(git_revision="testsha", cutoffs="cont236")
+    assert man["minute_sidecar_grid"]["persisted_cutoffs"] == "CONT_AUCTION_236_INDICES"
+    assert man["minute_sidecar_grid"]["persisted_cutoff_count"] == 236
+    assert man["minute_sidecar_grid"]["persisted_cutoffs_mode"] == "cont236"
+    assert man["columns"]["w4_s1_price_vol_elasticity_5m"]["granularity"] == "minute_cont236_from_240m"
+    assert_zero_security_codes(man)
+
+
+def test_evaluate_w4_memory_gate_two_point_empirical_slope() -> None:
+    """验证两点实测斜率外推及与单点外推的向后兼容。"""
+    from research.t0_eval_fixture import wave4_sell_regime_factors as w4_mod
+
+    g_pass = w4_mod.evaluate_w4_memory_gate(
+        mode="pilot_gate",
+        n_days=32,
+        full_days=425,
+        memory_ceiling_gib=65.0,
+        observed_peak_gib=4.6,
+        second_observed_peak_gib=3.8,
+        second_n_days=16,
+    )
+    # slope = 0.8 / 16 = 0.05 GiB/day => 4.6 + 0.05 * (425 - 32) = 24.25 GiB
+    assert g_pass["extrapolation_method"] == "two_point_empirical_slope"
+    assert g_pass["marginal_gib_per_day"] == pytest.approx(0.05, abs=1e-6)
+    assert g_pass["projected_full_memory_gib"] == pytest.approx(24.25, abs=1e-5)
+    assert g_pass["memory_gate_passed"] is True
+
+    g_fail = w4_mod.evaluate_w4_memory_gate(
+        mode="pilot_gate",
+        n_days=32,
+        full_days=425,
+        memory_ceiling_gib=65.0,
+        observed_peak_gib=8.0,
+        second_observed_peak_gib=4.0,
+        second_n_days=16,
+    )
+    # slope = 0.25 GiB/day => 8.0 + 0.25 * 393 = 106.25 GiB
+    assert g_fail["projected_full_memory_gib"] == pytest.approx(106.25, abs=1e-5)
+    assert g_fail["memory_gate_passed"] is False
+
+    g_single = w4_mod.evaluate_w4_memory_gate(
+        mode="pilot_gate", n_days=16, full_days=425, memory_ceiling_gib=65.0, observed_peak_gib=1.5
+    )
+    assert g_single["extrapolation_method"] == "single_point_linear"
+    assert g_single["marginal_gib_per_day"] is None
+
+    with pytest.raises(ValueError):
+        w4_mod.evaluate_w4_memory_gate(
+            mode="pilot_gate", n_days=16, observed_peak_gib=2.0, second_n_days=16
+        )
+    with pytest.raises(ValueError):
+        w4_mod.evaluate_w4_memory_gate(
+            mode="pilot_gate", n_days=16, observed_peak_gib=2.0, second_observed_peak_gib=2.0, second_n_days=16
+        )
+
+
+def test_pilot_gate_local_tmp_storage_admission_zero_s3_delta_and_warmup_reuse(tmp_path: Path) -> None:
+    """验证非 hdd-store /tmp 输出将 wangly S3 增量记 0 并校验 2x+16GiB，及只读复用预热期账本门禁。"""
+    import importlib.util
+    import json
+
+    cli_path = Path(__file__).resolve().parents[3] / "scripts" / "run_wave4_track2_factors.py"
+    spec = importlib.util.spec_from_file_location("run_wave4_track2_factors", cli_path)
+    assert spec is not None and spec.loader is not None
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+
+    gib = 1024 ** 3
+    proj_10g = 10 * gib
+
+    # 非 hdd-store /tmp 路径：S3 增量必须为 0，校验当前 S3 < 70% 与 /tmp >= 2x + 16 GiB
+    ok_tmp = cli.evaluate_pilot_storage_gate(
+        out_path=Path("/tmp/wangly-t0fp-w4-track2-240m/published/t0fp-wave4/run"),
+        s3_before_bytes=349_640_524_838,
+        proj_bytes_total=proj_10g,
+        tmp_free_bytes=40 * gib,
+    )
+    assert ok_tmp["out_is_hdd_store"] is False
+    assert ok_tmp["wangly_s3_delta_bytes"] == 0
+    assert ok_tmp["projected_s3_after_bytes"] == 349_640_524_838
+    assert ok_tmp["s3_under_70pct"] is True
+    assert ok_tmp["tmp_required_bytes"] == 36 * gib
+    assert ok_tmp["tmp_space_ok"] is True
+
+    # /tmp 空间不足 2x + 16 GiB 必拒
+    bad_tmp = cli.evaluate_pilot_storage_gate(
+        out_path=Path("/tmp/wangly-t0fp-w4-track2-240m/published/t0fp-wave4/run"),
+        s3_before_bytes=349_640_524_838,
+        proj_bytes_total=proj_10g,
+        tmp_free_bytes=35 * gib,
+    )
+    assert bad_tmp["tmp_space_ok"] is False
+
+    # S3 当前 >= 70% 必拒
+    bad_s3 = cli.evaluate_pilot_storage_gate(
+        out_path=Path("/tmp/wangly-t0fp-w4-track2-240m/published/t0fp-wave4/run"),
+        s3_before_bytes=350_000_000_000,
+        proj_bytes_total=proj_10g,
+        tmp_free_bytes=100 * gib,
+    )
+    assert bad_s3["s3_under_70pct"] is False
+
+    # hdd-store 路径保持原 S3 增量判定语义
+    hdd_gate = cli.evaluate_pilot_storage_gate(
+        out_path=Path("/home/wangly/hdd-store/outputs/sirui/published/t0fp-wave4/run"),
+        s3_before_bytes=349_640_524_838,
+        proj_bytes_total=proj_10g,
+        tmp_free_bytes=None,
+    )
+    assert hdd_gate["out_is_hdd_store"] is True
+    assert hdd_gate["wangly_s3_delta_bytes"] == proj_10g
+    assert hdd_gate["s3_under_70pct"] is False
+    assert hdd_gate["tmp_space_ok"] is True
+
+    # 预热期账本只读校验复用
+    led_ok = {
+        "schema": W4_WARMUP_LEDGER_SCHEMA,
+        "market": "XSHE",
+        "oof_label_days_touched": 0,
+        "database_queries": 0,
+        "warmup_days": 117,
+        "max_label_eval_date": WARMUP_CUTOFF_DATE,
+        "retained_non_clone_factors": [],
+        "rejected_clones": [],
+    }
+    lp = tmp_path / "factor_screen_ledger_w4_xshe_warmup.json"
+    lp.write_text(json.dumps(led_ok, sort_keys=True), encoding="utf-8")
+    doc, raw_b, sha_h = cli.load_and_verify_reused_warmup_ledger(tmp_path, "XSHE")
+    assert doc["warmup_days"] == 117 and len(sha_h) == 64 and raw_b == lp.read_bytes()
+
+    led_bad = dict(led_ok, oof_label_days_touched=1)
+    lp.write_text(json.dumps(led_bad, sort_keys=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="oof_label_days_touched"):
+        cli.load_and_verify_reused_warmup_ledger(tmp_path, "XSHE")
+
