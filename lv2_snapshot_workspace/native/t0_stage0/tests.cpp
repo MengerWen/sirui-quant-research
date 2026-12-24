@@ -1560,6 +1560,53 @@ void l2_v3_contract() {
     extract_stock_l2_windows(sh, 0, false, tgts, ord_fut, trades, cancels, sh_fut, sh_dg_fut);
     require(std::memcmp(&sh_rows[0], &sh_fut[0], sizeof(CutoffL2Row)) == 0,
             "L2 v3 future truncation bit-identity on t1");
+
+    // 3. XSHE market-order negative price sentinel (-1.0000): safe for ord_type != 'L',
+    //    strictly fail-closed for ord_type == 'L', malformed negatives, and cutoff_trade.
+    {
+        std::array<Stock, 1> sz_pool{sz};
+        const std::string mkt_ord_tsv =
+            "000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t888\tS\tM\t-1.0000\t100\n";
+        const auto mkt_parsed = parse<CutoffL2Event>(mkt_ord_tsv, day, "cutoff_order", sz_pool);
+        require(mkt_parsed.size() == 1 && mkt_parsed[0].size() == 1 &&
+                mkt_parsed[0][0].ord_type == 'M' && mkt_parsed[0][0].price == missing,
+                "market order negative price sentinel maps to missing");
+
+        std::vector<CutoffL2Event> m_ords = mkt_parsed[0];
+        std::vector<CutoffL2Event> m_trds;
+        std::vector<CutoffL2Event> m_cans{
+            CutoffL2Event{t1 - 10 * sec + 200 * ms, t1 - 10 * sec + 200 * ms, 2013, 888, 0, missing, 100, Kind::cancel, 1, 'L'}
+        };
+        std::vector<CutoffL2Row> m_rows;
+        CutoffL2Diag m_dg{};
+        extract_stock_l2_windows(sz, 0, false, std::span(tgts).first(1), m_ords, m_trds, m_cans, m_rows, m_dg);
+        require(m_dg.non_limit_orders_stripped == 1 &&
+                m_dg.fak_or_market_cancels_stripped == 1 &&
+                m_dg.lt1s_limit_spoof_cancels == 0,
+                "market order negative sentinel stripped and <1s cancel excluded from spoof");
+
+        auto expect_invalid_int = [&](const std::string& tsv, View tbl) {
+            bool threw = false;
+            try {
+                (void)parse<CutoffL2Event>(tsv, day, tbl, sz_pool);
+            } catch (const std::runtime_error& ex) {
+                threw = (std::string_view(ex.what()).find("invalid integer") != std::string_view::npos);
+            }
+            require(threw, "negative or malformed price must fail closed with invalid integer");
+        };
+        expect_invalid_int(
+            "000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t889\tS\tL\t-1.0000\t100\n",
+            "cutoff_order");
+        for (const char* bad_px : {"-", "-abc", "-NULL", "--1.0000"}) {
+            expect_invalid_int(
+                std::string("000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t890\tS\tM\t") +
+                bad_px + "\t100\n",
+                "cutoff_order");
+        }
+        expect_invalid_int(
+            "000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t901\t902\tS\t-1.0000\t100\n",
+            "cutoff_trade");
+    }
 }
 
 }

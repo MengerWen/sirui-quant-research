@@ -1,6 +1,9 @@
 """Wave 4 Route 1 Track 1 unit tests: PanelRowV4 (448B/112col), L2 v3 (48B), BYTE_STREAM_SPLIT+Zstd3, and <=T-1 prior_t3m."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -632,3 +635,259 @@ def test_ingest_imported_xshe_seals_and_rejects_tamper(tmp_path=None) -> None:
                         import_dir=imp, work_dir=Path(td) / "work", store=_FakeStore(),
                         days_override=[day], skip_system_checks=True,
                     )
+
+
+def test_xshe_l2_v3_identity_source_anchored_and_snap_resolution():
+    import tempfile
+    from research.t0_track_b import snap_v4_l2_v3_runner as r1_runner
+    from research.t0_track_b.panel_v4_schema import (
+        DECISION_CUTOFFS_NS_V2,
+        PANEL_V4_ROW_DTYPE,
+        SECOND_NS,
+        binary_to_panel_v4_table,
+        encode_lossless_zstd3_parquet_v4,
+    )
+    from research.t0_eval_fixture.dev_catalog import DEV_MAX_DATE, DevSealedCatalog
+
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        b1 = root / "b1"
+        b2 = root / "b2"
+        b1.mkdir()
+        b2.mkdir()
+        (b1 / "collect_cutoff_l2_features").write_bytes(b"bin_host_wenjie")
+        (b1 / "doris_prepared_mysql").write_bytes(b"prep_host_wenjie")
+        (b2 / "collect_cutoff_l2_features").write_bytes(b"bin_host_wangly_different")
+        (b2 / "doris_prepared_mysql").write_bytes(b"prep_host_wangly_different")
+
+        sz1, e1, p1 = r1_runner._l2_v3_identity(b1, "XSHE", "snap_abc")
+        sz2, e2, p2 = r1_runner._l2_v3_identity(b2, "XSHE", "snap_abc")
+        assert sz1 == sz2
+        assert e1 != e2 and p1 != p2
+
+        sh1, _, _ = r1_runner._l2_v3_identity(b1, "XSHG", "snap_abc")
+        sh2, _, _ = r1_runner._l2_v3_identity(b2, "XSHG", "snap_abc")
+        assert sh1 != sh2
+
+        # _resolve_xshe_snap_ident reads from local ledger or S3 Parquet metadata without touching snap binary.
+        day = "2024-05-21"
+        rec = np.zeros(1, dtype=PANEL_V4_ROW_DTYPE)
+        rec["decision_at_ns"] = [DECISION_CUTOFFS_NS_V2[1]]
+        rec["max_feature_available_at_ns"] = [DECISION_CUTOFFS_NS_V2[1] - SECOND_NS]
+        rec["code_idx"] = [0]
+        rec["market_board"] = [2]
+        rec["slot_id"] = [1]
+        tbl = binary_to_panel_v4_table(
+            day, ["000001"], rec.tobytes(),
+            metadata={"t0fp_identity": "xshe_snap_meta_id", "t0fp_market": "XSHE", "t0fp_date": day, "t0fp_input_sha256": "in"},
+        )
+        pq_b = encode_lossless_zstd3_parquet_v4(tbl)
+        local_root = root / "local_snap"
+        (local_root / "xshe_snap_v4").mkdir(parents=True)
+        (local_root / "xshe_snap_v4" / f"{day}.parquet").write_bytes(pq_b)
+        cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+
+        class _ROStore:
+            def __init__(self, objs: dict[str, bytes]) -> None:
+                self._objs = objs
+
+            def head(self, k: str):
+                return {"bytes": len(self._objs[k])} if k in self._objs else None
+
+            def get(self, k: str):
+                return self._objs.get(k)
+
+        empty_s3 = _ROStore({})
+        assert r1_runner._resolve_xshe_snap_ident(empty_s3, "pfx/", local_root, day, cat) == "xshe_snap_meta_id"
+        (local_root / "xshe_snap_v4_ledger.json").write_bytes(b'{"identity":"xshe_snap_ledger_id"}')
+        assert r1_runner._resolve_xshe_snap_ident(empty_s3, "pfx/", local_root, day, cat) == "xshe_snap_ledger_id"
+
+        s3_objs = {"pfx/_ledger.json": b'{"objects":425}', f"pfx/{day}.parquet": pq_b}
+        assert r1_runner._resolve_xshe_snap_ident(_ROStore(s3_objs), "pfx/", None, day, cat) == "xshe_snap_meta_id"
+        s3_objs["pfx/_ledger.json"] = b'{"objects":425,"identity":"xshe_s3_ledger_id"}'
+        assert r1_runner._resolve_xshe_snap_ident(_ROStore(s3_objs), "pfx/", None, day, cat) == "xshe_s3_ledger_id"
+
+
+def test_build_l2_v3_day_request_aligned_to_snap():
+    from research.t0_track_b import snap_v4_l2_v3_runner as r1_runner
+    from research.t0_track_b.panel_v4_schema import (
+        DECISION_CUTOFFS_NS_V2,
+        FLAG_IS_ST,
+        FLAG_L1_HALTED,
+        PANEL_V4_ROW_DTYPE,
+        SECOND_NS,
+        binary_to_panel_v4_table,
+    )
+
+    day = "2024-05-21"
+    rec = np.zeros(2, dtype=PANEL_V4_ROW_DTYPE)
+    rec["decision_at_ns"] = [DECISION_CUTOFFS_NS_V2[1], DECISION_CUTOFFS_NS_V2[1]]
+    rec["max_feature_available_at_ns"] = [DECISION_CUTOFFS_NS_V2[1] - SECOND_NS, DECISION_CUTOFFS_NS_V2[1] - SECOND_NS]
+    rec["code_idx"] = [0, 1]
+    rec["market_board"] = [2, 3]
+    rec["slot_id"] = [1, 1]
+    rec["state_flags"] = [0, FLAG_L1_HALTED | FLAG_IS_ST]
+    snap_tbl = binary_to_panel_v4_table(
+        day, ["000001", "302001"], rec.tobytes(),
+        metadata={"t0fp_identity": "sid", "t0fp_market": "XSHE", "t0fp_date": day, "t0fp_input_sha256": "in"},
+    )
+    l1_rows = [
+        {"code": "000001", "trades": 1234, "halted": False, "up": "11.000000", "down": "9.000000", "st": False,
+         "sector_etf": "159922", "prev_close": "10.000000", "prior_t3m_rmb": 1e6},
+        {"code": "000002", "trades": 555, "halted": False, "up": "22.000000", "down": "18.000000", "st": False},
+    ]
+    req_b, codes = r1_runner.build_l2_v3_day_request_aligned_to_snap(day, "XSHE", l1_rows, snap_tbl)
+    payload = json.loads(req_b)
+    assert codes == ["000001", "302001"]
+    assert [s["code"] for s in payload["stocks"]] == ["000001", "302001"]
+    assert payload["stocks"][0] == {
+        "code": "000001", "trades": 1234, "halted": False, "up": "11.000000", "down": "9.000000", "st": False,
+    }
+    assert payload["stocks"][1] == {
+        "code": "302001", "trades": 1, "halted": True, "up": "NULL", "down": "NULL", "st": True,
+    }
+
+
+def test_ingest_imported_xshe_l2_complementary_merge_and_missing_day_reject():
+    import tempfile
+    from unittest import mock
+    from research.t0_track_b import snap_v4_l2_v3_runner as r1_runner
+    from research.t0_track_b.panel_v4_schema import (
+        DECISION_CUTOFFS_NS_V2,
+        L2_V3_ROW_DTYPE,
+        SECOND_NS,
+        binary_to_l2_v3_table,
+        encode_lossless_zstd3_parquet_v4,
+    )
+    from research.t0_eval_fixture.dev_catalog import assert_zero_security_codes
+
+    class _FakeCtrl:
+        def __init__(self, objs: dict[str, bytes]) -> None:
+            self._objs = objs
+
+        def list_objects_all(self, pfx: str) -> list[dict]:
+            return [{"key": k, "bytes": len(v)} for k, v in sorted(self._objs.items()) if k.startswith(pfx)]
+
+        def head_object(self, key: str) -> dict | None:
+            return {"bytes": len(self._objs[key])} if key in self._objs else None
+
+        def get_object_bytes(self, key: str) -> bytes | None:
+            return self._objs.get(key)
+
+        def create(self, key: str, data: bytes) -> None:
+            if key in self._objs:
+                raise RuntimeError(f"object exists: {key}")
+            self._objs[key] = data
+
+        def delete_object(self, key: str) -> None:
+            self._objs.pop(key, None)
+
+    class _FakeStore:
+        def __init__(self) -> None:
+            self._objs: dict[str, bytes] = {}
+            self._ctrl = _FakeCtrl(self._objs)
+
+        def list_level(self, pfx: str, limit: int = 1000):
+            return [k for k in sorted(self._objs) if k.startswith(pfx)], [], True
+
+        def head(self, key: str):
+            return self._ctrl.head_object(key)
+
+        def get(self, key: str):
+            return self._ctrl.get_object_bytes(key)
+
+        def create(self, key: str, data: bytes) -> None:
+            self._ctrl.create(key, data)
+
+    def _make_l2_day(day: str, ident: str, in_sha: str, stripped: int) -> tuple[bytes, bytes, dict]:
+        t0 = DECISION_CUTOFFS_NS_V2[1]
+        rec = np.zeros(1, dtype=L2_V3_ROW_DTYPE)
+        rec["decision_at_ns"] = [t0]
+        rec["max_l2_available_at_ns"] = [t0 - SECOND_NS]
+        rec["code_idx"] = [0]
+        rec["slot_id"] = [1]
+        rec["valid_mask"] = [1]
+        tbl = binary_to_l2_v3_table(
+            day, ["000001"], rec.tobytes(),
+            metadata={"t0fp_identity": ident, "t0fp_market": "XSHE", "t0fp_date": day, "t0fp_input_sha256": in_sha},
+        )
+        pq_b = encode_lossless_zstd3_parquet_v4(tbl)
+        dr_dict = {
+            "date": day, "market": "XSHE", "identity": ident, "input_sha256": in_sha,
+            "parquet_bytes": len(pq_b), "parquet_sha256": r1_runner._sha256(pq_b),
+            "total_queries": 10, "total_splits": 0, "total_raw_bytes": 1024,
+            "mean_batch_union_coverage_pct": 25.0,
+            "diagnostics": {
+                "non_limit_orders_stripped": stripped,
+                "valid_slot_rows": 1,
+                "empty_slot_rows": 0,
+                "max_l2_e_ns": t0 - SECOND_NS,
+            },
+        }
+        return pq_b, r1_runner._encode_json(dr_dict) + b"\n", dr_dict
+
+    def _fake_seal(self, work_dir, git_revision, repo_root, **kwargs):
+        self.store.create(self.prefix + "_keys.jsonl.gz", b"k")
+        self.store.create(self.prefix + "_ledger.json", b'{"objects":2}')
+        self.sealed = True
+        return {
+            "sealed": True, "ledger": {"objects": len(self.days)},
+            "ledger_sha256": r1_runner._sha256(b'{"objects":2}'),
+            "keys_sha256": r1_runner._sha256(b"k"),
+            "total_bytes": self.total_bytes(), "object_count": len(self.days),
+        }
+
+    d1, d2 = "2024-05-21", "2024-11-18"
+    pfx = "outputs/sirui/trials/t0fp-wave4-xshe-l2-v3-20261224/"
+    ident = "shared_xshe_l2_ident"
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        work = root / "work"
+        (work / "xshe_l2_v3_day_receipts").mkdir(parents=True)
+        imp = root / "imp"
+        (imp / "xshe_l2_v3").mkdir(parents=True)
+        (imp / "xshe_l2_v3_day_receipts").mkdir(parents=True)
+
+        pq1, dr1_b, _ = _make_l2_day(d1, ident, "in1", stripped=2)
+        pq2, dr2_b, _ = _make_l2_day(d2, ident, "in2", stripped=3)
+
+        fstore = _FakeStore()
+        fstore.create(f"{pfx}{d1}.parquet", pq1)
+        (work / f"xshe_l2_v3_day_receipts/{d1}.json").write_bytes(dr1_b)
+
+        (imp / f"xshe_l2_v3/{d2}.parquet").write_bytes(pq2)
+        (imp / f"xshe_l2_v3_day_receipts/{d2}.json").write_bytes(dr2_b)
+        (imp / "xshe_l2_v3_ledger.json").write_bytes(
+            r1_runner._encode_json({
+                "market": "XSHE", "identity": ident, "git_revision": "rev123", "prefix": pfx, "sliced": True,
+            }) + b"\n"
+        )
+        files = []
+        for p in sorted(imp.rglob("*")):
+            if p.is_file():
+                b = p.read_bytes()
+                files.append({"path": p.relative_to(imp).as_posix(), "bytes": len(b), "sha256": r1_runner._sha256(b)})
+        man_b = r1_runner._encode_json({"run_id": "part2", "producer": "wangly", "files": files}) + b"\n"
+        (imp / "TRANSFER_MANIFEST.json").write_bytes(man_b)
+        (imp / "_IMPORT_VERIFIED").write_bytes(
+            r1_runner._encode_json({"run_id": "part2", "producer": "wangly", "manifest_sha256": r1_runner._sha256(man_b)}) + b"\n"
+        )
+
+        with mock.patch.object(r1_runner.SealedDayPartition, "seal", _fake_seal):
+            res = r1_runner.ingest_imported_xshe(
+                import_dir=imp, work_dir=work, stages=("XSHE_L2_V3",), store=fstore,
+                days_override=[d1, d2], skip_system_checks=True,
+            )
+        st = res["new_prefixes"]["XSHE_L2_V3"]
+        assert st["reused_days"] == 1 and st["ingested_days"] == 1 and st["object_count"] == 2
+        led_out = json.loads((work / "export/xshe_l2_v3_ledger.json").read_bytes())
+        assert led_out["sliced"] is False and led_out["date_count"] == 2
+        assert led_out["diagnostics_summary"]["non_limit_orders_stripped"] == 5
+        assert_zero_security_codes(res)
+
+        # Missing day from both S3 and import_dir must fail closed.
+        with pytest.raises(FileNotFoundError, match="互补合并缺失交易日"):
+            r1_runner.ingest_imported_xshe(
+                import_dir=imp, work_dir=root / "work_empty", stages=("XSHE_L2_V3",), store=_FakeStore(),
+                days_override=[d1, d2, "2024-11-19"], skip_system_checks=True,
+            )

@@ -349,7 +349,14 @@ inline CutoffL2Event read_cutoff_l2_event(Cells& cells, I e, View day, View tabl
         x.side = side == "B" ? 0 : side == "S" ? 1 : 2;
         const auto ot = cells.take();
         x.ord_type = (null(ot) || ot.empty()) ? '?' : ot[0];
-        x.price = decimal(cells.take());
+        const auto raw_px = cells.take();
+        if (x.ord_type != 'L' && !null(raw_px) && raw_px.size() > 1 && raw_px.front() == '-' &&
+            !null(raw_px.substr(1))) {
+            (void)decimal(raw_px.substr(1));
+            x.price = missing;
+        } else {
+            x.price = decimal(raw_px);
+        }
         x.qty = integer(cells.take());
     } else if (table == "cutoff_trade") {
         x.kind = Kind::trade;
