@@ -143,7 +143,7 @@ def _fmt_hms(seconds: int) -> str:
 def build_compact_etf_code_ranges(
     codes: Sequence[str] = ETF_REF_CODES_SORTED,
     *,
-    max_gap: int = 15,
+    max_gap: int = 10,
 ) -> list[tuple[str, str]]:
     """Group sorted 6-digit reference ETF codes into tight code ranges to slash discarded Doris rows."""
     uniq = sorted({str(c).strip() for c in codes})
@@ -178,7 +178,7 @@ def build_etf_snapshot_range_sql(day: str, lo: str, hi: str, start_s: int, end_s
     sql = (
         "SELECT code, source_event_time, source_receive_time, "
         "ask_price_1, bid_price_1, ask_qty_1, bid_qty_1 "
-        f"FROM snapshot WHERE date = '{day}' "
+        f"FROM etf_snapshot WHERE date = '{day}' "
         f"AND source_event_time >= '{day} {_fmt_hms(start_s)}' "
         f"AND source_event_time < '{day} {_fmt_hms(end_s)}' "
         f"AND code >= '{lo}' AND code <= '{hi}';"
@@ -378,7 +378,7 @@ def load_or_build_day_etf_cache(
     max_bytes: int = 64 << 20,
     max_rows: int = 1_000_000,
     timeout_s: float = 120.0,
-    max_gap: int = 15,
+    max_gap: int = 10,
 ) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], dict[str, Any]]:
     """Fetch 21 XSHE reference ETFs via tight sub-ranges and share causal series per day across XSHG & XSHE."""
     if day > DEV_MAX_DATE:
@@ -548,6 +548,9 @@ def load_or_build_day_etf_cache(
 
         for lo, hi in ranges:
             _fetch(lo, hi, ETF_CACHE_FETCH_START_S, ETF_CACHE_FETCH_END_S)
+
+        if tot_retained <= 0:
+            raise RuntimeError(f"{day} ETF 共享缓存返回 0 行")
 
         tr0 = time.monotonic()
         series_map: dict[str, tuple[np.ndarray, np.ndarray]] = {}

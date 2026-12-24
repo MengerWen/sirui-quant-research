@@ -155,15 +155,15 @@ def test_v11_gates_compact_etf_ranges_and_cache_overlay(tmp_path: Path) -> None:
     assert v3_runner.DEFENSIVE_ROW_DELTA_MAX_PCT == 5.0
     assert v3_runner.DEFENSIVE_SINGLE_DAY_MAX_PCT == 10.0
 
-    ranges = v3_runner.build_compact_etf_code_ranges(max_gap=15)
-    assert len(ranges) == 9
+    ranges = v3_runner.build_compact_etf_code_ranges(max_gap=10)
+    assert len(ranges) == 12
     total_span = sum(int(hi) - int(lo) + 1 for lo, hi in ranges)
-    assert total_span == 84
+    assert total_span == 47
     sql = v3_runner.build_etf_snapshot_range_sql(
         "2024-06-03", ranges[0][0], ranges[0][1],
         v3_runner.ETF_CACHE_FETCH_START_S, v3_runner.ETF_CACHE_FETCH_END_S,
     )
-    assert "source_receive_time" in sql and "09:25:00" in sql and "14:57:00" in sql
+    assert "FROM etf_snapshot" in sql and "source_receive_time" in sql and "09:25:00" in sql and "14:57:00" in sql
     with pytest.raises(ValueError):
         v3_runner.build_etf_snapshot_range_sql(
             "2025-10-01", "159611", "159611",
