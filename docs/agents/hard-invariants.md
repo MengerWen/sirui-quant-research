@@ -2,8 +2,9 @@
 
 ## 仓库通用工程硬不变量（全仓任务必核）
 
-1. **16 核弹性预算、墙钟优先与内存准入**：公司账户 cgroup 硬锁 `16.0` 核（严禁 `n_jobs=-1`、`ProcessPoolExecutor(max_workers>=17)` 或 `workers × threads > 16`；允许 `ThreadPoolExecutor` I/O 池）。纯计算长任务（外推 `>=15 分钟`）须跑 `python scripts/verify_guard_efficiency.py` 核验 `guard.json`：传 `--target-wall-seconds` 达标时低有效核/高内核态占比仅入 `advisories` 提醒而不阻塞，否则须 `average_effective_cores >= 6` 且 `cpu_system_seconds / cpu_usage_seconds <= 22%`；流式有界引擎传 `--memory-scaling streaming_bounded`，常驻线性引擎支持两点实测斜率外推（`--second-gate-memory-bytes/units`），严禁 swap、OOM 或外推峰值超 `85 GiB`。未过线时附 `chronon-aid`（纯 C++ 用 `--native-only`）/ `sirui-dev` 机读热点回执；扩展折按非线性规模外推工期，接缝落盘断点且 `watch_remote_exit.py --max-hours >= 2×` 外推工期。
+1. **16 核弹性预算、墙钟优先与内存准入**：公司账户 cgroup 硬锁 `16.0` 核（严禁 `n_jobs=-1`、`ProcessPoolExecutor(max_workers>=17)` 或 `workers × threads > 16`；允许 `ThreadPoolExecutor` I/O 池）。纯计算长任务（外推 `>=15 分钟`）须跑 `python scripts/verify_guard_efficiency.py` 核验 `guard.json`：传 `--target-wall-seconds` 达标时低有效核/高内核态占比仅入 `advisories` 提醒而不阻塞，否则须 `average_effective_cores >= 6` 且 `cpu_system_seconds / cpu_usage_seconds <= 22%`；流式有界引擎传 `--memory-scaling streaming_bounded`，常驻线性引擎支持两点实测斜率外推（`--second-gate-memory-bytes/units`），严禁 swap、OOM 或外推峰值超 `85 GiB`。未过线时附 `chronon-aid`（纯 C++ 用 `--native-only`）/ `sirui-dev` 机读热点回执；扩展折按非线性规模外推工期，接缝落盘断点且 `watch_remote_exit.py --max-hours >= 2×` 外推工期。小样本速度/内存准入门必须采用与正式全期运行完全一致的 `--memory-scaling` 模型（常驻面板严禁传 `streaming_bounded`）及单折样本上限（如 `max_core_rows`/`max_val_rows`），禁止降维制造假绿回执。
 2. **多进程安全与量纲匹配容差**：跨模块多进程经 `scripts/_mp_safety.py` 获取上下文（默认 `forkserver`/`spawn`，禁在多线程或 PyArrow/OpenMP 活跃下裸 `fork`）；1 亿元级 `float64` 资金非负断言容差须 `>= 1e-7` 元（禁 `1e-9` 亚 ULP 阈值，归一化 `nav/unit/norm` 字段除外）。
+3. **纵向穿透单测、异构代码盲审前置与收口式复审**：重计算长预热或不可逆评估开跑前，须依次通过 ① 本地跨模块纵向恒等式单测（优化/定仓目标与账簿实际结算成本逐项同尺）及崩溃安全重入单测、② 与正式运行同参同内存模型的小样本速度门、③ 跨模型族净室代码盲审（`[CLEAN_ROOM_AUDIT]`）；代码盲审清零后再执行唯一一次长预热标定与正式全期运行。缺陷修复后的复审严格执行**收口式审阅**：仅核验原阻塞项是否实锤转绿及新增 diff 是否引入硬红线违约（因果泄漏、资金不守恒、崩溃/OOM、越界读写），非红线衍生建议一律挂牌归档，不阻断正式运行。
 
 ## 沪深 1 亿 T0 课题硬不变量（仅日内 T0 策略与回测任务必核）
 
