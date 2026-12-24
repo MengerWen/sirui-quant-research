@@ -18,7 +18,10 @@ from .continuous_sizing import (
 from .contracts import (
     CheckpointIntegrityError,
     NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES,
+    PRIMARY_CSI1800_SIDAK_Z,
+    SECONDARY_ALL28_SIDAK_Z,
     WAVE4_CONTRACT_SCHEMA,
+    build_gate_g2_preregistration_spec,
     evaluate_w4_p13_stagnation_gate,
     replay_frozen_wave3_60m_baseline,
     scan_zero_sql_imports,
@@ -42,6 +45,7 @@ from .feature_mount import (
     StreamingPairwiseCorrAccumulator,
     attach_wave4_track2_features_to_panel,
     deduplicate_clones_w4_p12,
+    estimate_wave4_attach_extra_cols,
     mount_and_screen_wenjie_track2_warmup,
 )
 from .km_censoring import (
@@ -65,6 +69,9 @@ __all__ = [
     "CheckpointIntegrityError",
     "DEFAULT_PHI_SYNTHETIC",
     "NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES",
+    "PRIMARY_CSI1800_SIDAK_Z",
+    "SECONDARY_ALL28_SIDAK_Z",
+    "build_gate_g2_preregistration_spec",
     "LegalCloseResult",
     "MAX_CALIBRATION_NOTIONAL_RMB",
     "QStarSizingResult",
@@ -76,6 +83,7 @@ __all__ = [
     "StratifiedKMF5Prior",
     "StreamingPairwiseCorrAccumulator",
     "attach_wave4_track2_features_to_panel",
+    "estimate_wave4_attach_extra_cols",
     "WAVE4_CONTRACT_SCHEMA",
     "WAVE4_HORIZONS",
     "aggregate_w4_p14_fold_audits",

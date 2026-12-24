@@ -1055,7 +1055,8 @@ def test_g2_f5_direction_real_km_tail_loss_and_worker_nan_quarantine() -> None:
     assert sigs[0].is_exit_f5_locked is True
     assert sigs[0].f5_settle_date == "2024-06-26"
     assert sigs[0].f5_settle_px == pytest.approx(7.5)
-    assert sigs[0].entry_exec_px == pytest.approx(10.01 * (1.0 + 1.0e-4), abs=1e-4)  # ex-fee!
+    exp_scale = min(1.5, (float(sigs[0].suggested_order_rmb) / 0.70) / 100_000.0)
+    assert sigs[0].entry_exec_px == pytest.approx(10.01 * (1.0 + exp_scale * 1.0e-4), abs=1e-6)  # ex-fee, q*-scaled!
 
 
 def test_g3_stopping_trajectory_and_rmb_replacement_conservation() -> None:
@@ -1286,11 +1287,11 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
             "km_audit": {"censored_rows_core_total": 1, "censored_rows_val_total": 0},
         }
 
-    # 四道前置门反例：少授权/短 watch_max_hours 必拒
+    # 四道前置门反例：少授权/短 watch_max_hours (< 9.0h) 必拒
     with pytest.raises(PermissionError):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=False, watch_max_hours=6.0)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=False, watch_max_hours=9.0)
     with pytest.raises(ValueError):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=True, watch_max_hours=2.0)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=True, watch_max_hours=6.0)
 
     rcpt = execute_wave4_stage(
         stage="step4-b-joint-oof",
@@ -1300,7 +1301,7 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
         threads_per_worker=1,
         git_revision="mock_rev",
         authorize_step4b_exam=True,
-        watch_max_hours=6.0,
+        watch_max_hours=9.0,
         step4b_deps={
             "all_dates": all_dates,
             "oof_dates": oof_dates,
@@ -1323,11 +1324,19 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
     assert_zero_security_codes(summary)
     assert "original_wave3_ruler" in summary["w4_p13_dual_ruler_comparison"]
     assert "w4_p16_conservative_xshg_ruler" in summary["w4_p13_dual_ruler_comparison"]
+    assert "w3_w4_matched_entry_exit_ruler" in summary["w4_p13_dual_ruler_comparison"]
+    assert "ruler_definitions" in summary
+    assert "gate_g2_rule_spec" in summary
+    assert "data_boundary_disclosures" in summary
     assert "phi_calibration" in summary
     assert "w4_p15_signals_bundle_manifests_sha256" in summary
     assert set(summary["w4_p15_signals_bundle_manifests_sha256"]) == {"XSHE", "XSHG"}
     assert (stage_out / "ckpt_step4b" / "step4b_xshe_signals_bundle.pkl").is_file()
     assert (stage_out / "ckpt_step4b" / "step4b_xshg_signals_bundle.pkl").is_file()
+    assert (stage_out / "ckpt_step4b" / "step4b_xshe_w3_signals_bundle.pkl").is_file()
+    assert (stage_out / "ckpt_step4b" / "step4b_xshg_w3_signals_bundle.pkl").is_file()
+    assert (stage_out / "step4b_exam_started_lock.json").is_file()
+    assert json.loads((stage_out / "step4b_exam_started_lock.json").read_text(encoding="utf-8"))["finalized"] is True
     assert summary["w4_p17_daily_futures_limit_states_days"] == len(oof_dates)
     assert summary["wave3_orig_parity_soft_warning_ge_1e4_bp"] is False
     # 6 段体制均存在且含 PURE_SPOT_100_0
@@ -1353,7 +1362,7 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="严禁重复运行"):
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
-            authorize_step4b_exam=True, watch_max_hours=6.0,
+            authorize_step4b_exam=True, watch_max_hours=9.0,
         )
 
 
@@ -1485,10 +1494,18 @@ def test_f1_derive_futures_limit_states_and_formal_matrix_passthrough() -> None:
         },
     }
     st = derive_daily_futures_limit_states(fut_bundle, dates)
-    assert st["2024-06-24"]["IF"] == {"limit_up_locked": False, "limit_down_locked": False}
+    assert st["2024-06-24"]["IF"] == {
+        "limit_up_locked": False,
+        "limit_down_locked": False,
+        "first_limit_up_ns": None,
+        "first_limit_down_ns": None,
+    }
     assert st["2024-06-25"]["IF"]["limit_up_locked"] is True
+    assert st["2024-06-25"]["IF"]["first_limit_up_ns"] == 54_000_000_000_000
     assert st["2024-06-25"]["IM"]["limit_down_locked"] is True
+    assert st["2024-06-25"]["IM"]["first_limit_down_ns"] == 54_000_000_000_000
     assert st["2024-06-25"]["IC"]["limit_down_locked"] is True
+    assert st["2024-06-25"]["IC"]["first_limit_down_ns"] == 34_800_000_000_000
     assert st["2024-06-26"]["IF"]["limit_up_locked"] is False
 
     meta = {
@@ -2005,33 +2022,40 @@ def test_f7_sse340_duplicate_key_rejected_and_step4b_signals_bundle_resume_and_p
         }
         return s_in, s_out, deps, calls
 
-    # 软告警 (diff = 0.005 bp) 不失败，且二次调用命中断点续跑不再调 runner
+    # 软告警 (diff = 0.005 bp) 不失败，且先 XSHG 复用内存再 XSHE；二次调用命中断点续跑不再调 runner
     in_soft, out_soft, deps_soft, calls_soft = _prep_case("soft", ref_mean_bp=0.005)
-    r_soft = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=6.0, step4b_deps=deps_soft)
+    r_soft = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_soft)
     assert r_soft["passed"] is True
-    assert calls_soft == ["XSHE", "XSHG"]
+    assert calls_soft == ["XSHG", "XSHE"]
     sum_soft = json.loads((out_soft / "wave4_joint_oof_308d_summary.json").read_text(encoding="utf-8"))
     assert sum_soft["wave3_orig_parity_soft_warning_ge_1e4_bp"] is True
-    # 移除台账以模拟断点续跑
+    # 模拟末步转正前崩溃（台账不存在且启动锁 finalized=False、同 git_revision）
     (out_soft / "trial_ledger_xshe_wave4.json").unlink()
     (out_soft / "trial_ledger_xshg_wave4.json").unlink()
+    lock_p_soft = out_soft / "step4b_exam_started_lock.json"
+    lk_d = json.loads(lock_p_soft.read_text(encoding="utf-8"))
+    lk_d["finalized"] = False
+    lock_p_soft.write_text(json.dumps(lk_d), encoding="utf-8")
     calls_soft.clear()
-    r_resumed = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=6.0, step4b_deps=deps_soft)
+    r_resumed = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_soft)
     assert r_resumed["passed"] is True
     assert calls_soft == []  # 命中 signals_bundle.pkl 断点续跑
 
     # 篡改 signals_bundle.pkl 必抛 CheckpointIntegrityError
     (out_soft / "trial_ledger_xshe_wave4.json").unlink()
     (out_soft / "trial_ledger_xshg_wave4.json").unlink()
+    lk_d["finalized"] = False
+    lock_p_soft.write_text(json.dumps(lk_d), encoding="utf-8")
     sb_f = out_soft / "ckpt_step4b" / "step4b_xshe_signals_bundle.pkl"
     sb_f.write_bytes(sb_f.read_bytes() + b"TAMPER")
     with pytest.raises(CheckpointIntegrityError):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=6.0, step4b_deps=deps_soft)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_soft)
 
-    # 硬失败 (diff = 0.06 bp >= 0.05 bp)
-    in_hard, out_hard, deps_hard, _ = _prep_case("hard", ref_mean_bp=0.06)
+    # 硬失败 (diff = 0.06 bp >= 0.05 bp)：必须在调用任何 W4 runner 之前拦截（0 个波次 4 OOF 折被触碰）
+    in_hard, out_hard, deps_hard, calls_hard = _prep_case("hard", ref_mean_bp=0.06)
     with pytest.raises(RuntimeError, match="0.05 bp"):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_hard, out_dir=out_hard, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=6.0, step4b_deps=deps_hard)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_hard, out_dir=out_hard, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_hard)
+    assert calls_hard == []
 
 
 def test_daily_summary_catalog_allows_dev_span_and_blocks_holdout() -> None:
@@ -2142,3 +2166,517 @@ def test_vectorized_xshg_entry_px_parity_exact() -> None:
             )
             expected[i] = (ex_b[i] / px_i - 1.0) * 1e4 if side == "buy" else (1.0 - ex_a[i] / px_i) * 1e4
         np.testing.assert_allclose(res["entry_targets"]["15m"], expected, atol=1e-11)
+
+
+# =============================================================================
+# O1-O7：单缓冲 SharedMemory、零拷贝折、q* 出入场对齐、崩溃安全、因果涨跌停、成熟 F5、换仓去重费、Šidák Gate G2
+# =============================================================================
+
+def test_o1_single_buffer_shm_inplace_attach_and_w3_prefix_read() -> None:
+    from research.t0_eval_fixture.dev_catalog import DevSealedCatalog
+    from research.t0_wave3_synth.split_regime_lgbm import (
+        SplitRegimeSynthPipeline,
+        _SharedArrayPool,
+        _open_shm_readonly,
+    )
+    from research.t0_wave4_joint_oof.feature_mount import (
+        S3_W4_TRACK2,
+        W4_DAILY_COLS,
+        W4_MINUTE_COLS,
+        attach_wave4_track2_features_to_panel,
+        estimate_wave4_attach_extra_cols,
+    )
+
+    extra_sz = estimate_wave4_attach_extra_cols("XSHE", None, attach_barra17=True, attach_sse340=False)
+    extra_sh = estimate_wave4_attach_extra_cols("XSHG", None, attach_barra17=True, attach_sse340=True)
+    assert extra_sz == 10 + 17
+    assert extra_sh == 10 + 17 + 340
+
+    dates = ("2024-06-26", "2024-06-27")
+    codes = ("000001",)
+    base_feats = ("snap_spread_bp", "dup_base_col")
+    bundle = _make_synthetic_bundle(
+        market="XSHE", dates=dates, codes=codes, feature_names=base_feats,
+        decision_ns_list=(34_800_000_000_000,),
+    )
+    n_rows = int(bundle.X.shape[0])
+    alloc_cols = len(base_feats) + 9  # 11: 0 dropped -> need 12 > 11 (reject); 1 dropped -> need 11 <= 11 (accept)
+    shm_pool = _SharedArrayPool()
+    try:
+        buf = np.full((n_rows, alloc_cols), np.nan, dtype=np.float32)
+        buf[:, : len(base_feats)] = bundle.X
+        shm_spec = shm_pool.put("X", buf)
+        bundle.X = buf[:, : len(base_feats)]
+
+        # 预留列不足必抛 ValueError
+        store = {
+            f"{S3_W4_TRACK2}/daily_priors_w4_xshe.parquet": _parquet_bytes(
+                pd.DataFrame([{"date": d, "code": "000001", **{c: 2.5 for c in W4_DAILY_COLS}} for d in dates])
+            ),
+            f"{S3_W4_TRACK2}/minute_features_w4_xshe/2024-06-26.parquet": _parquet_bytes(
+                pd.DataFrame([{"code": "000001", "bar_end_ns": 34_800_000_000_000, "fut_avail_ns": 34_800_000_000_000, **{c: 1.25 for c in W4_MINUTE_COLS}}])
+            ),
+            f"{S3_W4_TRACK2}/minute_features_w4_xshe/2024-06-27.parquet": _parquet_bytes(
+                pd.DataFrame([{"code": "000001", "bar_end_ns": 34_800_000_000_000, "fut_avail_ns": 34_800_000_000_000, **{c: 1.75 for c in W4_MINUTE_COLS}}])
+            ),
+        }
+
+        class _FakeS3:
+            bucket = "wenjie"
+            max_bytes = 256 * 1024 * 1024
+            def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
+                return store.get(key)
+
+        too_small_manifest = {
+            "markets": {
+                "XSHE": {
+                    "w4_p12_dedup": {
+                        "kept_features": [*base_feats, *W4_DAILY_COLS, *W4_MINUTE_COLS],
+                        "dropped_clones": [],
+                    }
+                }
+            },
+        }
+        with pytest.raises(ValueError, match="预留列宽"):
+            attach_wave4_track2_features_to_panel(
+                bundle, s3=_FakeS3(), catalog=DevSealedCatalog(max_date="2024-06-28"),  # type: ignore[arg-type]
+                max_date="2024-06-28", merged_feature_manifest=too_small_manifest,
+                attach_barra17=False, attach_sse340=False, prefetch_workers=1,
+                x_shm_spec=shm_spec,
+            )
+
+        # W3 SplitRegimeSynthPipeline 在超配 SHM 下仅读取前 n_feat_x 列（workers=1 与 2）
+        rng = np.random.default_rng(7)
+        w3_dates = ("2024-06-17", "2024-06-18", "2024-06-19", "2024-06-20", "2024-06-21", "2024-06-24")
+        n_w = len(w3_dates) * 20
+        d_w = np.repeat(np.arange(len(w3_dates), dtype=np.int32), 20)
+        d_strs = [w3_dates[int(di)] for di in d_w]
+        X_over = np.full((n_w, 5), np.nan, dtype=np.float32)
+        X_over[:, :2] = rng.normal(size=(n_w, 2)).astype(np.float32)
+        pool_w3 = _SharedArrayPool()
+        try:
+            spec_w3 = pool_w3.put("X", X_over)
+            y_w = rng.normal(size=n_w).astype(np.float64)
+            p1 = SplitRegimeSynthPipeline(
+                workers=1, threads_per_worker=1, phase1_warmup_only=True, purge_days=1,
+                seed=42, num_boost_round=10, ensemble_specs=((0, 7, 3),),
+            )
+            p2 = SplitRegimeSynthPipeline(
+                workers=2, threads_per_worker=1, phase1_warmup_only=True, purge_days=1,
+                seed=42, num_boost_round=10, ensemble_specs=((0, 7, 3),),
+            )
+            kw_w3: dict[str, Any] = {
+                "X": np.empty((0, 2), dtype=np.float32),
+                "y_resid_bp": y_w,
+                "feature_names": ("snap_spread_bp", "snap_l10_imb"),
+                "dates": d_strs,
+                "day_idx": d_w,
+                "maturity_day_idx": d_w,
+                "trigger_kind": np.zeros(n_w, dtype=np.int8),
+                "confirmed_wakeup_mask": np.zeros(n_w, dtype=bool),
+                "fold_first_day_indices": (4,),
+                "x_shm_spec": spec_w3,
+            }
+            r1 = p1.fit_predict_expanding_folds(**kw_w3)
+            r2 = p2.fit_predict_expanding_folds(**kw_w3)
+            np.testing.assert_allclose(r1["resid_edge_buy_bp"], r2["resid_edge_buy_bp"], atol=1e-9, equal_nan=True)
+        finally:
+            pool_w3.close_and_unlink_all()
+
+        # 正常原地挂载 + 剔除 clone 压缩（alloc_cols=2-1+10=11 <= 11）
+        ok_manifest = {
+            "markets": {
+                "XSHE": {
+                    "w4_p12_dedup": {
+                        "kept_features": ["snap_spread_bp", *W4_DAILY_COLS, *W4_MINUTE_COLS],
+                        "dropped_clones": [{"dropped": "dup_base_col", "kept": "snap_spread_bp", "abs_corr": 0.999}],
+                    }
+                }
+            }
+        }
+        aud = attach_wave4_track2_features_to_panel(
+            bundle, s3=_FakeS3(), catalog=DevSealedCatalog(max_date="2024-06-28"),  # type: ignore[arg-type]
+            max_date="2024-06-28", merged_feature_manifest=ok_manifest,
+            attach_barra17=False, attach_sse340=False, prefetch_workers=1,
+            x_shm_spec=shm_spec,
+        )
+        assert aud["x_in_place_shm"] is True
+        assert aud["x_shm_alloc_cols"] == alloc_cols
+        assert aud["x_shm_used_cols"] == 11
+        assert "dup_base_col" not in bundle.feature_names
+        assert bundle.X.shape == (0, 11)
+        j_d = bundle.feature_names.index(W4_DAILY_COLS[0])
+        sh = _open_shm_readonly(shm_spec[0])
+        try:
+            shm_v = np.ndarray(shm_spec[1], dtype=np.float32, buffer=sh.buf)
+            assert float(shm_v[0, j_d]) == pytest.approx(2.5)
+            del shm_v
+        finally:
+            sh.close()
+    finally:
+        shm_pool.close_and_unlink_all()
+
+
+def test_o1_zero_copy_index_only_fold_worker_and_projection_floor(tmp_path: Path) -> None:
+    from research.t0_wave4_joint_oof.orchestrator import (
+        MIN_STEP4B_WATCH_MAX_HOURS,
+        _run_market_wave4_engine,
+        compute_step4b_full_pipeline_projection,
+    )
+    from scripts import run_t0_wave4_joint_oof as cli_mod
+
+    assert MIN_STEP4B_WATCH_MAX_HOURS == 9.0
+    proj = compute_step4b_full_pipeline_projection(
+        nl_proj={
+            "projected_load_seconds": 600.0,
+            "projected_fit_seconds": 3600.0,
+            "projected_ledger_seconds": 120.0,
+        },
+        gate_ensemble_size=1,
+        full_ensemble_size=3,
+        gate_max_core_rows=80_000,
+        full_max_core_rows=300_000,
+    )
+    assert proj["recommended_watch_max_hours"] >= 9.0
+    assert proj["recommended_watch_max_hours"] >= 2.0 * proj["projected_total_step4b_hours"] - 0.1
+
+    # verify-guard CLI 默认 resident_linear 并透传两点外推参数
+    g_p = tmp_path / "guard.json"
+    g_p.write_text(
+        json.dumps({
+            "resource_usage": {
+                "cpu_usage_seconds": 200.0,
+                "cpu_system_seconds": 10.0,
+                "wall_seconds": 25.0,
+                "memory_peak_bytes": int(14 * 1024 ** 3),
+                "swap_peak_bytes": 0,
+            },
+            "scope": {"events_delta": {"max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0}},
+            "exit_code": 0,
+        }),
+        encoding="utf-8",
+    )
+    out_g = tmp_path / "vg.json"
+    rc = cli_mod.main([
+        "verify-guard",
+        "--guard-json", str(g_p),
+        "--gate-memory-units", "117",
+        "--full-memory-units", "425",
+        "--second-gate-memory-bytes", str(int(10 * 1024 ** 3)),
+        "--second-gate-memory-units", "60",
+        "--out-json", str(out_g),
+    ])
+    assert rc == 0
+    vg = json.loads(out_g.read_text(encoding="utf-8"))
+    assert vg["metrics"]["memory_scaling"] == "resident_linear"
+    assert vg["passed"] is True
+    assert vg["metrics"]["projected_peak_memory_gib"] < 85.0
+
+    # 零拷贝 index-only 多进程折任务（workers=2）
+    dates = tuple(f"2024-06-{d:02d}" for d in range(3, 15))
+    bundle = _make_synthetic_bundle(
+        market="XSHE", dates=dates, codes=("000001", "000002"), board_ids=(2, 3),
+        decision_ns_list=(34_800_000_000_000, 36_000_000_000_000),
+    )
+    res = _run_market_wave4_engine(
+        mkt="XSHE",
+        bundle=bundle,
+        fold_starts=(dates[8],),
+        eval_dates_set=set(dates[8:]),
+        stage="unit-test-zc",
+        r7_mb={},
+        pit_members=None,
+        book_model=None,
+        workers=2,
+        threads_per_worker=1,
+        ckpt_dir=tmp_path / "ckpt_zc",
+        ensemble_specs=((0, 5, 3),),
+        stopping_cfg=StoppingAndReplacementConfig(),
+        phi_val=0.70,
+        max_core_rows=100,
+        max_val_rows=100,
+    )
+    assert res["zero_copy_index_only_tasks"] is True
+    assert len(res["fold_audits"]) >= 1
+
+
+def test_o2_o6_q_star_entry_exit_alignment_concavity_and_matched_ruler() -> None:
+    from research.t0_relay_ledger.portfolio_templates import BookSliceImpactModel
+    from research.t0_wave4_joint_oof.orchestrator import (
+        _apply_w4_matched_entry_exit_ruler_to_wave3_signals,
+        _build_signals_from_predictions,
+        _causal_sweep_exit_px,
+        _compute_xshe_q_sweep_scale,
+    )
+
+    curve = (np.array([0.0, 30_000.0, 100_000.0, 300_000.0]), np.array([1.0, 3.0, 6.0, 16.0]))
+    assert _compute_xshe_q_sweep_scale(curve, 300_000.0, 1.0) == pytest.approx(2.0)  # clipped at 2.0
+    assert _compute_xshe_q_sweep_scale(curve, 30_000.0, 1.0) == pytest.approx(0.4)
+    flat_curve = (np.array([0.0, 100_000.0]), np.array([1.0, 1.0]))
+    assert _compute_xshe_q_sweep_scale(flat_curve, 50_000.0, 1.0) == pytest.approx(0.5)
+
+    # O6: _build_signals_from_predictions 填充含 q* 冲击的 cost_est_bp / cost_ucb_bp 且 ex_px 扣除平仓冲击
+    dates = ("2024-06-24", "2024-06-25")
+    b_sz = _make_synthetic_bundle(market="XSHE", dates=dates, codes=("000001",), board_ids=(2,), decision_ns_list=(35_400_000_000_000,))
+    b_sh = _make_synthetic_bundle(market="XSHG", dates=dates, codes=("600000",), board_ids=(0,), decision_ns_list=(35_400_000_000_000,))
+
+    # 提前停时 _causal_sweep_exit_px 随 q* 增大更保守
+    p_small = _causal_sweep_exit_px(
+        market="XSHE", side="buy", board="00", bundle=b_sz, row_idx=0,
+        ld_px=9.0, lu_px=11.0, r7_by_market_board={},
+        q_notional_rmb=30_000.0, phi_val=1.0, exit_book_curve=curve,
+    )
+    p_large = _causal_sweep_exit_px(
+        market="XSHE", side="buy", board="00", bundle=b_sz, row_idx=0,
+        ld_px=9.0, lu_px=11.0, r7_by_market_board={},
+        q_notional_rmb=300_000.0, phi_val=1.0, exit_book_curve=curve,
+    )
+    assert p_small is not None and p_large is not None and p_large < p_small
+    lim_up = {d: {"000001": 11.0, "600000": 11.0} for d in dates}
+    lim_dn = {d: {"000001": 9.0, "600000": 9.0} for d in dates}
+    book_doc = json.loads((RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json").read_text(encoding="utf-8")) if (RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json").is_file() else {}
+    bm = BookSliceImpactModel(book_doc) if book_doc else None
+    sigs_sz, _ = _build_signals_from_predictions(
+        market="XSHE", side="buy", regime="grid18", test_rows=np.array([0]),
+        bundle=b_sz, pred_entry_lcb_by_h={"60m": np.array([25.0])},
+        pred_haz_by_h={"60m": np.array([0.01])}, r7_by_market_board={},
+        lim_up=lim_up, lim_dn=lim_dn, phi_val=0.70, book_model=bm,
+    )
+    assert len(sigs_sz) == 1
+    assert sigs_sz[0].cost_ucb_bp >= sigs_sz[0].cost_est_bp > 0.0
+    # 平仓价 <= 原始 bid1（扣除了 exit impact UCB 且不含 FEE_BP）
+    assert sigs_sz[0].exit_exec_px <= float(b_sz.exit_data_by_horizon["60m"]["bid1"][0]) + 1e-12
+
+    sigs_sh, _ = _build_signals_from_predictions(
+        market="XSHG", side="buy", regime="grid18", test_rows=np.array([0]),
+        bundle=b_sh, pred_entry_lcb_by_h={"60m": np.array([25.0])},
+        pred_haz_by_h={"60m": np.array([0.01])}, r7_by_market_board={"XSHG.60": {"adverse_bin_taker_cost_bp": 11.0, "mean_maker_half_spread_bp": 6.0}},
+        lim_up=lim_up, lim_dn=lim_dn, phi_val=0.70, book_model=bm,
+    )
+    assert len(sigs_sh) == 1
+    matched_sh = _apply_w4_matched_entry_exit_ruler_to_wave3_signals(
+        sigs_sh, bundle=b_sh, daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+        r7_mb={"XSHG.60": {"adverse_bin_taker_cost_bp": 11.0, "mean_maker_half_spread_bp": 6.0}},
+        book_model=bm, phi_val=0.70, target_ticket_rmb=30_000.0,
+    )
+    assert len(matched_sh) == 1
+    assert matched_sh[0].exit_exec_px <= float(b_sh.exit_data_by_horizon["60m"]["bid1"][0]) + 1e-12
+
+    # O6: 换仓主动扫单价 sw_px 不再重复扣 0.5 * FEE_BP
+    from research.t0_relay_ledger.dynamic_t1_ledger import CandidateSignal
+    from research.t0_eval_fixture.execution import FEE_BP
+
+    led_src = (Path(__file__).resolve().parents[2] / "t0_relay_ledger" / "dynamic_t1_ledger.py").read_text(encoding="utf-8")
+    assert "roundtrip_fee_bp = (self.buy_fee_rate + self.sell_fee_rate) * 1e4" in led_src
+    assert "exit_ucb_bp = max(0.0, (float(sig_a.cost_ucb_bp) - roundtrip_fee_bp) * 0.5)" in led_src
+    assert FEE_BP > 0.0
+    _ = CandidateSignal
+
+
+def test_o3_start_lock_atomic_commit_and_w3_warmup_parity_helper(tmp_path: Path) -> None:
+    from research.t0_relay_ledger.portfolio_templates import BookSliceImpactModel
+    from research.t0_wave4_joint_oof.orchestrator import _compare_w3_warmup_curves
+
+    # _compare_w3_warmup_curves 正反例
+    ref = {
+        "slices": ["CSI300"],
+        "curve_a_futures_substitution": {"CSI300": {"points": [{"f_fut": 0.0, "pure_t0_net_bp": -1.0, "filled_entries": 10, "max_conservation_err_rmb": 1e-8}]}},
+        "curve_b_margin_intraday_credit": {"CSI300": {"points": [{"intraday_margin_credit_rmb": 0.0, "pure_t0_net_bp": -1.0, "net_after_interest_bp": -1.0, "filled_entries": 10, "max_conservation_err_rmb": 1e-8}]}},
+        "locked_oof_knees_by_slice": {"CSI300": {"f_fut_star": 0.0, "credit_star_rmb": 0.0, "spot_ratio_star": 1.0}},
+    }
+    assert _compare_w3_warmup_curves(ref, ref)["passed"] is True
+    bad = json.loads(json.dumps(ref))
+    bad["curve_a_futures_substitution"]["CSI300"]["points"][0]["pure_t0_net_bp"] = -1.0005
+    assert _compare_w3_warmup_curves(bad, ref)["passed"] is False
+    bad_k = json.loads(json.dumps(ref))
+    bad_k["locked_oof_knees_by_slice"]["CSI300"]["f_fut_star"] = 0.2
+    assert _compare_w3_warmup_curves(bad_k, ref)["passed"] is False
+
+    if not (RUNTIME_ROOT / "wave4_specs" / "wave4_continuous_contracts.json").is_file():
+        pytest.skip("local runtime root unavailable")
+    s_in = tmp_path / "in"
+    s_out = tmp_path / "out"
+    s_in.mkdir()
+    s_out.mkdir()
+    for src in (
+        RUNTIME_ROOT / "wave4_specs" / "wave4_continuous_contracts.json",
+        RUNTIME_ROOT / "wave4-track2-factors" / "wave4_column_unlock_manifest.json",
+        RUNTIME_ROOT / "wave4-track2-factors" / "wenjie_import_receipt.json",
+        RUNTIME_ROOT / "wave3-track-b-exec" / "asymmetric_exec_cost_table_warmup117d.json",
+        RUNTIME_ROOT / "stage0-wenjie-doris" / "book.json",
+        RUNTIME_ROOT / "wave3-joint-oof-verdict" / "trial_ledger_xshe_wave3.json",
+        RUNTIME_ROOT / "wave3-joint-oof-verdict" / "trial_ledger_xshg_wave3.json",
+        RUNTIME_ROOT / "wave3-track-a-factors" / "factor_screen_ledger_w3_xshe_warmup_v2.json",
+        RUNTIME_ROOT / "wave3-track-a-factors" / "factor_screen_ledger_w3_xshg_warmup_v2.json",
+    ):
+        (s_in / src.name).write_bytes(src.read_bytes())
+    oof_d = ("2024-07-01", "2024-07-02", "2024-09-24", "2024-10-16", "2025-01-02", "2025-02-03", "2025-04-01")
+    all_d = ("2024-06-27", "2024-06-28", *oof_d)
+    (s_in / "wave3_joint_oof_308d_summary.json").write_text(json.dumps({"primary_selection_horizon": "60m", "n_oof_days": len(oof_d), "arms": {}}), encoding="utf-8")
+    (s_out / "wenjie_w4_phase_a_readiness_receipt.json").write_text(json.dumps({"passed": True, "oof_days_touched": 0}), encoding="utf-8")
+    (s_out / "real_warmup117d_w4_capital_curves.json").write_text(
+        json.dumps({"passed": True, "oof_days_touched": 0, "n_days": 117, "locked_oof_knees_by_slice": {"CSI300": {"f_fut_star": 0.2, "credit_star_rmb": 15e6, "curve_b_spot_ratio": 0.95}}}),
+        encoding="utf-8",
+    )
+    b_sz = _make_synthetic_bundle(market="XSHE", dates=all_d, codes=("000001",), board_ids=(2,))
+    b_sh = _make_synthetic_bundle(market="XSHG", dates=all_d, codes=("600000",), board_ids=(0,))
+    pit_m = {"csi300_by_snap": {"2024-06-27": {"000001", "600000"}}, "csi500_by_snap": {"2024-06-27": set()}, "csi1000_by_snap": {"2024-06-27": set()}, "csi2000_by_snap": {"2024-06-27": set()}, "csi2000_weights_by_ym": {}}
+    fb = {"daily_futures_marks": {d: {"IF": 3800.0, "IC": 5500.0, "IM": 5800.0} for d in all_d}, "intraday_futures_marks": {}, "intraday_1m_series": {}}
+
+    def _mk_r(**kw: Any) -> dict[str, Any]:
+        pk = kw["ckpt_dir"] / f"c_{kw['mkt'].lower()}.pkl"
+        pk.write_bytes(pickle.dumps({"ok": True}))
+        return {"fit_seconds": 0.01, "train_rows": 1, "fold_audits": [{"skipped": False, "pava_calibration_source": "purged_out_of_core_d_val", "pava_uses_insample_tr_pred": False}], "pkl_paths": [pk], "dataset_reused_total": 0, "signals": [], "marginal_cap_samples": [], "stop_and_q_telemetry": {}, "km_audit": {}}
+
+    deps = {
+        "all_dates": all_d, "oof_dates": oof_d, "pit_members": pit_m, "fut_bundle": fb,
+        "market_bundles": {"XSHE": b_sz, "XSHG": b_sh},
+        "book_slice_model": BookSliceImpactModel(json.loads((s_in / "book.json").read_text(encoding="utf-8"))),
+        "cost_adapter": object(),
+        "w3_signal_gen_fn": lambda **kw: ([], {}),
+        "w4_market_runner_fn": _mk_r,
+        "attach_fn": lambda bundle, **kw: {"attached_count": 0},
+        "slices": ("CSI300",), "expected_w3_oof_days": len(oof_d), "enforce_w3_parity": False,
+        "fail_before_atomic_commit": True,
+    }
+    with pytest.raises(RuntimeError, match="injected crash"):
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1, git_revision="rev_a", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps)
+    # 崩溃在原子转正之前：零台账落盘、零 .tmp 残留、启动锁仍为 finalized=False
+    assert not (s_out / "trial_ledger_xshe_wave4.json").exists()
+    assert not (s_out / "trial_ledger_xshg_wave4.json").exists()
+    assert not (s_out / "wave4_joint_oof_308d_summary.json").exists()
+    assert list(s_out.glob("*.tmp")) == []
+    assert json.loads((s_out / "step4b_exam_started_lock.json").read_text(encoding="utf-8"))["finalized"] is False
+
+    # 异 git_revision 严拒续跑
+    with pytest.raises(RuntimeError, match="git_revision"):
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1, git_revision="rev_b", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps)
+
+
+def test_o4_intraday_futures_limit_causal_blocking() -> None:
+    ld = DynamicT1RelayLedger(
+        current_date="2024-06-25",
+        initial_equity_rmb=INITIAL_EQUITY_RMB,
+        initial_free_cash_rmb=INITIAL_EQUITY_RMB,
+        initial_settled_shares={},
+        initial_marks={"000001": 10.0},
+        limit_up_prices={"000001": 11.0},
+        limit_down_prices={"000001": 9.0},
+        code_boards={"000001": "00"},
+    )
+    lim_st = {"IF": {"limit_up_locked": True, "limit_down_locked": False, "first_limit_up_ns": 36_000_000_000_000, "first_limit_down_ns": None}}
+    # 盘中 09:40 (< 10:00 首次触板时刻) 不应阻断买平空头 (delta > 0)
+    assert ld._is_futures_trade_blocked("IF", 1.0, lim_st, now_clock_ns=34_800_000_000_000) is False
+    # 盘中 10:00 及以后应阻断买平空头
+    assert ld._is_futures_trade_blocked("IF", 1.0, lim_st, now_clock_ns=36_000_000_000_000) is True
+    assert ld._is_futures_trade_blocked("IF", 1.0, lim_st, now_clock_ns=37_000_000_000_000) is True
+    # 卖出平多 (delta < 0) 不受涨停阻断
+    assert ld._is_futures_trade_blocked("IF", -1.0, lim_st, now_clock_ns=37_000_000_000_000) is False
+
+
+def test_o5_mature_f5_locked_label_replacement_and_immature_invariance() -> None:
+    n = 2
+    kw: dict[str, Any] = {
+        "market": "XSHE",
+        "side": "buy",
+        "pre_bid1": np.array([10.0, 10.0]),
+        "pre_ask1": np.array([10.0, 10.0]),
+        "entry_next_bid1": np.array([10.0, 10.0]),
+        "entry_next_ask1": np.array([10.02, 10.02]),  # +20 bp entry slippage
+        "entry_buy_sweep_extra_bp": np.array([0.0, 0.0]),
+        "entry_sell_sweep_extra_bp": np.array([0.0, 0.0]),
+        "entry_1m_vwap": np.array([0.0, 0.0]),
+        "spread_bp": np.array([0.0, 0.0]),
+        "limit_down_px": np.array([8.0, 8.0]),
+        "limit_up_px": np.array([12.0, 12.0]),
+        "exit_by_horizon": {"60m": {"bid1": np.array([9.0, 9.0]), "ask1": np.array([9.0, 9.0]), "locked": np.array([True, True])}},
+        "horizon_source_types": {h: ("r_clock_l10" if h == "60m" else "unavailable") for h in WAVE4_HORIZONS},
+        "day_idx": np.array([0, 2]),
+        "f5_settle_day_idx": np.array([1, 4]),  # row 0 mature (< 4-1=3), row 1 immature (>= 3)
+        "is_f5_locked": np.array([True, True]),
+        "cutoff_limit_ret_bp": np.array([-1000.0, -1000.0]),
+        "markets": np.array(["XSHE", "XSHE"], dtype=object),
+        "boards": np.array(["00", "00"], dtype=object),
+        "boundary_day_idx": 4,
+        "purge_days": 1,
+        "r7_by_market_board": {},
+        "fee_bp": 5.0,
+    }
+    r_a = build_dual_anchor_horizon_targets(**kw, realized_f5_ret_bp=np.array([-1500.0, -1500.0]))
+    r_b = build_dual_anchor_horizon_targets(**kw, realized_f5_ret_bp=np.array([-1500.0, -9000.0]))
+    # row 0 mature -> replaced with real reopening return (-1500 bp cont; entry_px-reanchored net of 5bp fee)
+    assert float(r_a["cont_mid_targets"]["60m"][0]) == pytest.approx(-1500.0, abs=1e-6)
+    expected_entry_0 = ((10.0 * (1.0 - 0.15)) / 10.02 - 1.0) * 1e4 - 5.0
+    assert float(r_a["entry_targets"]["60m"][0]) == pytest.approx(expected_entry_0, abs=1e-6)
+    # row 1 immature -> strictly KM-censored (cutoff -1000 bp minus mature KM tail prior 250 bp = -1250 bp) and invariant to poisoning
+    assert float(r_a["cont_mid_targets"]["60m"][1]) == pytest.approx(-1250.0, abs=1e-6)
+    assert float(r_b["cont_mid_targets"]["60m"][1]) == pytest.approx(float(r_a["cont_mid_targets"]["60m"][1]), abs=1e-9)
+
+
+def test_o7_sidak_dual_ruler_conjunction_and_standalone_non_degradation() -> None:
+    dates = [f"2024-07-{d:02d}" for d in range(1, 21)]
+    rng = np.random.default_rng(1)
+    raw = rng.normal(0.0, 1.0, 20)
+    raw = (raw - raw.mean()) / raw.std()
+    # t_stat ≈ 2.222：过名义 z=1.96，但不过 CSI1800 Šidák z=2.4977
+    w3_m = [0.0] * 20
+    w4_m = (0.4 + raw).tolist()
+    g_fail_sidak = evaluate_w4_p13_stagnation_gate(
+        dates=dates,
+        wave4_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w4_m},
+        wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        original_ruler_wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        standalone_w4_daily_mean_bp_by_market={"XSHE": 0.1, "XSHG": 0.1},
+        standalone_w3_daily_mean_bp_by_market={"XSHE": 0.0, "XSHG": 0.0},
+    )
+    assert g_fail_sidak["arms"]["CSI1800__ARCH1_PURE_SPOT_BASE"]["delta_vs_wave3_paired_hac"]["ci95_low_gt_zero"] is True
+    assert g_fail_sidak["arms"]["CSI1800__ARCH1_PURE_SPOT_BASE"]["delta_vs_wave3_paired_hac"]["sidak_ci95_low_gt_zero"] is False
+    assert g_fail_sidak["global_consecutive_nonpositive_waves_after"] == 2
+    assert g_fail_sidak["stagnation_circuit_breaker"] is True
+
+    # 次级切片臂须过 3.1268（t_stat ≈ 2.778：主族过、次级族不过）
+    w4_sec = (0.5 + raw).tolist()
+    g_sec = evaluate_w4_p13_stagnation_gate(
+        dates=dates,
+        wave4_pure_t0_daily_bp_by_arm={"CSI300__ARCH1_PURE_SPOT_BASE": w4_sec},
+        wave3_pure_t0_daily_bp_by_arm={"CSI300__ARCH1_PURE_SPOT_BASE": w3_m},
+        original_ruler_wave3_pure_t0_daily_bp_by_arm={"CSI300__ARCH1_PURE_SPOT_BASE": w3_m},
+        standalone_w4_daily_mean_bp_by_market={"XSHE": 0.1, "XSHG": 0.1},
+        standalone_w3_daily_mean_bp_by_market={"XSHE": 0.0, "XSHG": 0.0},
+    )
+    assert g_sec["arms"]["CSI300__ARCH1_PURE_SPOT_BASE"]["delta_vs_wave3_paired_hac"]["sidak_z"] == pytest.approx(3.1268)
+    assert g_sec["stagnation_circuit_breaker"] is True
+
+    # 主族过 Šidák + 过原尺名义 + 单市非退化 -> 重置为 0；若双单市皆退化 -> 仍熔断 1 -> 2
+    w4_strong = [5.0 + (1.0 if i % 2 == 0 else -1.0) for i in range(20)]
+    g_pass = evaluate_w4_p13_stagnation_gate(
+        dates=dates,
+        wave4_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w4_strong},
+        wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        original_ruler_wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        standalone_w4_daily_mean_bp_by_market={"XSHE": 0.05, "XSHG": 0.01},
+        standalone_w3_daily_mean_bp_by_market={"XSHE": 0.0, "XSHG": 0.05},
+    )
+    assert g_pass["global_consecutive_nonpositive_waves_after"] == 0
+    assert g_pass["stagnation_circuit_breaker"] is False
+
+    g_deg = evaluate_w4_p13_stagnation_gate(
+        dates=dates,
+        wave4_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w4_strong},
+        wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        original_ruler_wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        standalone_w4_daily_mean_bp_by_market={"XSHE": -0.01, "XSHG": 0.01},
+        standalone_w3_daily_mean_bp_by_market={"XSHE": 0.0, "XSHG": 0.05},
+    )
+    assert g_deg["any_standalone_market_improved"] is False
+    assert g_deg["stagnation_circuit_breaker"] is True
+
+    g_orig_fail = evaluate_w4_p13_stagnation_gate(
+        dates=dates,
+        wave4_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w4_strong},
+        wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": w3_m},
+        original_ruler_wave3_pure_t0_daily_bp_by_arm={"CSI1800__ARCH1_PURE_SPOT_BASE": [6.0] * 20},
+        standalone_w4_daily_mean_bp_by_market={"XSHE": 0.1, "XSHG": 0.1},
+        standalone_w3_daily_mean_bp_by_market={"XSHE": 0.0, "XSHG": 0.0},
+    )
+    assert g_orig_fail["stagnation_circuit_breaker"] is True

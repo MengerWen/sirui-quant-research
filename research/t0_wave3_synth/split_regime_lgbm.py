@@ -3270,7 +3270,10 @@ def _run_fold_regime_task(
             num_threads=cfg["threads_per_worker"],
             seed=int(task_seed),
         )
+        fnames = cfg["feature_names"]
         X_view = views["X"]
+        if X_view.ndim == 2 and X_view.shape[1] > len(fnames):
+            X_view = X_view[:, : len(fnames)]
         y_view = views["y"]
         d_view = views["d"]
         m_view = views["m"]
@@ -3290,7 +3293,6 @@ def _run_fold_regime_task(
         dec_te = None if "dec" not in views else views["dec"][te_idx]
         vm_tr = None if "vm" not in views else views["vm"][tr_idx]
         vm_te = None if "vm" not in views else views["vm"][te_idx]
-        fnames = cfg["feature_names"]
         st = model.fit(
             X_view, y_view[tr_idx], fnames,
             trigger_kind=tk_view[tr_idx],
@@ -3589,64 +3591,81 @@ class SplitRegimeSynthPipeline:
                                 flush=True,
                             )
         elif exec_tasks:
+            shm_x_local: shared_memory.SharedMemory | None = None
+            x_raw: np.ndarray | None = None
+            X_exec = X_arr
             if x_shm_spec is not None and X_arr.shape[0] == 0:
-                raise RuntimeError("workers==1 时不可传入已清空的 X 与外部 x_shm_spec")
-            ind_base = None if industry_id is None else np.asarray(industry_id)
-            dec_base = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
-            vm_base = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
-            for f_i, reg_tag, fd, _fd_next, s_lim, task_seed, _n_tr in exec_tasks:
-                reg_mask = is_grid if reg_tag == "grid18" else is_conf_wake
-                tr_idx = np.flatnonzero((d_arr < s_lim) & (m_arr < s_lim) & reg_mask)
-                te_idx = te_idx_by_key[(f_i, reg_tag)]
-                tr_x_idx = tr_idx if row_map_arr is None else row_map_arr[tr_idx]
-                te_x_idx = te_idx if row_map_arr is None else row_map_arr[te_idx]
-                reg_cls = Grid18Model if reg_tag == "grid18" else ConfirmedWakeupModel
-                model = reg_cls(
-                    registry=self.registry,
-                    purge_days=self.purge_days,
-                    max_intra_corr=self.max_intra_corr,
-                    cluster_corr_threshold=self.cluster_corr_threshold,
-                    family_cluster_corr_threshold=self.family_cluster_corr_threshold,
-                    feature_fraction=self.feature_fraction,
-                    lambda_l2=self.lambda_l2,
-                    num_boost_round=self.num_boost_round,
-                    early_stopping_rounds=self.early_stopping_rounds,
-                    val_frac=self.val_frac,
-                    use_huber_loss=self.use_huber_loss,
-                    ensemble_specs=self.ensemble_specs,
-                    pava_min_history=self.pava_min_history,
-                    loco_max_core_rows=self.loco_max_core_rows,
-                    loco_max_val_rows=self.loco_max_val_rows,
-                    num_threads=self.threads_per_worker,
-                    seed=task_seed,
-                )
-                ind_tr = None if ind_base is None else ind_base[tr_idx]
-                dec_tr = None if dec_base is None else dec_base[tr_idx]
-                dec_te = None if dec_base is None else dec_base[te_idx]
-                vm_tr = None if vm_base is None else vm_base[tr_idx]
-                vm_te = None if vm_base is None else vm_base[te_idx]
-                st = model.fit(
-                    X_arr, y_arr[tr_idx], feature_names,
-                    trigger_kind=tk[tr_idx],
-                    day_idx=d_arr[tr_idx],
-                    maturity_day_idx=m_arr[tr_idx],
-                    first_day_k=fd,
-                    decision_at_ns=dec_tr,
-                    l2_pre60s_valid_mask=vm_tr,
-                    industry_id=ind_tr,
-                    row_indices=tr_x_idx,
-                    loco_num_threads=self.loco_num_threads,
-                )
-                pb, pbl, ps, psl = model.predict_both_sides(
-                    X_arr, feature_names,
-                    trigger_kind=tk[te_idx],
-                    decision_at_ns=dec_te,
-                    l2_pre60s_valid_mask=vm_te,
-                    row_indices=te_x_idx,
-                )
-                audit = dict(st.fold_audit)
-                audit["loco_num_threads"] = int(self.loco_num_threads)
-                results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, audit)
+                shm_x_local = _open_shm_readonly(x_shm_spec[0])
+                x_raw = np.ndarray(x_shm_spec[1], dtype=np.dtype(x_shm_spec[2]), buffer=shm_x_local.buf)
+                x_raw.flags.writeable = False
+                X_exec = x_raw[:, : len(feature_names)] if (x_raw.ndim == 2 and x_raw.shape[1] > len(feature_names)) else x_raw
+            elif X_exec.ndim == 2 and X_exec.shape[1] > len(feature_names):
+                X_exec = X_exec[:, : len(feature_names)]
+            try:
+                ind_base = None if industry_id is None else np.asarray(industry_id)
+                dec_base = None if decision_at_ns is None else np.asarray(decision_at_ns, dtype=np.int64)
+                vm_base = None if l2_pre60s_valid_mask is None else np.asarray(l2_pre60s_valid_mask)
+                for f_i, reg_tag, fd, _fd_next, s_lim, task_seed, _n_tr in exec_tasks:
+                    reg_mask = is_grid if reg_tag == "grid18" else is_conf_wake
+                    tr_idx = np.flatnonzero((d_arr < s_lim) & (m_arr < s_lim) & reg_mask)
+                    te_idx = te_idx_by_key[(f_i, reg_tag)]
+                    tr_x_idx = tr_idx if row_map_arr is None else row_map_arr[tr_idx]
+                    te_x_idx = te_idx if row_map_arr is None else row_map_arr[te_idx]
+                    reg_cls = Grid18Model if reg_tag == "grid18" else ConfirmedWakeupModel
+                    model = reg_cls(
+                        registry=self.registry,
+                        purge_days=self.purge_days,
+                        max_intra_corr=self.max_intra_corr,
+                        cluster_corr_threshold=self.cluster_corr_threshold,
+                        family_cluster_corr_threshold=self.family_cluster_corr_threshold,
+                        feature_fraction=self.feature_fraction,
+                        lambda_l2=self.lambda_l2,
+                        num_boost_round=self.num_boost_round,
+                        early_stopping_rounds=self.early_stopping_rounds,
+                        val_frac=self.val_frac,
+                        use_huber_loss=self.use_huber_loss,
+                        ensemble_specs=self.ensemble_specs,
+                        pava_min_history=self.pava_min_history,
+                        loco_max_core_rows=self.loco_max_core_rows,
+                        loco_max_val_rows=self.loco_max_val_rows,
+                        num_threads=self.threads_per_worker,
+                        seed=task_seed,
+                    )
+                    ind_tr = None if ind_base is None else ind_base[tr_idx]
+                    dec_tr = None if dec_base is None else dec_base[tr_idx]
+                    dec_te = None if dec_base is None else dec_base[te_idx]
+                    vm_tr = None if vm_base is None else vm_base[tr_idx]
+                    vm_te = None if vm_base is None else vm_base[te_idx]
+                    st = model.fit(
+                        X_exec, y_arr[tr_idx], feature_names,
+                        trigger_kind=tk[tr_idx],
+                        day_idx=d_arr[tr_idx],
+                        maturity_day_idx=m_arr[tr_idx],
+                        first_day_k=fd,
+                        decision_at_ns=dec_tr,
+                        l2_pre60s_valid_mask=vm_tr,
+                        industry_id=ind_tr,
+                        row_indices=tr_x_idx,
+                        loco_num_threads=self.loco_num_threads,
+                    )
+                    pb, pbl, ps, psl = model.predict_both_sides(
+                        X_exec, feature_names,
+                        trigger_kind=tk[te_idx],
+                        decision_at_ns=dec_te,
+                        l2_pre60s_valid_mask=vm_te,
+                        row_indices=te_x_idx,
+                    )
+                    audit = dict(st.fold_audit)
+                    audit["loco_num_threads"] = int(self.loco_num_threads)
+                    results_map[(f_i, reg_tag)] = (te_idx, pb, pbl, ps, psl, audit)
+            finally:
+                X_exec = np.empty((0, 0), dtype=np.float32)
+                x_raw = None
+                if shm_x_local is not None:
+                    try:
+                        shm_x_local.close()
+                    except Exception:
+                        pass
 
         # 严格按 (fold_idx, regime) 升序确定性归并（与并发调度完成先后完全解耦）
         for (f_i, reg_tag) in sorted(results_map, key=lambda key: (key[0], reg_order_map[key[1]])):

@@ -579,8 +579,11 @@ def load_market_panel_compact(
     spot_check_minute_align: bool = True,
     prefetch_workers: int = 4,
     x_shm_pool: Any | None = None,
+    x_reserve_extra_cols: int = 0,
 ) -> MarketPanelBundle:
     """物理隔离加载单市场 (XSHE 或 XSHG) 全量或子期紧凑 float32 面板包。"""
+    if int(x_reserve_extra_cols) < 0:
+        raise ValueError(f"x_reserve_extra_cols 不能为负: {x_reserve_extra_cols!r}")
     mkt = str(market).strip().upper()
     if mkt not in ("XSHE", "XSHG"):
         raise ValueError(f"未知市场: {market!r}")
@@ -980,18 +983,22 @@ def load_market_panel_compact(
 
     total_rows_x = sum(arr.shape[0] for arr in chunks_X)
     n_feat_x = len(feature_names)
+    reserve_cols = int(x_reserve_extra_cols)
+    alloc_cols = n_feat_x + reserve_cols
     x_loaded_directly_to_shm = x_shm_pool is not None
     if x_shm_pool is not None:
-        shm_x, spec_x = x_shm_pool.allocate_empty("X", (total_rows_x, n_feat_x), np.float32)
+        shm_x, spec_x = x_shm_pool.allocate_empty("X", (total_rows_x, alloc_cols), np.float32)
         x_dst = np.ndarray(spec_x[1], dtype=np.float32, buffer=shm_x.buf)
         cursor_x = 0
         for i_x in range(len(chunks_X)):
             blk = chunks_X[i_x]
             m_x = blk.shape[0]
-            x_dst[cursor_x:cursor_x + m_x] = blk
+            x_dst[cursor_x:cursor_x + m_x, :n_feat_x] = blk
+            if reserve_cols > 0:
+                x_dst[cursor_x:cursor_x + m_x, n_feat_x:] = np.nan
             cursor_x += m_x
             chunks_X[i_x] = None  # type: ignore[call-overload]
-            if (i_x + 1) % 32 == 0:
+            if (i_x + 1) % 16 == 0:
                 gc.collect()
                 _malloc_trim_os()
         del x_dst, chunks_X
@@ -1060,6 +1067,8 @@ def load_market_panel_compact(
             "n_rows": int(total_rows_x),
             "n_features": int(n_feat_x),
             "x_loaded_directly_to_shm": bool(x_loaded_directly_to_shm),
+            "x_shm_alloc_cols": int(alloc_cols if x_shm_pool is not None else n_feat_x),
+            "x_reserve_extra_cols": int(reserve_cols),
             "prefetch_workers": int(max(1, min(4, int(prefetch_workers)))) if use_prefetch else 1,
             "n_days_loaded": len(dates_sorted) - len(missing_days),
             "missing_days": missing_days,

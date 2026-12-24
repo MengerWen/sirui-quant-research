@@ -41,6 +41,10 @@ DEFAULT_TRIAL_LEDGER_XSHE_W3 = TASK_RUNTIME_ROOT / "wave3-joint-oof-verdict" / "
 DEFAULT_TRIAL_LEDGER_XSHG_W3 = TASK_RUNTIME_ROOT / "wave3-joint-oof-verdict" / "trial_ledger_xshg_wave3.json"
 TARGET_PURE_T0_DAILY_BP = 4.1
 ENTERING_WAVE4_GLOBAL_NONPOSITIVE_STREAK = 1
+PRIMARY_CSI1800_FAMILY_PREFIX = "CSI1800__"
+PRIMARY_CSI1800_SIDAK_Z = 2.4977
+SECONDARY_ALL28_SIDAK_Z = 3.1268
+NOMINAL_95_Z = 1.96
 DEPLOYABLE_ARCHETYPE_SUFFIXES: tuple[str, ...] = (
     "ARCH1_PURE_SPOT_BASE",
     "ARCH2_FUTURES_CUSHION_KNEE",
@@ -305,6 +309,28 @@ def verify_checkpoint_manifest(
 # W4-P13 + W4-P18：跨假设族不重置全局连败熔断与 pure_t0_net_bp 唯一择优锁
 # =============================================================================
 
+def build_gate_g2_preregistration_spec() -> dict[str, Any]:
+    """O7 / R4 预注册 Gate G2 多重检验、双尺合取与单市非退化判定规则说明。"""
+    return {
+        "schema": "t0fp.wave4.gate_g2_preregistered_rule.v1",
+        "metric_bound": "pure_t0_net_bp",
+        "primary_family": "CSI1800__ARCH1..ARCH4 (4 deployable arms)",
+        "primary_csi1800_sidak_z_two_sided_95": float(PRIMARY_CSI1800_SIDAK_Z),
+        "secondary_family": "remaining 24 deployable arms across 6 slices",
+        "secondary_all28_sidak_z_two_sided_95": float(SECONDARY_ALL28_SIDAK_Z),
+        "nominal_z_disclosed": float(NOMINAL_95_Z),
+        "dual_ruler_conjunction": (
+            "At least one deployable arm must achieve sidak_ci95_low_bp > 0 on "
+            "w3_w4_matched_entry_exit_ruler AND nominal ci95_low_bp > 0 on original_wave3_ruler"
+        ),
+        "standalone_market_non_degradation": (
+            "At least one standalone market (XSHE or XSHG) pure_t0_net_bp daily mean must strictly "
+            "exceed its Wave 3 standalone baseline"
+        ),
+        "breaker_transition_on_failure": "global_consecutive_nonpositive_waves: 1 -> 2 (unconditional stagnation_circuit_breaker hard stop)",
+    }
+
+
 def evaluate_w4_p13_stagnation_gate(
     *,
     dates: Sequence[str],
@@ -316,8 +342,11 @@ def evaluate_w4_p13_stagnation_gate(
     metric_name: str = "pure_t0_net_bp",
     target_daily_bp: float = TARGET_PURE_T0_DAILY_BP,
     lag: int = 5,
+    original_ruler_wave3_pure_t0_daily_bp_by_arm: Mapping[str, Sequence[float]] | None = None,
+    standalone_w4_daily_mean_bp_by_market: Mapping[str, float] | None = None,
+    standalone_w3_daily_mean_bp_by_market: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """W4-P13 + W4-P18：禁止随 hypothesis_family 改名重置的全局跨波次停滞熔断判定器。
+    """W4-P13 + W4-P18 + O7：预注册 Šidák 多重检验 + 双尺合取 + 单市非退化停滞熔断判定器。
 
     强制唯一绑定 `pure_t0_net_bp`（若传入四分列或整户总收益字段则立即拒错）。
     """
@@ -337,28 +366,66 @@ def evaluate_w4_p13_stagnation_gate(
     if n_d < 2:
         raise ValueError("paired_daily_hac 至少需要 2 个交易日")
 
-    def _eval_one_arm(arm_k: str) -> tuple[dict[str, Any], bool, bool]:
+    dual_conj_enforced = original_ruler_wave3_pure_t0_daily_bp_by_arm is not None
+
+    def _eval_one_arm(arm_k: str) -> tuple[dict[str, Any], bool, bool, bool]:
         w4_s = [float(x) for x in wave4_pure_t0_daily_bp_by_arm[arm_k]]
         w3_s = [float(x) for x in wave3_pure_t0_daily_bp_by_arm[arm_k]]
         if len(w4_s) != n_d or len(w3_s) != n_d:
             raise ValueError(f"臂 {arm_k} 日序列长度与 dates ({n_d}) 不一致")
-        hac_vs_w3 = paired_daily_hac(dates, w3_s, w4_s, lag=min(lag, max(1, n_d - 1)))
-        hac_vs_zero = paired_daily_hac(dates, [0.0] * n_d, w4_s, lag=min(lag, max(1, n_d - 1)))
-        sig_pos_w3 = bool(float(hac_vs_w3["ci95_low_bp"]) > 0.0)
+        eff_lag = min(lag, max(1, n_d - 1))
+        hac_vs_w3 = paired_daily_hac(dates, w3_s, w4_s, lag=eff_lag)
+        hac_vs_zero = paired_daily_hac(dates, [0.0] * n_d, w4_s, lag=eff_lag)
+        mean_d = float(hac_vs_w3["mean_delta_bp"])
+        se_d = float(hac_vs_w3["se_bp"])
+        is_primary = str(arm_k).startswith(PRIMARY_CSI1800_FAMILY_PREFIX)
+        sidak_z = float(PRIMARY_CSI1800_SIDAK_Z if is_primary else SECONDARY_ALL28_SIDAK_Z)
+        sidak_low = mean_d - sidak_z * se_d
+        sidak_high = mean_d + sidak_z * se_d
+        sidak_sig_pos = bool(sidak_low > 0.0)
+        nom_sig_pos = bool(float(hac_vs_w3["ci95_low_bp"]) > 0.0)
+
+        orig_nom_low: float | None = None
+        orig_nom_ok: bool | None = None
+        if dual_conj_enforced and original_ruler_wave3_pure_t0_daily_bp_by_arm is not None:
+            if arm_k in original_ruler_wave3_pure_t0_daily_bp_by_arm:
+                w3_orig_s = [float(x) for x in original_ruler_wave3_pure_t0_daily_bp_by_arm[arm_k]]
+                if len(w3_orig_s) != n_d:
+                    raise ValueError(f"原尺臂 {arm_k} 日序列长度与 dates ({n_d}) 不一致")
+                hac_orig = paired_daily_hac(dates, w3_orig_s, w4_s, lag=eff_lag)
+                orig_nom_low = float(hac_orig["ci95_low_bp"])
+                orig_nom_ok = bool(orig_nom_low > 0.0)
+                arm_conj_ok = bool(sidak_sig_pos and orig_nom_ok)
+            else:
+                orig_nom_ok = False
+                arm_conj_ok = False
+        else:
+            arm_conj_ok = sidak_sig_pos
+
         mean_w4 = float(np.mean(w4_s))
-        hit_target = bool(mean_w4 >= float(target_daily_bp) and sig_pos_w3 and float(hac_vs_zero["ci95_low_bp"]) > 0.0)
+        hit_target = bool(mean_w4 >= float(target_daily_bp) and arm_conj_ok and float(hac_vs_zero["ci95_low_bp"]) > 0.0)
+        delta_doc: dict[str, Any] = {
+            "mean_delta_bp": mean_d,
+            "se_bp": se_d,
+            "t_stat": (None if hac_vs_w3["t_stat"] is None else float(hac_vs_w3["t_stat"])),
+            "ci95_low_bp": float(hac_vs_w3["ci95_low_bp"]),
+            "ci95_high_bp": float(hac_vs_w3["ci95_high_bp"]),
+            "ci95_low_gt_zero": nom_sig_pos,
+            "evaluation_family": ("primary_csi1800_4arm" if is_primary else "secondary_28arm"),
+            "sidak_z": sidak_z,
+            "sidak_ci95_low_bp": float(sidak_low),
+            "sidak_ci95_high_bp": float(sidak_high),
+            "sidak_ci95_low_gt_zero": sidak_sig_pos,
+            "dual_ruler_conjunction_passed": arm_conj_ok,
+        }
+        if dual_conj_enforced:
+            delta_doc["original_ruler_nominal_ci95_low_bp"] = orig_nom_low
+            delta_doc["original_ruler_nominal_gt_zero"] = orig_nom_ok
         return (
             {
                 "wave4_mean_pure_t0_net_bp": mean_w4,
                 "wave3_mean_pure_t0_net_bp": float(np.mean(w3_s)),
-                "delta_vs_wave3_paired_hac": {
-                    "mean_delta_bp": float(hac_vs_w3["mean_delta_bp"]),
-                    "se_bp": float(hac_vs_w3["se_bp"]),
-                    "t_stat": (None if hac_vs_w3["t_stat"] is None else float(hac_vs_w3["t_stat"])),
-                    "ci95_low_bp": float(hac_vs_w3["ci95_low_bp"]),
-                    "ci95_high_bp": float(hac_vs_w3["ci95_high_bp"]),
-                    "ci95_low_gt_zero": sig_pos_w3,
-                },
+                "delta_vs_wave3_paired_hac": delta_doc,
                 "vs_zero_paired_hac": {
                     "mean_delta_bp": float(hac_vs_zero["mean_delta_bp"]),
                     "ci95_low_bp": float(hac_vs_zero["ci95_low_bp"]),
@@ -366,45 +433,74 @@ def evaluate_w4_p13_stagnation_gate(
                 },
                 "target_achieved": hit_target,
             },
-            sig_pos_w3,
+            sidak_sig_pos,
+            arm_conj_ok,
             hit_target,
         )
 
     per_arm: dict[str, dict[str, Any]] = {}
     non_selecting_per_arm: dict[str, dict[str, Any]] = {}
-    any_sig_pos_vs_w3 = False
+    any_sidak_sig_pos = False
+    any_conj_ok = False
     any_target_achieved = False
     for arm_k in deployable_arms:
-        arm_doc, sig_pos_w3, hit_target = _eval_one_arm(arm_k)
-        if sig_pos_w3:
-            any_sig_pos_vs_w3 = True
+        arm_doc, sidak_ok, conj_ok, hit_target = _eval_one_arm(arm_k)
+        if sidak_ok:
+            any_sidak_sig_pos = True
+        if conj_ok:
+            any_conj_ok = True
         if hit_target:
             any_target_achieved = True
         per_arm[arm_k] = arm_doc
     # 非择优诊断/legacy/参考臂仅作披露，严禁重置连败计数或触发达标停机
     for arm_k in non_selecting_arms:
-        arm_doc, _sig_pos_ns, _hit_ns = _eval_one_arm(arm_k)
+        arm_doc, _s_ns, _c_ns, _hit_ns = _eval_one_arm(arm_k)
         non_selecting_per_arm[arm_k] = arm_doc
 
+    standalone_cmp: dict[str, dict[str, Any]] | None = None
+    any_standalone_improved = True
+    if standalone_w4_daily_mean_bp_by_market is not None and standalone_w3_daily_mean_bp_by_market is not None:
+        common_mkts = sorted(set(standalone_w4_daily_mean_bp_by_market) & set(standalone_w3_daily_mean_bp_by_market))
+        standalone_cmp = {}
+        for mk in common_mkts:
+            w4_m = float(standalone_w4_daily_mean_bp_by_market[mk])
+            w3_m = float(standalone_w3_daily_mean_bp_by_market[mk])
+            standalone_cmp[mk] = {
+                "wave4_mean_bp": w4_m,
+                "wave3_mean_bp": w3_m,
+                "delta_bp": w4_m - w3_m,
+                "improved": bool(w4_m > w3_m),
+            }
+        any_standalone_improved = bool(any(v["improved"] for v in standalone_cmp.values()))
+
     # 即使 hypothesis_family 改名，也绝对不重置 global_consecutive_nonpositive_waves！
+    reset_qualified = bool(any_conj_ok and any_standalone_improved)
     renamed_family = str(hypothesis_family_wave4) != str(hypothesis_family_wave3)
-    new_global_streak = 0 if any_sig_pos_vs_w3 else (int(global_consecutive_nonpositive_entering) + 1)
+    new_global_streak = 0 if reset_qualified else (int(global_consecutive_nonpositive_entering) + 1)
     breaker_tripped = bool(new_global_streak >= 2)
     out = {
-        "schema": "t0fp.wave4.w4_p13_stagnation_gate.v1",
+        "schema": "t0fp.wave4.w4_p13_stagnation_gate.v2",
         "metric_bound": "pure_t0_net_bp",
         "hypothesis_family_wave3": str(hypothesis_family_wave3),
         "hypothesis_family_wave4": str(hypothesis_family_wave4),
         "hypothesis_family_renamed": renamed_family,
         "reset_counter_on_rename": False,
+        "primary_csi1800_sidak_z": float(PRIMARY_CSI1800_SIDAK_Z),
+        "secondary_all28_sidak_z": float(SECONDARY_ALL28_SIDAK_Z),
+        "dual_ruler_conjunction_enforced": dual_conj_enforced,
+        "standalone_market_non_degradation": standalone_cmp,
+        "any_standalone_market_improved": any_standalone_improved,
         "global_consecutive_nonpositive_waves_entering": int(global_consecutive_nonpositive_entering),
         "global_consecutive_nonpositive_waves_after": int(new_global_streak),
-        "any_deployable_arm_sig_pos_vs_wave3": any_sig_pos_vs_w3,
+        "any_deployable_arm_sidak_sig_pos_vs_wave3": any_sidak_sig_pos,
+        "any_deployable_arm_sig_pos_vs_wave3": reset_qualified,
+        "any_deployable_arm_passed_gate_g2": reset_qualified,
         "deployable_arm_count": len(per_arm),
         "excluded_non_selecting_arm_suffixes": list(NON_SELECTING_DIAGNOSTIC_ARM_SUFFIXES),
         "stagnation_circuit_breaker": breaker_tripped,
         "hard_stop_before_wave5": breaker_tripped,
-        "target_achieved_stop": any_target_achieved,
+        "target_achieved_stop": bool(any_target_achieved and any_standalone_improved),
+        "gate_g2_rule_spec": build_gate_g2_preregistration_spec(),
         "arms": per_arm,
         "non_selecting_diagnostic_arms": non_selecting_per_arm,
     }
@@ -422,6 +518,9 @@ def replay_frozen_wave3_60m_baseline(
     wave4_pure_t0_daily_bp_by_arm: Mapping[str, Sequence[float]] | None = None,
     wave3_pure_t0_daily_bp_by_arm: Mapping[str, Sequence[float]] | None = None,
     global_consecutive_nonpositive_entering: int = ENTERING_WAVE4_GLOBAL_NONPOSITIVE_STREAK,
+    original_ruler_wave3_pure_t0_daily_bp_by_arm: Mapping[str, Sequence[float]] | None = None,
+    standalone_w4_daily_mean_bp_by_market: Mapping[str, float] | None = None,
+    standalone_w3_daily_mean_bp_by_market: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """内置冻结波次 3 60m 基线重放器（W4-P13 / W4-P16）。
 
@@ -474,6 +573,9 @@ def replay_frozen_wave3_60m_baseline(
         wave3_pure_t0_daily_bp_by_arm=wave3_pure_t0_daily_bp_by_arm,
         global_consecutive_nonpositive_entering=global_consecutive_nonpositive_entering,
         metric_name="pure_t0_net_bp",
+        original_ruler_wave3_pure_t0_daily_bp_by_arm=original_ruler_wave3_pure_t0_daily_bp_by_arm,
+        standalone_w4_daily_mean_bp_by_market=standalone_w4_daily_mean_bp_by_market,
+        standalone_w3_daily_mean_bp_by_market=standalone_w3_daily_mean_bp_by_market,
     )
     out_exam = {
         "schema": "t0fp.wave4.frozen_wave3_60m_replayer.v1",

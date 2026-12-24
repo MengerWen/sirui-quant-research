@@ -216,11 +216,13 @@ def build_dual_anchor_horizon_targets(
             np.divide(mid_h, mid_t, out=raw_cont, where=ok_c)
             raw_cont = np.where(ok_c, (1.0 - raw_cont) * 1e4, np.nan)
 
+        mkt_adj: np.ndarray | float = 0.0
         if beta_c is not None and mkt_mid_ret_bp_by_horizon is not None and h in mkt_mid_ret_bp_by_horizon:
             mkt_h = np.asarray(mkt_mid_ret_bp_by_horizon[h], dtype=np.float64)
             mkt_h_safe = np.where(np.isfinite(mkt_h), mkt_h, 0.0)
-            raw_entry = raw_entry - sign_s * beta_c * mkt_h_safe
-            raw_cont = raw_cont - sign_s * beta_c * mkt_h_safe
+            mkt_adj = sign_s * beta_c * mkt_h_safe
+            raw_entry = raw_entry - mkt_adj
+            raw_cont = raw_cont - mkt_adj
 
         # 按期限 h 独立计算或复用 F5 结算日与 KM 右截尾先验，严防跨期限泄漏
         if "f5_settle_day_idx" in hd:
@@ -228,7 +230,7 @@ def build_dual_anchor_horizon_targets(
             real_f5_h = (
                 np.asarray(hd["realized_f5_ret_bp"], dtype=np.float64)
                 if "realized_f5_ret_bp" in hd
-                else realized_f5_ret_bp
+                else np.asarray(realized_f5_ret_bp, dtype=np.float64)
             )
             lck_eff_h = lck_h
             ext_p_h = km_prior_by_horizon.get(h) if km_prior_by_horizon is not None else None
@@ -259,9 +261,32 @@ def build_dual_anchor_horizon_targets(
             else:
                 eff_prior_h = ext_p_h
         else:
-            f5_s_h = f5_settle_day_idx
+            f5_s_h = np.asarray(f5_settle_day_idx, dtype=np.int64)
+            real_f5_h = np.asarray(realized_f5_ret_bp, dtype=np.float64)
             lck_eff_h = is_f5_locked | lck_h
             eff_prior_h = eff_prior
+
+        # O5 / R2：对已成熟 F5 锁板行替换为真实开板收益（与折边界另一侧 KM 截尾口径连续对称）
+        strict_mature_lim = int(boundary_day_idx) - int(purge_days)
+        mature_f5_h = lck_eff_h & (f5_s_h < strict_mature_lim) & np.isfinite(real_f5_h)
+        if np.any(mature_f5_h):
+            mkt_adj_m = mkt_adj[mature_f5_h] if isinstance(mkt_adj, np.ndarray) else float(mkt_adj)
+            raw_cont[mature_f5_h] = real_f5_h[mature_f5_h] - mkt_adj_m
+            m_ent = (
+                mature_f5_h
+                & np.isfinite(entry_px)
+                & (entry_px > 0.0)
+                & np.isfinite(mid_t)
+                & (mid_t > 0.0)
+            )
+            if np.any(m_ent):
+                mkt_adj_e = mkt_adj[m_ent] if isinstance(mkt_adj, np.ndarray) else float(mkt_adj)
+                if side == "buy":
+                    s_px_m = mid_t[m_ent] * (1.0 + real_f5_h[m_ent] * 1e-4)
+                    raw_entry[m_ent] = (s_px_m / entry_px[m_ent] - 1.0) * 1e4 - float(fee_bp) - mkt_adj_e
+                else:
+                    s_px_m = mid_t[m_ent] * (1.0 - real_f5_h[m_ent] * 1e-4)
+                    raw_entry[m_ent] = (1.0 - s_px_m / entry_px[m_ent]) * 1e4 - float(fee_bp) - mkt_adj_e
 
         km_prior_by_h[h] = eff_prior_h
 

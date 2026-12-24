@@ -1118,7 +1118,7 @@ class DynamicT1RelayLedger:
         self.cffex_forced_carry_notional_rmb = 0.0
         self.cffex_forced_carry_deficit_rmb = 0.0
         self.peak_cffex_margin_deficit_rmb = 0.0
-        self._last_futures_limit_states: dict[str, dict[str, bool]] = {}
+        self._last_futures_limit_states: dict[str, dict[str, Any]] = {}
         self.confirmed_wakeup_filled_entries = 0
         self.grid18_filled_entries = 0
         self.unilateral_signal_filled_entries = 0
@@ -1935,20 +1935,47 @@ class DynamicT1RelayLedger:
         }
 
     @staticmethod
+    def _copy_futures_limit_states(
+        limit_states: Mapping[str, Mapping[str, Any]],
+    ) -> dict[str, dict[str, Any]]:
+        """复制期指涨跌停状态，保留 bool 封板标记与可选盘中首次封板纳秒时刻 first_limit_*_ns。"""
+        out: dict[str, dict[str, Any]] = {}
+        for k, v in limit_states.items():
+            entry: dict[str, Any] = {
+                "limit_up_locked": bool(v.get("limit_up_locked", False)),
+                "limit_down_locked": bool(v.get("limit_down_locked", False)),
+            }
+            for tk in ("first_limit_up_ns", "first_limit_down_ns"):
+                if tk in v:
+                    tv = v[tk]
+                    entry[tk] = None if tv is None else int(tv)
+            out[str(k)] = entry
+        return out
+
+    @staticmethod
     def _is_futures_trade_blocked(
         inst: str,
         delta_units: float,
-        limit_states: Mapping[str, Mapping[str, bool]] | None,
+        limit_states: Mapping[str, Mapping[str, Any]] | None,
+        *,
+        now_clock_ns: int | None = None,
     ) -> bool:
-        """W4-P17：判定中金所期指合约是否因涨跌停封板禁止向目标方向成交。"""
+        """W4-P17：判定中金所期指合约是否因涨跌停封板禁止向目标方向成交（盘中严格按首次封板时刻因果判断）。"""
         if not limit_states or delta_units == 0.0:
             return False
         st = limit_states.get(inst)
         if not st:
             return False
+        eod_close_ns = 54_000_000_000_000  # 15:00:00
         if delta_units < 0.0 and bool(st.get("limit_down_locked", False)):
+            first_dn = st.get("first_limit_down_ns")
+            if now_clock_ns is not None and int(now_clock_ns) < eod_close_ns and first_dn is not None:
+                return int(now_clock_ns) >= int(first_dn)
             return True
         if delta_units > 0.0 and bool(st.get("limit_up_locked", False)):
+            first_up = st.get("first_limit_up_ns")
+            if now_clock_ns is not None and int(now_clock_ns) < eod_close_ns and first_up is not None:
+                return int(now_clock_ns) >= int(first_up)
             return True
         return False
 
@@ -2025,15 +2052,18 @@ class DynamicT1RelayLedger:
         ts_abs_ns: int,
         *,
         reanchor_initial_margin: bool = True,
-        futures_limit_states: Mapping[str, Mapping[str, bool]] | None = None,
+        futures_limit_states: Mapping[str, Mapping[str, Any]] | None = None,
+        now_clock_ns: int | None = None,
     ) -> dict[str, float]:
         """日内动态对冲期指/宽基 ETF 单独盯市（落实 W4-P17 涨跌停不可强平顺延 T+1 护栏）。"""
         if futures_limit_states is not None:
-            self._last_futures_limit_states = {
-                str(k): {str(sk): bool(sv) for sk, sv in v.items()}
-                for k, v in futures_limit_states.items()
-            }
+            self._last_futures_limit_states = self._copy_futures_limit_states(futures_limit_states)
         eff_limits = futures_limit_states if futures_limit_states is not None else self._last_futures_limit_states
+        eff_clock = now_clock_ns
+        if eff_clock is None and ts_abs_ns is not None:
+            rem = int(ts_abs_ns) % 86_400_000_000_000
+            if rem > 0:
+                eff_clock = rem
 
         for inst, px in new_marks.items():
             px_f = float(px)
@@ -2089,7 +2119,7 @@ class DynamicT1RelayLedger:
                     shortfall = -self.futures_variation_cash_rmb
                     unlocked_insts = [
                         inst for inst, pos in self.dynamic_hedge_positions.items()
-                        if not self._is_futures_trade_blocked(inst, -float(pos.units), eff_limits)
+                        if not self._is_futures_trade_blocked(inst, -float(pos.units), eff_limits, now_clock_ns=eff_clock)
                     ]
                     locked_insts = [
                         inst for inst in self.dynamic_hedge_positions.keys()
@@ -2146,7 +2176,7 @@ class DynamicT1RelayLedger:
                     locked_carry_notional_now = math.fsum(
                         abs(float(pos.units)) * float(pos.mark_px)
                         for inst, pos in self.dynamic_hedge_positions.items()
-                        if self._is_futures_trade_blocked(inst, -float(pos.units), eff_limits)
+                        if self._is_futures_trade_blocked(inst, -float(pos.units), eff_limits, now_clock_ns=eff_clock)
                     )
                     self.cffex_forced_carry_events += 1
                     self.cffex_forced_carry_notional_rmb += locked_carry_notional_now
@@ -2179,18 +2209,21 @@ class DynamicT1RelayLedger:
         ts_abs_ns: int,
         *,
         futures_marks: Mapping[str, float] | None = None,
-        futures_limit_states: Mapping[str, Mapping[str, bool]] | None = None,
+        futures_limit_states: Mapping[str, Mapping[str, Any]] | None = None,
+        now_clock_ns: int | None = None,
     ) -> dict[str, Any]:
         """按当前未平仓股票 T0 腿残余净 Beta 实时调仓动态期指/ETF 对冲头寸，扣真实手续费与滑点。"""
         if not self.allow_intraday_futures_hedge or not self.dynamic_hedge_instruments:
             return {"traded": False, "delta_notional_rmb": 0.0, "fees_rmb": 0.0, "slippage_rmb": 0.0}
 
         if futures_limit_states is not None:
-            self._last_futures_limit_states = {
-                str(k): {str(sk): bool(sv) for sk, sv in v.items()}
-                for k, v in futures_limit_states.items()
-            }
+            self._last_futures_limit_states = self._copy_futures_limit_states(futures_limit_states)
         eff_limits = futures_limit_states if futures_limit_states is not None else self._last_futures_limit_states
+        eff_clock = now_clock_ns
+        if eff_clock is None and ts_abs_ns is not None:
+            rem = int(ts_abs_ns) % 86_400_000_000_000
+            if rem > 0:
+                eff_clock = rem
 
         if futures_marks:
             self.mark_dynamic_hedge_futures(
@@ -2198,6 +2231,7 @@ class DynamicT1RelayLedger:
                 ts_abs_ns,
                 reanchor_initial_margin=True,
                 futures_limit_states=eff_limits,
+                now_clock_ns=eff_clock,
             )
 
         net_beta_notional = self.current_stock_t0_net_beta_notional_rmb()
@@ -2305,7 +2339,7 @@ class DynamicT1RelayLedger:
             raw_delta = target_units - cur_units
             if abs(raw_delta) * ref_px < 1.0:
                 continue
-            if self._is_futures_trade_blocked(inst, raw_delta, eff_limits):
+            if self._is_futures_trade_blocked(inst, raw_delta, eff_limits, now_clock_ns=eff_clock):
                 self.cffex_limit_lock_blocked_events += 1
                 continue
 
@@ -3613,6 +3647,7 @@ class DynamicT1RelayLedger:
                     _offset(self.current_date),
                     reanchor_initial_margin=reanchor_futures_margin,
                     futures_limit_states=futures_limit_states,
+                    now_clock_ns=None,
                 )
                 if self.cffex_forced_carry_deficit_rmb > _EPS_CASH and futures_limit_states is not None:
                     still_locked = any(
@@ -3622,10 +3657,7 @@ class DynamicT1RelayLedger:
                     if not still_locked:
                         self.cffex_forced_carry_deficit_rmb = 0.0
         elif futures_limit_states is not None:
-            self._last_futures_limit_states = {
-                str(k): {str(sk): bool(sv) for sk, sv in v.items()}
-                for k, v in futures_limit_states.items()
-            }
+            self._last_futures_limit_states = self._copy_futures_limit_states(futures_limit_states)
             self._assert_invariants(_offset(self.current_date))
         else:
             self._assert_invariants(_offset(self.current_date))
@@ -3957,7 +3989,8 @@ class DynamicT1RelayLedger:
                                 dur_a = max(1, int(sig_a.exit_at_ns) - int(sig_a.decision_at_ns))
                                 rem_frac = max(0.0, min(1.0, float(int(sig_a.exit_at_ns) - dec_ns) / float(dur_a))) if sig_a.date == d_str else 0.0
                                 rem_hold_bp = max(0.0, float(sig_a.resid_edge_lcb_bp) * rem_frac)
-                                exit_ucb_bp = max(0.0, float(sig_a.cost_ucb_bp) * 0.5)
+                                roundtrip_fee_bp = (self.buy_fee_rate + self.sell_fee_rate) * 1e4
+                                exit_ucb_bp = max(0.0, (float(sig_a.cost_ucb_bp) - roundtrip_fee_bp) * 0.5)
                                 not_a = float(leg_a.remaining_shares) * px_a
                                 a_lck = bool(
                                     leg_a.f5_locked
@@ -4213,7 +4246,7 @@ class DynamicT1RelayLedger:
                             counted_unilateral_legs.add(lid)
                             self.unilateral_signal_filled_entries += 1
                         if self.allow_intraday_futures_hedge:
-                            self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now, futures_limit_states=fut_lim_now)
+                            self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now, futures_limit_states=fut_lim_now, now_clock_ns=local_ns)
                         exit_send_abs = max(ts_abs + self.send_lag_ns, _offset(sig.date) + int(sig.exit_at_ns))
                         _push(exit_send_abs, _PHASE_EXIT_SEND, "exit_send", (lid, sig, False))
                 elif leg_role == "sell_first_entry":
@@ -4225,7 +4258,7 @@ class DynamicT1RelayLedger:
                             counted_unilateral_legs.add(lid)
                             self.unilateral_signal_filled_entries += 1
                         if self.allow_intraday_futures_hedge:
-                            self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now, futures_limit_states=fut_lim_now)
+                            self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now, futures_limit_states=fut_lim_now, now_clock_ns=local_ns)
                         exit_send_abs = max(ts_abs + self.send_lag_ns, _offset(sig.date) + int(sig.exit_at_ns))
                         _push(exit_send_abs, _PHASE_EXIT_SEND, "exit_send", (lid, sig, False))
                 elif leg_role in ("buy_first_exit", "sell_first_exit"):
@@ -4237,7 +4270,7 @@ class DynamicT1RelayLedger:
                     if leg_after is None or leg_after.closed:
                         active_leg_signals.pop(lid, None)
                     if self.allow_intraday_futures_hedge:
-                        self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now, futures_limit_states=fut_lim_now)
+                        self.rebalance_dynamic_hedge(ts_abs, futures_marks=fut_now, futures_limit_states=fut_lim_now, now_clock_ns=local_ns)
                     # W4-P6：仅在 t_ack_A 确认释放回款（未 F5 锁死）后，按实时已回执可用现金为挑战者 B 定量发单
                     rep_item = pending_replacements.pop(lid, None)
                     if rep_item is not None and (leg_after is None or leg_after.closed):
@@ -4484,6 +4517,7 @@ class DynamicT1RelayLedger:
                             ts_abs,
                             reanchor_initial_margin=True,
                             futures_limit_states=(daily_futures_limit_states.get(d_str) if daily_futures_limit_states else None),
+                            now_clock_ns=54_005_000_000_000,
                         )
                 elif daily_spot_index_marks and d_str in daily_spot_index_marks and base_spot_idx_marks is not None:
                     for inst, idx_v in daily_spot_index_marks[d_str].items():

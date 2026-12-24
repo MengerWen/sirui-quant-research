@@ -95,7 +95,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     for cmd_name in (
         "mount-track2-warmup",
         "phase-a-speed-gate",
+        "phase-a-mem-point-60d",
         "phase-a-warmup-readiness",
+        "phase-a-w3-warmup-parity",
         "step4-b-joint-oof",
     ):
         sp = sub.add_parser(cmd_name)
@@ -108,6 +110,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if cmd_name == "step4-b-joint-oof":
             sp.add_argument("--authorize-step4b-exam", action="store_true", default=False)
             sp.add_argument("--watch-max-hours", type=float, default=MIN_STEP4B_WATCH_MAX_HOURS)
+        if cmd_name == "phase-a-mem-point-60d":
+            sp.add_argument("--max-warmup-days", type=int, default=60)
 
     p_guard = sub.add_parser("verify-guard", help="调用 verify_guard_efficiency 自检 guard_*.json")
     p_guard.add_argument("--guard-json", type=Path, required=True)
@@ -117,7 +121,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_guard.add_argument("--target-wall-seconds", type=float, default=None)
     p_guard.add_argument("--projected-full-wall-seconds", type=float, default=None)
     p_guard.add_argument("--max-memory-gib", type=float, default=85.0)
-    p_guard.add_argument("--memory-scaling", type=str, default="streaming_bounded")
+    p_guard.add_argument(
+        "--memory-scaling",
+        choices=("resident_linear", "streaming_bounded"),
+        default="resident_linear",
+    )
+    p_guard.add_argument("--gate-memory-units", type=float, default=None)
+    p_guard.add_argument("--full-memory-units", type=float, default=None)
+    p_guard.add_argument("--second-gate-memory-bytes", type=float, default=None)
+    p_guard.add_argument("--second-gate-memory-units", type=float, default=None)
+    p_guard.add_argument("--fixed-memory-bytes", type=float, default=0.0)
     p_guard.add_argument("--watch-max-hours", type=float, default=None)
     p_guard.add_argument("--out-json", type=Path, default=None)
 
@@ -141,6 +154,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             target_wall_seconds=args.target_wall_seconds,
             max_memory_gib=args.max_memory_gib,
             memory_scaling=args.memory_scaling,
+            gate_memory_units=args.gate_memory_units,
+            full_memory_units=args.full_memory_units,
+            second_gate_memory_bytes=args.second_gate_memory_bytes,
+            second_gate_memory_units=args.second_gate_memory_units,
+            fixed_memory_bytes=args.fixed_memory_bytes,
             watch_max_hours=args.watch_max_hours,
             has_stage_checkpoint=True,
         )
@@ -173,6 +191,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         authorize_step4b_exam=bool(getattr(args, "authorize_step4b_exam", False)),
         watch_max_hours=getattr(args, "watch_max_hours", None),
         prefetch_workers=int(args.prefetch_workers),
+        max_warmup_days=int(getattr(args, "max_warmup_days", 60)),
     )
     print(json.dumps({
         "stage": args.cmd,
