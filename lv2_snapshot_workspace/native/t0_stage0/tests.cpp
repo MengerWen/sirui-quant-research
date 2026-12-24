@@ -1566,7 +1566,7 @@ void l2_v3_contract() {
     {
         std::array<Stock, 1> sz_pool{sz};
         const std::string mkt_ord_tsv =
-            "000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t888\tS\tM\t-1.0000\t100\n";
+            "000001\t" + day + " 09:34:50.000\t" + day + " 09:34:50.020000\t2013\t888\tS\tM\t-1.0000\t100\n";
         const auto mkt_parsed = parse<CutoffL2Event>(mkt_ord_tsv, day, "cutoff_order", sz_pool);
         require(mkt_parsed.size() == 1 && mkt_parsed[0].size() == 1 &&
                 mkt_parsed[0][0].ord_type == 'M' && mkt_parsed[0][0].price == missing,
@@ -1595,16 +1595,16 @@ void l2_v3_contract() {
             require(threw, "negative or malformed price must fail closed with invalid integer");
         };
         expect_invalid_int(
-            "000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t889\tS\tL\t-1.0000\t100\n",
+            "000001\t" + day + " 09:34:50.000\t" + day + " 09:34:50.020000\t2013\t889\tS\tL\t-1.0000\t100\n",
             "cutoff_order");
         for (const char* bad_px : {"-", "-abc", "-NULL", "--1.0000"}) {
             expect_invalid_int(
-                std::string("000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t890\tS\tM\t") +
-                bad_px + "\t100\n",
+                "000001\t" + day + " 09:34:50.000\t" + day + " 09:34:50.020000\t2013\t890\tS\tM\t" +
+                std::string(bad_px) + "\t100\n",
                 "cutoff_order");
         }
         expect_invalid_int(
-            "000001\t2024-01-02 09:34:50.000\t2024-01-02 09:34:50.020000\t2013\t901\t902\tS\t-1.0000\t100\n",
+            "000001\t" + day + " 09:34:50.000\t" + day + " 09:34:50.020000\t2013\t901\t902\tS\t-1.0000\t100\n",
             "cutoff_trade");
     }
 }
