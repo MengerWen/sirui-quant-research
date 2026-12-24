@@ -672,15 +672,30 @@ def load_market_panel_compact(
     lut_w3_d = _CompactDailyLookup(s3, catalog, w3_d_key, w3_d_load_cols, date_to_idx)
     lut_w3_r = _CompactDailyLookup(s3, catalog, w3_r_key, w3_raw_alpha_cols, date_to_idx) if w3_raw_alpha_cols else None
 
+    snap_prefix = (
+        str(snap_prefix_override).rstrip("/")
+        if snap_prefix_override
+        else (S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1)
+    )
+    prefer_v3_layout = (
+        ("snap-v3" in snap_prefix.lower())
+        or ("snap_v3" in snap_prefix.lower())
+        or snap_prefix.lower().endswith("-v3")
+    )
+    l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+
     if mkt == "XSHE":
         w2_d_alpha_cols = [c for c in BRIDGE_DAILY_ALPHA_COLS if c != "morning_szse344_prior_score_decayed" and c != "overnight_gap_barra_resid_bp"]
         lut_w2_d = _CompactDailyLookup(s3, catalog, f"{S3_W2_XSHE_BRIDGE}/daily_priors.parquet", w2_d_alpha_cols, date_to_idx)
         w2_m_cols = [*BRIDGE_MINUTE_STOCK_COLS, *BRIDGE_MINUTE_FUTURES_COLS]
-        base_snap_cols = [*BASE_SNAPSHOT_V2_COLS, *AUCTION_TWO_SEG_COLS, *ETF_159_LEAD_COLS]
     else:
         w2_d_alpha_cols = []
         lut_w2_d = None
         w2_m_cols = []
+
+    if mkt == "XSHE" or prefer_v3_layout:
+        base_snap_cols = [*BASE_SNAPSHOT_V2_COLS, *AUCTION_TWO_SEG_COLS, *ETF_159_LEAD_COLS]
+    else:
         base_snap_cols = list(CAUSAL_SNAPSHOT_FEATURE_COLS)
 
     # 最终统一特征列顺序（包含 l2_pre60s_* 与显式 l2_pre60s_valid_mask）
@@ -749,27 +764,19 @@ def load_market_panel_compact(
     w3_spot_checks = 0
     unlock_masked_totals: dict[str, int] = {}
     missing_days: list[str] = []
+    snap_flat_key_hits = 0
+    snap_part_key_hits = 0
 
-    snap_prefix = (
-        str(snap_prefix_override).rstrip("/")
-        if snap_prefix_override
-        else (S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1)
-    )
-    prefer_v3_layout = ("snap-v3" in snap_prefix.lower()) or snap_prefix.lower().endswith("-v3")
-    l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
-
-    def _get_snap_bytes(cli_obj: Any, d_s: str) -> bytes | None:
+    def _get_snap_bytes(cli_obj: Any, d_s: str) -> tuple[bytes | None, str | None]:
         p_flat = f"{snap_prefix}/{d_s}.parquet"
-        p_part = f"{snap_prefix}/day={d_s}/part-000.parquet"
-        if prefer_v3_layout:
-            raw = cli_obj.get_large(p_part, missing=True)
-            if raw is not None:
-                return raw
-            return cli_obj.get_large(p_flat, missing=True)
         raw = cli_obj.get_large(p_flat, missing=True)
         if raw is not None:
-            return raw
-        return cli_obj.get_large(p_part, missing=True)
+            return raw, p_flat
+        p_part = f"{snap_prefix}/day={d_s}/part-000.parquet"
+        raw = cli_obj.get_large(p_part, missing=True)
+        if raw is not None:
+            return raw, p_part
+        return None, None
     _snap1d_names = (
         "snap_spread_bp",
         "snap_l10_imb",
@@ -794,14 +801,14 @@ def load_market_panel_compact(
     )
     tls_s3 = threading.local()
 
-    def _fetch_day_raw(d_s: str) -> tuple[bytes | None, bytes | None, bytes | None, bytes | None]:
+    def _fetch_day_raw(d_s: str) -> tuple[bytes | None, str | None, bytes | None, bytes | None, bytes | None]:
         cli = getattr(tls_s3, "cli", None)
         if cli is None:
             cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes)
             tls_s3.cli = cli
-        sr = _get_snap_bytes(cli, d_s)
+        sr, src_lbl = _get_snap_bytes(cli, d_s)
         if sr is None:
-            return None, None, None, None
+            return None, None, None, None, None
         lr = cli.get_large(f"{l2_prefix}/{d_s}.parquet", missing=True)
         w2r = (
             cli.get_large(f"{S3_W2_XSHE_BRIDGE}/minute_features/{d_s}.parquet", missing=True)
@@ -813,7 +820,7 @@ def load_market_panel_compact(
             if w3_m_alpha_cols
             else None
         )
-        return sr, lr, w2r, w3r
+        return sr, src_lbl, lr, w2r, w3r
 
     pf_pool: ThreadPoolExecutor | None = None
     pf_futs: dict[int, Any] = {}
@@ -826,23 +833,23 @@ def load_market_panel_compact(
     try:
         for di, d_str in enumerate(dates_sorted):
             if pf_pool is not None:
-                snap_raw, l2_raw, w2m_raw, w3m_raw = pf_futs.pop(di).result()
+                snap_raw, src_label_snap, l2_raw, w2m_raw, w3m_raw = pf_futs.pop(di).result()
                 next_pf = di + pf_win
                 if next_pf < len(dates_sorted):
                     pf_futs[next_pf] = pf_pool.submit(_fetch_day_raw, dates_sorted[next_pf])
             else:
-                snap_raw = _get_snap_bytes(s3, d_str)
+                snap_raw, src_label_snap = _get_snap_bytes(s3, d_str)
                 l2_raw = None
                 w2m_raw = None
                 w3m_raw = None
             if snap_raw is None:
                 missing_days.append(d_str)
                 continue
-            src_label_snap = (
-                f"{snap_prefix}/day={d_str}/part-000.parquet"
-                if prefer_v3_layout
-                else f"{snap_prefix}/{d_str}.parquet"
-            )
+            assert src_label_snap is not None
+            if src_label_snap.endswith(f"/day={d_str}/part-000.parquet"):
+                snap_part_key_hits += 1
+            else:
+                snap_flat_key_hits += 1
             snap_tbl = catalog.read_parquet_bytes(
                 snap_raw,
                 partition_date=d_str,
@@ -1223,6 +1230,9 @@ def load_market_panel_compact(
         audit={
             "market": mkt,
             "snap_prefix": snap_prefix,
+            "snap_layout_v3": bool(prefer_v3_layout),
+            "snap_flat_key_hits": int(snap_flat_key_hits),
+            "snap_part_key_hits": int(snap_part_key_hits),
             "snap_v3_depth_present": bool(saw_pre_d10_ask and saw_pre_d10_bid),
             "snap_v3_post_entry_depth_present": bool(saw_en_d10_ask and saw_en_d10_bid),
             "horizons_loaded": sorted(exit_data_by_horizon.keys()),

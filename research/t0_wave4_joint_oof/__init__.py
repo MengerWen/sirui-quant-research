@@ -39,7 +39,12 @@ from .contracts import (
     verify_wave4_joint_contracts,
     write_checkpoint_manifest,
 )
-from .orchestrator import derive_daily_futures_limit_states
+from .orchestrator import (
+    WAVE4_IN_MEMORY_UNLOCK_OVERRIDES,
+    compute_w4_unbiased_wakeup_masks,
+    derive_daily_futures_limit_states,
+    load_wave4_unlock_manifest_and_registry,
+)
 from .decay_curve_engine import (
     SIDAK_Z_K6,
     SIDAK_Z_K7,
@@ -111,7 +116,9 @@ __all__ = [
     "StratifiedKMF5Prior",
     "StreamingPairwiseCorrAccumulator",
     "W4ConcaveSizingSpec",
+    "WAVE4_IN_MEMORY_UNLOCK_OVERRIDES",
     "attach_wave4_track2_features_to_panel",
+    "compute_w4_unbiased_wakeup_masks",
     "estimate_wave4_attach_extra_cols",
     "WAVE4_CONTRACT_SCHEMA",
     "WAVE4_ENTRY_HORIZONS",
@@ -143,6 +150,7 @@ __all__ = [
     "legal_close_quantity",
     "load_exec_cost_and_phi_table",
     "load_exchange_rules_2023",
+    "load_wave4_unlock_manifest_and_registry",
     "mount_and_screen_wenjie_track2_warmup",
     "remaining_valid_horizons",
     "replay_frozen_wave3_60m_baseline",

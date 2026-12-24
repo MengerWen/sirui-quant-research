@@ -63,6 +63,7 @@ from research.t0_relay_ledger.portfolio_templates import (
     scan_warmup_capital_curves,
 )
 from research.t0_track_b.panel_v2_schema import (
+    AUCTION_TWO_SEG_COLS,
     FLAG_BOOK_VALID,
     FLAG_ENTRY_1M_BUY_LOCKED,
     FLAG_ENTRY_1M_SELL_LOCKED,
@@ -74,6 +75,10 @@ from research.t0_track_b.panel_v2_schema import (
 from research.t0_wave3_joint_oof.data_loader import (
     LargeObjectNativeS3,
     OOF_START_DATE,
+    S3_XSHE_SNAP_V2,
+    S3_XSHE_SNAP_V3,
+    S3_XSHG_SNAP_V1,
+    S3_XSHG_SNAP_V3,
     WARMUP_END_DATE,
     WARMUP_START_DATE,
     _board_id_to_str,
@@ -115,12 +120,13 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     DEFAULT_ENSEMBLE_SPECS,
     DEFAULT_THREADS_PER_WORKER,
     DEFAULT_WORKERS,
+    UNLOCK_093000_NS,
+    UNLOCK_093505_NS,
     WARMUP_CUTOFF_DATE,
     _SharedArrayPool,
     _malloc_trim_os,
     _open_shm_readonly,
     configure_worker_thread_env,
-    filter_confirmed_wakeups,
     get_safe_fold_mp_context,
     load_authoritative_unlock_manifest,
     validate_core_budget,
@@ -188,17 +194,208 @@ DEFAULT_DEADBAND_CANDIDATES_RMB: tuple[float, ...] = (0.0, 100_000.0, 250_000.0,
 _BOARD_LUT_OBJ = np.asarray(("60", "688", "00", "300"), dtype=object)
 
 
+WAVE4_IN_MEMORY_UNLOCK_OVERRIDES: dict[str, int] = {
+    "w3_raw130_var_regime_listingage_001_01": 0,
+}
+WAVE4_VERIFIED_PRE_0930_AUCTION_GAP_COLS: tuple[str, ...] = (
+    "overnight_gap_barra_resid_bp",
+    "w3_raw130_var_auction_imbalance_001_01",
+    "w3_raw130_var_auction_imbalance_001_02",
+    "w3_raw130_var_auction_imbalance_001_03",
+    "w3_raw130_var_auction_imbalance_001_05",
+    "w3_raw130_var_auction_imbalance_001_06",
+    "w3_raw130_var_auction_imbalance_001_07",
+    "w3_raw130_var_auction_revision_001_01",
+    "w3_raw130_var_auction_revision_001_02",
+    "w3_raw130_var_auction_revision_001_03",
+    "w3_raw130_var_auction_revision_001_04",
+    "w3_raw130_var_auction_revision_001_05",
+    *AUCTION_TWO_SEG_COLS,
+)
+WAVE4_STRICT_0935_PLUS_5S_LOCKED_COLS: tuple[str, ...] = (
+    "w3_d130_auction_imb_rev_0925",
+    "w3_d130_regime_reopen_age_t1",
+    "w3_raw130_var_event_age_001_01",
+    "w3_raw130_var_regime_reopen_001_01",
+    "w3_raw130_var_regime_reopen_001_02",
+    "w3_raw130_var_gap_state_001_01",
+    "w3_raw130_var_gap_state_001_02",
+    "w3_raw130_var_gap_state_001_03",
+)
+_W4_S6_PREV_LIMIT_GAP_COL = "w4_s6_limit_streak_prev_limit_gap_state"
+
+
+def compute_w4_unbiased_wakeup_masks(
+    *,
+    trigger_kind: np.ndarray,
+    base_valid_mask: np.ndarray,
+    spread_bp: np.ndarray,
+    max_spread_cap: np.ndarray | float,
+    dist_to_limit_up_bp: np.ndarray,
+    dist_to_limit_down_bp: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, int]]:
+    """波次 4 严格事前无偏进攻唤醒准入掩码（零 t0+3s 扫盘字段、零 NaN 预填、零同号/成交额/斜率死门槛）。"""
+    tk = np.asarray(trigger_kind, dtype=np.int64)
+    base_valid = np.asarray(base_valid_mask, dtype=bool)
+    sp = np.asarray(spread_bp, dtype=np.float64)
+    sp_cap = np.asarray(max_spread_cap, dtype=np.float64)
+    d_up = np.asarray(dist_to_limit_up_bp, dtype=np.float64)
+    d_dn = np.asarray(dist_to_limit_down_bp, dtype=np.float64)
+    if tk.ndim != 1 or base_valid.ndim != 1 or sp.ndim != 1 or d_up.ndim != 1 or d_dn.ndim != 1:
+        raise ValueError("compute_w4_unbiased_wakeup_masks 输入必须为一维数组")
+    n = tk.shape[0]
+    if base_valid.shape[0] != n or sp.shape[0] != n or d_up.shape[0] != n or d_dn.shape[0] != n:
+        raise ValueError("compute_w4_unbiased_wakeup_masks 输入数组长度不一致")
+    if sp_cap.ndim == 0:
+        sp_cap = np.full(n, float(sp_cap), dtype=np.float64)
+    elif sp_cap.ndim != 1 or sp_cap.shape[0] != n:
+        raise ValueError("max_spread_cap 必须为标量或与 trigger_kind 等长的一维数组")
+
+    is_wake = tk != 0
+    is_off_wake = is_wake & ((tk & 0x07) != 0)
+    is_def_only = is_wake & ((tk & 0x07) == 0) & ((tk & 0x38) != 0)
+    elig_common = (
+        is_off_wake
+        & base_valid
+        & np.isfinite(sp)
+        & np.isfinite(sp_cap)
+        & (sp >= 0.0)
+        & (sp <= sp_cap)
+    )
+    allow_buy_wake = elig_common & np.isfinite(d_up) & (d_up > 0.0)
+    allow_sell_wake = elig_common & np.isfinite(d_dn) & (d_dn > 0.0)
+    offensive_admitted = allow_buy_wake | allow_sell_wake
+
+    raw_wake_cnt = int(np.count_nonzero(is_wake))
+    off_wake_cnt = int(np.count_nonzero(is_off_wake))
+    off_adm_cnt = int(np.count_nonzero(offensive_admitted))
+    wake_stats = {
+        "raw_wakeup_rows": raw_wake_cnt,
+        "offensive_wakeup_rows": off_wake_cnt,
+        "defensive_only_wakeup_rows": int(np.count_nonzero(is_def_only)),
+        "offensive_admitted_rows": off_adm_cnt,
+        "allow_buy_wake_rows": int(np.count_nonzero(allow_buy_wake)),
+        "allow_sell_wake_rows": int(np.count_nonzero(allow_sell_wake)),
+        "dropped_offensive_wakeup_count": off_wake_cnt - off_adm_cnt,
+    }
+    return offensive_admitted, allow_buy_wake, allow_sell_wake, wake_stats
+
+
+def load_wave4_unlock_manifest_and_registry(
+    manifest_path: str | Path,
+    *,
+    w4_unlock_manifest_path: str | Path | None = None,
+    expected_git_revision: str = AUTHORITATIVE_TRACK_A_GIT_REVISION,
+) -> tuple[dict[str, int], dict[str, Any], Any]:
+    """构建波次 4 专属列级解锁时钟注册表：内存覆盖纯事前 listingage 为 0，并对竞价/09:35:05 列执行 fail-closed 断言。"""
+    unlock_map, base_meta = load_authoritative_unlock_manifest(
+        manifest_path,
+        expected_git_revision=expected_git_revision,
+        overrides=WAVE4_IN_MEMORY_UNLOCK_OVERRIDES,
+    )
+    registry = build_authoritative_plugin_registry(unlock_map, strict=True)
+
+    # (a) w3_raw130_var_regime_listingage_001_01 生效解锁时钟必须严格为 0
+    la_col = "w3_raw130_var_regime_listingage_001_01"
+    la_map_ns = unlock_map.get(la_col)
+    la_reg_ns = int(registry.unlock_clock_of(la_col))
+    if la_map_ns != 0 or la_reg_ns != 0:
+        raise CausalLeakageError(
+            f"波次 4 listingage 解锁覆盖失效: map={la_map_ns}, registry={la_reg_ns} (预期 0)"
+        )
+
+    # (b) 纯 <= 09:25 竞价与隔夜跳空列生效解锁时钟均 <= 09:30:00 (34_200_000_000_000 ns)
+    for col in WAVE4_VERIFIED_PRE_0930_AUCTION_GAP_COLS:
+        eff_ns = int(registry.unlock_clock_of(col))
+        if eff_ns > UNLOCK_093000_NS:
+            raise CausalLeakageError(
+                f"波次 4 纯事前竞价/跳空列解锁时钟超过 09:30:00: {col}={eff_ns} > {UNLOCK_093000_NS}"
+            )
+
+    w4_manifest_verified = False
+    w4_s6_unlock_ns: int | None = None
+    if w4_unlock_manifest_path is not None:
+        w4_p = Path(w4_unlock_manifest_path)
+        if not w4_p.is_file():
+            raise FileNotFoundError(f"wave4_column_unlock_manifest.json 不存在: {w4_p}")
+        w4_doc = json.loads(w4_p.read_text(encoding="utf-8"))
+        d_map = w4_doc.get("daily_column_unlock_ns_map") or {}
+        c_specs = w4_doc.get("columns") or {}
+        raw_d = d_map.get(_W4_S6_PREV_LIMIT_GAP_COL)
+        raw_c = (c_specs.get(_W4_S6_PREV_LIMIT_GAP_COL) or {}).get("unlock_clock_ns")
+        if not isinstance(raw_d, int) or isinstance(raw_d, bool) or not isinstance(raw_c, int) or isinstance(raw_c, bool):
+            raise CausalLeakageError(
+                f"wave4_column_unlock_manifest.json 中 {_W4_S6_PREV_LIMIT_GAP_COL} 缺少合法整型 unlock_clock_ns: daily={raw_d!r}, col={raw_c!r}"
+            )
+        if raw_d != raw_c or raw_d < 0 or raw_d > UNLOCK_093000_NS:
+            raise CausalLeakageError(
+                f"波次 4 {_W4_S6_PREV_LIMIT_GAP_COL} 解锁时钟非法或超过 09:30:00: daily={raw_d}, col={raw_c}"
+            )
+        if registry.get(_W4_S6_PREV_LIMIT_GAP_COL) is None:
+            registry.register_plugin_column(
+                _W4_S6_PREV_LIMIT_GAP_COL,
+                family="w4_track2_daily",
+                regime_scope="both",
+                unlock_clock_ns=int(raw_d),
+                source_tag="wave4_track2_manifest",
+            )
+        reg_s6_ns = int(registry.unlock_clock_of(_W4_S6_PREV_LIMIT_GAP_COL))
+        if reg_s6_ns > UNLOCK_093000_NS:
+            raise CausalLeakageError(
+                f"波次 4 {_W4_S6_PREV_LIMIT_GAP_COL} 注册表解锁时钟超过 09:30:00: {reg_s6_ns} > {UNLOCK_093000_NS}"
+            )
+        w4_s6_unlock_ns = reg_s6_ns
+        w4_manifest_verified = True
+
+    # (c) 真含 09:30-09:35 或无首笔时戳日线 open 列必须严格锁死在 09:35:05 (34_505_000_000_000 ns)
+    for col in WAVE4_STRICT_0935_PLUS_5S_LOCKED_COLS:
+        map_ns = unlock_map.get(col)
+        reg_ns = int(registry.unlock_clock_of(col))
+        if map_ns != UNLOCK_093505_NS or reg_ns != UNLOCK_093505_NS:
+            raise CausalLeakageError(
+                f"波次 4 严锁 09:35:05 列被异常放宽或缺失: {col} map={map_ns}, registry={reg_ns} (预期 {UNLOCK_093505_NS})"
+            )
+
+    meta_out = {
+        **base_meta,
+        "wave4_in_memory_overrides": dict(WAVE4_IN_MEMORY_UNLOCK_OVERRIDES),
+        "w4_unlock_manifest_verified": w4_manifest_verified,
+        "w4_s6_unlock_clock_ns": w4_s6_unlock_ns,
+    }
+    assert_zero_security_codes(meta_out)
+    return unlock_map, meta_out, registry
+
+
 def _build_data_boundary_disclosures(fold_starts: Sequence[str] | None = None) -> dict[str, Any]:
-    """O7 / R3 / R9：显式披露面板粒度边界与预热月度折划分口径。"""
+    """O7 / R3 / R9：显式披露 Snap v3 双市面板粒度、波次 3 隔离基线与预热折划分口径。"""
     return {
-        "panel_row_granularity": "Grid18 + ConfirmedWakeup decision rows only (no raw 3s snapshot stream table on wenjie S3)",
-        "risk_escape_clock_boundary": "Evaluated on Grid18 and ConfirmedWakeup timestamps available in sealed panel; no post-hoc 3s table fabrication",
+        "panel_row_granularity": (
+            "Grid18 + offensive/defensive wakeup decision rows from sealed PanelRowV3 (60-col) Snap v3 parquet "
+            "(symmetric 6 horizons 3m..session_end, causal pre_d10_ask/bid_rmb, 4 AUCTION_TWO_SEG_COLS, 3 ETF_159_LEAD_COLS); "
+            "no raw 3s snapshot stream table on wenjie S3."
+        ),
+        "risk_escape_clock_boundary": (
+            "Evaluated on Grid18 and wakeup timestamps (including 0x38 defensive-only wakeups excluded from training/new entries) "
+            "available in sealed Snap v3 panel; no post-hoc 3s table fabrication."
+        ),
         "warmup_fold_partition_note": (
             "Warmup uses ~monthly expanding folds (step_days=20 trading days, seed_days=35 trading days), "
             "not biweekly folds."
         ),
         "warmup_fold_starts_example": list(fold_starts) if fold_starts is not None else None,
-        "xshg_117d_warmup_note": "XSHG Snap v1 lacks post-decision t0+3s L10 sweep quotes; W4-P16 applies Track-B-calibrated conservative latency friction.",
+        "snap_v3_dual_market_prefixes": {
+            "XSHG": S3_XSHG_SNAP_V3,
+            "XSHE": S3_XSHE_SNAP_V3,
+        },
+        "wave3_baseline_isolated_prefixes": {
+            "XSHG": S3_XSHG_SNAP_V1,
+            "XSHE": S3_XSHE_SNAP_V2,
+        },
+        "xshg_snap_v3_and_w3_isolation_note": (
+            "Wave 4 defaults to dual-market Snap v3 (60-col PanelRowV3, flat leaf keys, listingage in-memory override=0); "
+            "Wave 3 warmup parity and Step 4.B Stage 1 replay stay isolated on XSHG Snap v1 + XSHE Snap v2 with overrides=None "
+            "and W4-P16 conservative latency friction."
+        ),
     }
 
 
@@ -2261,29 +2458,14 @@ def _run_market_wave4_engine(
         mkt_X_all = np.zeros((n_rows, 3), dtype=np.float64)
         mkt_avail_all = dec_arr_all.copy()
 
-    if mkt == "XSHE":
-        esb_w = np.nan_to_num(bundle.entry_buy_sweep_extra_bp.astype(np.float64), nan=5.0)
-        ess_w = np.nan_to_num(bundle.entry_sell_sweep_extra_bp.astype(np.float64), nan=5.0)
-    else:
-        esb_w = np.full(n_rows, 5.0, dtype=np.float64)
-        ess_w = np.full(n_rows, 5.0, dtype=np.float64)
-    confirmed_mask, allow_buy_wake, allow_sell_wake, wake_stats = filter_confirmed_wakeups(
+    offensive_admitted, allow_buy_wake, allow_sell_wake, wake_stats = compute_w4_unbiased_wakeup_masks(
         trigger_kind=bundle.trigger_kind,
         base_valid_mask=base_valid,
-        spread_bp=np.nan_to_num(bundle.spread_bp.astype(np.float64), nan=100.0),
+        spread_bp=bundle.spread_bp,
         max_spread_cap=np.full(n_rows, 60.0, dtype=np.float64),
-        snap_l10_imb=np.nan_to_num(bundle.snap_l10_imb.astype(np.float64), nan=0.0),
-        snap_flow_signed_15s=np.nan_to_num(bundle.snap_flow_signed_15s.astype(np.float64), nan=0.0),
-        snap_book_slope_buy=np.nan_to_num(bundle.snap_book_slope_buy.astype(np.float64), nan=0.0),
-        snap_book_slope_sell=np.nan_to_num(bundle.snap_book_slope_sell.astype(np.float64), nan=0.0),
-        dist_to_limit_up_bp=np.nan_to_num(bundle.dist_to_limit_up_bp.astype(np.float64), nan=0.0),
-        dist_to_limit_down_bp=np.nan_to_num(bundle.dist_to_limit_down_bp.astype(np.float64), nan=0.0),
-        ex_ante_entry_sweep_buy_bp=esb_w,
-        ex_ante_entry_sweep_sell_bp=ess_w,
-        prior_liq_rmb=prior_t3m_row,
-        min_prior_liq_rmb=40_000.0,
+        dist_to_limit_up_bp=bundle.dist_to_limit_up_bp,
+        dist_to_limit_down_bp=bundle.dist_to_limit_down_bp,
     )
-    del esb_w, ess_w
 
     def_only_mask = np.asarray(is_defensive_only_wakeup(bundle.trigger_kind), dtype=bool)
     dates_tuple = tuple(str(d) for d in bundle.dates)
@@ -2308,28 +2490,43 @@ def _run_market_wave4_engine(
         f_end = d_to_i.get(fold_starts[f_idx + 1], n_d) if f_idx + 1 < len(fold_starts) else n_d
         val_start = max(2, int(b_test * 0.75))
         purge_d = 1
+        core_day_mask = day_arr < max(1, val_start - purge_d)
+        val_day_mask = (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))
         for reg in ("grid18", "confirmed_wakeup"):
             if reg == "grid18":
-                reg_mask_train = bundle.trigger_kind == 0
                 reg_mask_test = bundle.trigger_kind == 0
+                grid_core = _subsample_indices(
+                    np.flatnonzero(base_valid & (bundle.trigger_kind == 0) & core_day_mask), max_core_rows
+                ).astype(np.int32, copy=False)
+                grid_val = _subsample_indices(
+                    np.flatnonzero(base_valid & (bundle.trigger_kind == 0) & val_day_mask), max_val_rows
+                ).astype(np.int32, copy=False)
+                mkt_train_rows += len(grid_core)
+                side_splits: dict[str, tuple[np.ndarray, np.ndarray]] = {
+                    "buy": (grid_core, grid_val),
+                    "sell": (grid_core, grid_val),
+                }
             else:
-                # P0-3：仅防守唤醒严禁混入进攻入场训练样本，但全量进入测试轨迹驱动 Bellman 逃生
-                reg_mask_train = (bundle.trigger_kind != 0) & confirmed_mask & (~def_only_mask)
-                reg_mask_test = (bundle.trigger_kind != 0) & (confirmed_mask | (base_valid & def_only_mask))
-            idx_core = _subsample_indices(
-                np.flatnonzero(base_valid & reg_mask_train & (day_arr < max(1, val_start - purge_d))), max_core_rows
-            ).astype(np.int32, copy=False)
-            idx_val = _subsample_indices(
-                np.flatnonzero(base_valid & reg_mask_train & (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))),
-                max_val_rows,
-            ).astype(np.int32, copy=False)
-            # G3：严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
+                # 仅防守唤醒 (0x38) 严禁混入训练样本与新开仓，但全量进入测试轨迹驱动 Bellman 逃生
+                reg_mask_test = (bundle.trigger_kind != 0) & (offensive_admitted | (base_valid & def_only_mask))
+                side_splits = {}
+                for s_k, s_wake_mask in (("buy", allow_buy_wake), ("sell", allow_sell_wake)):
+                    reg_mask_train_side = (bundle.trigger_kind != 0) & s_wake_mask & (~def_only_mask)
+                    s_core = _subsample_indices(
+                        np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), max_core_rows
+                    ).astype(np.int32, copy=False)
+                    s_val = _subsample_indices(
+                        np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), max_val_rows
+                    ).astype(np.int32, copy=False)
+                    side_splits[s_k] = (s_core, s_val)
+                mkt_train_rows += (len(side_splits["buy"][0]) + len(side_splits["sell"][0])) // 2
+            # 严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
             idx_test = _subsample_indices(
                 np.flatnonzero(reg_mask_test & (day_arr >= b_test) & (day_arr < f_end)),
                 max_test_rows,
             ).astype(np.int32, copy=False)
-            mkt_train_rows += len(idx_core)
             for side in ("buy", "sell"):
+                idx_core, idx_val = side_splits[side]
                 if len(idx_core) < 40 or len(idx_val) < 10:
                     fold_audits.append({
                         "skipped": True,
@@ -2720,13 +2917,16 @@ def _run_real_panel_continuous_engine(
     max_test_rows: int | None = None,
     max_signals_per_fold: int | None = None,
     prefetch_workers: int = 8,
+    snap_prefix_by_market: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """在真实 wenjie 面板（含 W4 10 列 + Barra17 + 去重后 SSE340 257 列）上串行双市运行连续化引擎。"""
     unlock_p = inputs_dir / "column_unlock_manifest.json"
-    unlock_map, _ = load_authoritative_unlock_manifest(
-        unlock_p, expected_git_revision=AUTHORITATIVE_TRACK_A_GIT_REVISION
+    w4_um_p = inputs_dir / "wave4_column_unlock_manifest.json"
+    _unlock_map, _unlock_meta, registry = load_wave4_unlock_manifest_and_registry(
+        unlock_p,
+        w4_unlock_manifest_path=(w4_um_p if w4_um_p.is_file() else None),
+        expected_git_revision=AUTHORITATIVE_TRACK_A_GIT_REVISION,
     )
-    registry = build_authoritative_plugin_registry(unlock_map, strict=True)
     eff_stop_cfg = stopping_cfg if stopping_cfg is not None else StoppingAndReplacementConfig()
 
     load_total_s = 0.0
@@ -2766,6 +2966,11 @@ def _run_real_panel_continuous_engine(
         use_shm_single = int(workers) > 1
         mkt_x_shm: _SharedArrayPool | None = _SharedArrayPool() if use_shm_single else None
         try:
+            mkt_snap_pref = (
+                str(snap_prefix_by_market[mkt])
+                if (snap_prefix_by_market and mkt in snap_prefix_by_market)
+                else (S3_XSHE_SNAP_V3 if mkt == "XSHE" else S3_XSHG_SNAP_V3)
+            )
             bundle = load_market_panel_compact(
                 market=mkt,
                 dates=load_dates,
@@ -2778,6 +2983,7 @@ def _run_real_panel_continuous_engine(
                 spot_check_minute_align=False,
                 x_shm_pool=mkt_x_shm,
                 x_reserve_extra_cols=(extra_cols if use_shm_single else 0),
+                snap_prefix_override=mkt_snap_pref,
                 cap_depth_proxy_at_400k=False,
             )
             mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
@@ -3684,6 +3890,8 @@ def _execute_phase_a_w3_warmup_parity(
                 spot_check_minute_align=False,
                 x_shm_pool=mkt_x_shm,
                 x_reserve_extra_cols=0,
+                snap_prefix_override=(S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1),
+                cap_depth_proxy_at_400k=True,
             )
             mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
             _merge_market_dicts(close_marks, bundle.daily_close_marks)
@@ -3811,6 +4019,7 @@ def _execute_step4b_joint_oof(
     w3_adm: Mapping[str, Sequence[str]] | None,
     r7_mb: Mapping[str, Mapping[str, Any]] | None,
     t0: float,
+    snap_prefix_by_market: Mapping[str, str] | None = None,
     step4b_deps: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """G5 + O3.2：受前置门与启动锁保护的波次 4 308 日联合 OOF 终考流水线（先 W3 对拍、后 W4 OOF、末步原子落账）。"""
@@ -3917,16 +4126,33 @@ def _execute_step4b_joint_oof(
         warmup_cutoff_date=WARMUP_CUTOFF_DATE,
     )
 
+    w4_snap_pref_map = deps.get("snap_prefix_by_market") or snap_prefix_by_market
+    unlock_p = inputs_dir / "column_unlock_manifest.json"
+    w4_um_p = inputs_dir / "wave4_column_unlock_manifest.json"
     if "all_dates" in deps and "oof_dates" in deps:
         all_dates = list(deps["all_dates"])
         oof_dates = list(deps["oof_dates"])
         pit_members = deps["pit_members"]
         fut_bundle = deps["fut_bundle"]
-        market_bundles = deps["market_bundles"]
+        market_bundles_w3 = deps.get("market_bundles_w3") or deps.get("market_bundles")
+        market_bundles_w4 = deps.get("market_bundles_w4") or deps.get("market_bundles")
+        panel_loader_fn = deps.get("panel_loader_fn") or load_market_panel_compact
         s3 = deps.get("s3")
         catalog = deps.get("catalog")
         manifest_doc = deps.get("merged_feature_manifest") or (json.loads(manifest_p.read_text(encoding="utf-8")) if manifest_p.is_file() else None)
-        registry = deps.get("registry")
+        registry_w3 = deps.get("registry_w3") or deps.get("registry")
+        registry_w4 = deps.get("registry_w4") or deps.get("registry")
+        if registry_w3 is None and unlock_p.is_file():
+            unlock_map_w3, _ = load_authoritative_unlock_manifest(
+                unlock_p, expected_git_revision=AUTHORITATIVE_TRACK_A_GIT_REVISION
+            )
+            registry_w3 = build_authoritative_plugin_registry(unlock_map_w3, strict=True)
+        if registry_w4 is None and unlock_p.is_file():
+            _unlock_map_w4, _meta_w4, registry_w4 = load_wave4_unlock_manifest_and_registry(
+                unlock_p,
+                w4_unlock_manifest_path=(w4_um_p if w4_um_p.is_file() else None),
+                expected_git_revision=AUTHORITATIVE_TRACK_A_GIT_REVISION,
+            )
         w3_signal_gen_fn = deps.get("w3_signal_gen_fn") or generate_market_signals_for_schedule
         w4_market_runner_fn = deps.get("w4_market_runner_fn") or _run_market_wave4_engine
         attach_fn = deps.get("attach_fn") or attach_wave4_track2_features_to_panel
@@ -3945,16 +4171,22 @@ def _execute_step4b_joint_oof(
         manifest_doc = json.loads(manifest_p.read_text(encoding="utf-8"))
         if not manifest_doc.get("w4_p11_all_7_passed_both_markets", False):
             raise ValueError("wenjie_w4_merged_feature_manifest.json 未通过 W4-P11 七重断言")
-        unlock_map, _ = load_authoritative_unlock_manifest(
-            inputs_dir / "column_unlock_manifest.json",
+        unlock_map_w3, _ = load_authoritative_unlock_manifest(
+            unlock_p, expected_git_revision=AUTHORITATIVE_TRACK_A_GIT_REVISION
+        )
+        registry_w3 = build_authoritative_plugin_registry(unlock_map_w3, strict=True)
+        _unlock_map_w4, _meta_w4, registry_w4 = load_wave4_unlock_manifest_and_registry(
+            unlock_p,
+            w4_unlock_manifest_path=(w4_um_p if w4_um_p.is_file() else None),
             expected_git_revision=AUTHORITATIVE_TRACK_A_GIT_REVISION,
         )
-        registry = build_authoritative_plugin_registry(unlock_map, strict=True)
         pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=DEV_MAX_DATE)
         fut_bundle = load_dominant_futures_and_intraday(
             s3=s3, catalog=catalog, cache_dir=out_dir / "cache_step4b", dates=all_dates, max_date=DEV_MAX_DATE,
         )
-        market_bundles = None
+        market_bundles_w3 = None
+        market_bundles_w4 = None
+        panel_loader_fn = load_market_panel_compact
         w3_signal_gen_fn = generate_market_signals_for_schedule
         w4_market_runner_fn = _run_market_wave4_engine
         attach_fn = attach_wave4_track2_features_to_panel
@@ -3985,78 +4217,72 @@ def _execute_step4b_joint_oof(
     code_board_map: dict[str, str] = {}
     code_beta20_map: dict[str, float] = {}
 
-    live_xshg_bundle: Any = None
-    live_xshg_x_shm: _SharedArrayPool | None = None
-    live_xshg_x_spec: tuple[str, tuple[int, ...], str] | None = None
+    # 阶段 1：先跑双市冻结波次 3 60m 重放并过 < 0.05 bp 硬对拍门禁（严禁在此前触碰任何波次 4 OOF 折，逐市释放面板与 SHM）
+    for mkt in ("XSHE", "XSHG"):
+        sig_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle.pkl"
+        sig_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle_manifest.json"
+        w3_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_w3_signals_bundle.pkl"
+        w3_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_w3_signals_bundle_manifest.json"
 
-    try:
-        # 阶段 1：先跑双市冻结波次 3 60m 重放并过 < 0.05 bp 硬对拍门禁（严禁在此前触碰任何波次 4 OOF 折）
-        for mkt, load_hs in (("XSHE", _XSHE_LOAD_HORIZONS), ("XSHG", _XSHG_LOAD_HORIZONS)):
-            sig_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle.pkl"
-            sig_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle_manifest.json"
-            w3_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_w3_signals_bundle.pkl"
-            w3_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_w3_signals_bundle_manifest.json"
+        if sig_bundle_p.is_file() and sig_manifest_p.is_file():
+            verify_checkpoint_manifest(sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+            sb_doc = pickle.loads(sig_bundle_p.read_bytes())
+            _merge_market_dicts(close_marks, sb_doc["close_marks"])
+            _merge_market_dicts(turnover_3m, sb_doc["turnover_3m"])
+            _merge_market_dicts(vol_bp, sb_doc["vol_bp"])
+            _merge_market_dicts(depth_rmb, sb_doc["depth_rmb"])
+            code_market_map.update(sb_doc["code_market_map"])
+            code_board_map.update(sb_doc["code_board_map"])
+            code_beta20_map.update(sb_doc["code_beta20_map"])
+            w3_by_mkt[mkt] = {
+                "w3_sigs_orig": sb_doc["w3_sigs_orig"],
+                "w3_sigs_p16": sb_doc["w3_sigs_p16"],
+                "w3_sigs_matched": sb_doc.get("w3_sigs_matched", sb_doc["w3_sigs_p16"]),
+            }
+            w4_by_mkt[mkt] = sb_doc
+            signals_bundle_manifests[mkt] = file_sha256(sig_manifest_p)
+            sig_bundle_manifest_files.append(sig_manifest_p.name)
+            continue
 
-            if sig_bundle_p.is_file() and sig_manifest_p.is_file():
-                verify_checkpoint_manifest(sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
-                sb_doc = pickle.loads(sig_bundle_p.read_bytes())
-                _merge_market_dicts(close_marks, sb_doc["close_marks"])
-                _merge_market_dicts(turnover_3m, sb_doc["turnover_3m"])
-                _merge_market_dicts(vol_bp, sb_doc["vol_bp"])
-                _merge_market_dicts(depth_rmb, sb_doc["depth_rmb"])
-                code_market_map.update(sb_doc["code_market_map"])
-                code_board_map.update(sb_doc["code_board_map"])
-                code_beta20_map.update(sb_doc["code_beta20_map"])
-                w3_by_mkt[mkt] = {
-                    "w3_sigs_orig": sb_doc["w3_sigs_orig"],
-                    "w3_sigs_p16": sb_doc["w3_sigs_p16"],
-                    "w3_sigs_matched": sb_doc.get("w3_sigs_matched", sb_doc["w3_sigs_p16"]),
-                }
-                w4_by_mkt[mkt] = sb_doc
-                signals_bundle_manifests[mkt] = file_sha256(sig_manifest_p)
-                sig_bundle_manifest_files.append(sig_manifest_p.name)
-                continue
+        if w3_bundle_p.is_file() and w3_manifest_p.is_file():
+            verify_checkpoint_manifest(w3_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+            wb_doc = pickle.loads(w3_bundle_p.read_bytes())
+            _merge_market_dicts(close_marks, wb_doc["close_marks"])
+            _merge_market_dicts(turnover_3m, wb_doc["turnover_3m"])
+            _merge_market_dicts(vol_bp, wb_doc["vol_bp"])
+            _merge_market_dicts(depth_rmb, wb_doc["depth_rmb"])
+            code_market_map.update(wb_doc["code_market_map"])
+            code_board_map.update(wb_doc["code_board_map"])
+            code_beta20_map.update(wb_doc["code_beta20_map"])
+            w3_by_mkt[mkt] = wb_doc
+            sig_bundle_manifest_files.append(w3_manifest_p.name)
+            continue
 
-            if w3_bundle_p.is_file() and w3_manifest_p.is_file():
-                verify_checkpoint_manifest(w3_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
-                wb_doc = pickle.loads(w3_bundle_p.read_bytes())
-                _merge_market_dicts(close_marks, wb_doc["close_marks"])
-                _merge_market_dicts(turnover_3m, wb_doc["turnover_3m"])
-                _merge_market_dicts(vol_bp, wb_doc["vol_bp"])
-                _merge_market_dicts(depth_rmb, wb_doc["depth_rmb"])
-                code_market_map.update(wb_doc["code_market_map"])
-                code_board_map.update(wb_doc["code_board_map"])
-                code_beta20_map.update(wb_doc["code_beta20_map"])
-                w3_by_mkt[mkt] = wb_doc
-                sig_bundle_manifest_files.append(w3_manifest_p.name)
-                continue
-
-            mkt_x_shm: _SharedArrayPool | None = None
-            mkt_x_spec: tuple[str, tuple[int, ...], str] | None = None
-            if market_bundles is not None:
-                bundle = market_bundles[mkt]
+        mkt_x_shm: _SharedArrayPool | None = None
+        mkt_x_spec: tuple[str, tuple[int, ...], str] | None = None
+        bundle: Any = None
+        tmp_lu: Any = None
+        tmp_ld: Any = None
+        try:
+            if market_bundles_w3 is not None:
+                bundle = market_bundles_w3[mkt]
             else:
                 use_shm_single = int(eff_w) > 1
-                reserve_cols = (
-                    estimate_wave4_attach_extra_cols(
-                        mkt, manifest_doc, attach_barra17=True, attach_sse340=(mkt == "XSHG")
-                    )
-                    if (use_shm_single and mkt == "XSHG")
-                    else 0
-                )
                 mkt_x_shm = _SharedArrayPool() if use_shm_single else None
-                bundle = load_market_panel_compact(
+                bundle = panel_loader_fn(
                     market=mkt,
                     dates=all_dates,
                     admitted_track_a_cols=w3_adm[mkt],
-                    registry=registry,
+                    registry=registry_w3,
                     s3=s3,
                     catalog=catalog,
-                    horizons=load_hs,
+                    horizons=(PRIMARY_SELECTION_HORIZON,),
                     prefetch_workers=min(4, max(1, eff_w)),
                     spot_check_minute_align=True,
                     x_shm_pool=mkt_x_shm,
-                    x_reserve_extra_cols=reserve_cols,
+                    x_reserve_extra_cols=0,
+                    snap_prefix_override=(S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1),
+                    cap_depth_proxy_at_400k=True,
                 )
                 mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
 
@@ -4093,7 +4319,7 @@ def _execute_step4b_joint_oof(
                 "fold_first_dates": oof_fold_starts,
                 "eval_dates_filter": eval_set,
                 "phase1_warmup_only": False,
-                "registry": registry,
+                "registry": registry_w3,
                 "cost_adapter": cost_adapter,
                 "book_entry_model": book_entry_model,
                 "pit_members": pit_members,
@@ -4148,85 +4374,75 @@ def _execute_step4b_joint_oof(
             verify_checkpoint_manifest(w3_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
             sig_bundle_manifest_files.append(w3_manifest_p.name)
             w3_by_mkt[mkt] = wb_doc
+        finally:
+            if mkt_x_shm is not None:
+                mkt_x_shm.close_and_unlink_all()
+            del bundle, tmp_lu, tmp_ld
+            gc.collect()
+            _malloc_trim_os()
 
-            if mkt == "XSHG":
-                live_xshg_bundle = bundle
-                live_xshg_x_shm = mkt_x_shm
-                live_xshg_x_spec = mkt_x_spec
-            else:
-                if mkt_x_shm is not None:
-                    mkt_x_shm.close_and_unlink_all()
-                del bundle, tmp_lu, tmp_ld
-                gc.collect()
-                _malloc_trim_os()
+    w3_sigs_orig = list(w3_by_mkt["XSHE"]["w3_sigs_orig"]) + list(w3_by_mkt["XSHG"]["w3_sigs_orig"])
+    w3_sigs_p16 = list(w3_by_mkt["XSHE"]["w3_sigs_p16"]) + list(w3_by_mkt["XSHG"]["w3_sigs_p16"])
+    w3_sigs_matched = list(w3_by_mkt["XSHE"]["w3_sigs_matched"]) + list(w3_by_mkt["XSHG"]["w3_sigs_matched"])
 
-        w3_sigs_orig = list(w3_by_mkt["XSHE"]["w3_sigs_orig"]) + list(w3_by_mkt["XSHG"]["w3_sigs_orig"])
-        w3_sigs_p16 = list(w3_by_mkt["XSHE"]["w3_sigs_p16"]) + list(w3_by_mkt["XSHG"]["w3_sigs_p16"])
-        w3_sigs_matched = list(w3_by_mkt["XSHE"]["w3_sigs_matched"]) + list(w3_by_mkt["XSHG"]["w3_sigs_matched"])
+    # 构建全市场 7 大切片权重与连续现货指数基准
+    code_meta, slice_weights, daily_lu, daily_ld = _build_universe_and_reference(
+        all_dates=all_dates,
+        eval_first_date=oof_dates[0],
+        close_marks=close_marks,
+        turnover_3m=turnover_3m,
+        vol_bp=vol_bp,
+        depth_rmb=depth_rmb,
+        pit_members=pit_members,
+        code_market_map=code_market_map,
+        code_board_map=code_board_map,
+        code_beta20_map=code_beta20_map,
+    )
+    spot_idx_marks = compute_chained_spot_index_marks(
+        dates=all_dates, combined_close_marks=close_marks, pit_members=pit_members,
+    )
 
-        # 构建全市场 7 大切片权重与连续现货指数基准
-        code_meta, slice_weights, daily_lu, daily_ld = _build_universe_and_reference(
-            all_dates=all_dates,
-            eval_first_date=oof_dates[0],
-            close_marks=close_marks,
-            turnover_3m=turnover_3m,
-            vol_bp=vol_bp,
-            depth_rmb=depth_rmb,
-            pit_members=pit_members,
-            code_market_map=code_market_map,
-            code_board_map=code_board_map,
-            code_beta20_map=code_beta20_map,
+    # 先跑原尺 mat_w3_orig 并立即执行 < 0.05 bp 硬对拍门禁（失败即停，0 个波次 4 OOF 折被触碰！）
+    mat_w3_orig = run_formal_oof_evaluation_matrix(
+        dates=oof_dates, universe=code_meta, slice_weights=slice_weights, signals=w3_sigs_orig,
+        daily_close_marks=close_marks, daily_limit_ups=daily_lu, daily_limit_downs=daily_ld,
+        daily_futures_marks=daily_fut_marks, daily_spot_index_marks=spot_idx_marks,
+        intraday_futures_marks=intraday_fut_marks, daily_futures_limit_states=daily_fut_limit_states,
+        locked_knees_by_slice=w3_knees,
+        slices=slices_use, include_100_0_diagnostic=True, primary_horizon=PRIMARY_SELECTION_HORIZON,
+        horizons_evaluated=("5m", "15m", "60m"), book_model=book_slice_model,
+        attach_degenerate_structural_refs=True,
+        target_ticket_rmb=30_000.0, min_notional_mode="sliced_20k_30k",
+        enable_w4_rmb_replacement=False,
+        expected_post_xshe_trials=8, expected_post_xshg_trials=3,
+        max_workers=matrix_workers,
+    )
+    w3_ref_arms = w3_summary_doc.get("arms", {})
+    w3_parity_diffs: dict[str, float] = {}
+    for ak, a_doc in mat_w3_orig["arms"].items():
+        if ak in w3_ref_arms:
+            got_m = float(np.mean(a_doc["daily_pure_t0_net_bp"]))
+            ref_m = float(w3_ref_arms[ak].get("daily_mean_pure_t0_net_bp", 0.0))
+            w3_parity_diffs[ak] = abs(got_m - ref_m)
+    max_w3_parity_err_bp = max(w3_parity_diffs.values()) if w3_parity_diffs else 0.0
+    w3_parity_soft_warning = bool(w3_parity_diffs and max_w3_parity_err_bp >= 1e-4)
+    if enforce_w3_parity and w3_parity_diffs and max_w3_parity_err_bp >= 0.05:
+        raise RuntimeError(
+            f"冻结波次 3 原尺重放均值偏离 summary.json >= 0.05 bp: max_diff={max_w3_parity_err_bp:.6e}"
         )
-        spot_idx_marks = compute_chained_spot_index_marks(
-            dates=all_dates, combined_close_marks=close_marks, pit_members=pit_members,
-        )
 
-        # 先跑原尺 mat_w3_orig 并立即执行 < 0.05 bp 硬对拍门禁（失败即停，0 个波次 4 OOF 折被触碰！）
-        mat_w3_orig = run_formal_oof_evaluation_matrix(
-            dates=oof_dates, universe=code_meta, slice_weights=slice_weights, signals=w3_sigs_orig,
-            daily_close_marks=close_marks, daily_limit_ups=daily_lu, daily_limit_downs=daily_ld,
-            daily_futures_marks=daily_fut_marks, daily_spot_index_marks=spot_idx_marks,
-            intraday_futures_marks=intraday_fut_marks, daily_futures_limit_states=daily_fut_limit_states,
-            locked_knees_by_slice=w3_knees,
-            slices=slices_use, include_100_0_diagnostic=True, primary_horizon=PRIMARY_SELECTION_HORIZON,
-            horizons_evaluated=("5m", "15m", "60m"), book_model=book_slice_model,
-            attach_degenerate_structural_refs=True,
-            target_ticket_rmb=30_000.0, min_notional_mode="sliced_20k_30k",
-            enable_w4_rmb_replacement=False,
-            expected_post_xshe_trials=8, expected_post_xshg_trials=3,
-            max_workers=matrix_workers,
-        )
-        w3_ref_arms = w3_summary_doc.get("arms", {})
-        w3_parity_diffs: dict[str, float] = {}
-        for ak, a_doc in mat_w3_orig["arms"].items():
-            if ak in w3_ref_arms:
-                got_m = float(np.mean(a_doc["daily_pure_t0_net_bp"]))
-                ref_m = float(w3_ref_arms[ak].get("daily_mean_pure_t0_net_bp", 0.0))
-                w3_parity_diffs[ak] = abs(got_m - ref_m)
-        max_w3_parity_err_bp = max(w3_parity_diffs.values()) if w3_parity_diffs else 0.0
-        w3_parity_soft_warning = bool(w3_parity_diffs and max_w3_parity_err_bp >= 1e-4)
-        if enforce_w3_parity and w3_parity_diffs and max_w3_parity_err_bp >= 0.05:
-            raise RuntimeError(
-                f"冻结波次 3 原尺重放均值偏离 summary.json >= 0.05 bp: max_diff={max_w3_parity_err_bp:.6e}"
-            )
-
-        # 阶段 2：波次 3 原尺门禁通过后，直接复用内存中 XSHG bundle/SHM 跑波次 4 XSHG，再重读一次 XSHE 跑波次 4 XSHE
-        for mkt, load_hs in (("XSHG", _XSHG_LOAD_HORIZONS), ("XSHE", _XSHE_LOAD_HORIZONS)):
-            if mkt in w4_by_mkt:
-                continue
-            sig_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle.pkl"
-            sig_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle_manifest.json"
-            mkt_x_shm = None
-            mkt_x_spec = None
-            if mkt == "XSHG" and live_xshg_bundle is not None:
-                bundle = live_xshg_bundle
-                mkt_x_shm = live_xshg_x_shm
-                mkt_x_spec = live_xshg_x_spec
-                live_xshg_bundle = None
-                live_xshg_x_shm = None
-                live_xshg_x_spec = None
-            elif market_bundles is not None:
-                bundle = market_bundles[mkt]
+    # 阶段 2：波次 3 原尺门禁通过后，逐市独立加载 Snap v3 与 registry_w4 跑波次 4（严禁复用阶段 1 Snap v1 面板/SHM）
+    for mkt, load_hs in (("XSHG", _XSHG_LOAD_HORIZONS), ("XSHE", _XSHE_LOAD_HORIZONS)):
+        if mkt in w4_by_mkt:
+            continue
+        sig_bundle_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle.pkl"
+        sig_manifest_p = ckpt_dir / f"step4b_{mkt.lower()}_signals_bundle_manifest.json"
+        mkt_x_shm = None
+        mkt_x_spec = None
+        bundle = None
+        try:
+            if market_bundles_w4 is not None:
+                bundle = market_bundles_w4[mkt]
             else:
                 use_shm_single = int(eff_w) > 1
                 reserve_cols = (
@@ -4236,12 +4452,17 @@ def _execute_step4b_joint_oof(
                     if use_shm_single
                     else 0
                 )
+                mkt_snap_pref = (
+                    str(w4_snap_pref_map[mkt])
+                    if (w4_snap_pref_map and mkt in w4_snap_pref_map)
+                    else (S3_XSHE_SNAP_V3 if mkt == "XSHE" else S3_XSHG_SNAP_V3)
+                )
                 mkt_x_shm = _SharedArrayPool() if use_shm_single else None
-                bundle = load_market_panel_compact(
+                bundle = panel_loader_fn(
                     market=mkt,
                     dates=all_dates,
                     admitted_track_a_cols=w3_adm[mkt],
-                    registry=registry,
+                    registry=registry_w4,
                     s3=s3,
                     catalog=catalog,
                     horizons=load_hs,
@@ -4249,117 +4470,114 @@ def _execute_step4b_joint_oof(
                     spot_check_minute_align=True,
                     x_shm_pool=mkt_x_shm,
                     x_reserve_extra_cols=reserve_cols,
+                    snap_prefix_override=mkt_snap_pref,
+                    cap_depth_proxy_at_400k=False,
                 )
                 mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
 
-            try:
-                att_kw: dict[str, Any] = {
-                    "s3": s3,
-                    "catalog": catalog,
-                    "max_date": DEV_MAX_DATE,
-                    "merged_feature_manifest": manifest_doc,
-                    "attach_barra17": True,
-                    "attach_sse340": (mkt == "XSHG"),
-                    "keep_existing_base_causal_cols": True,
-                    "prefetch_workers": prefetch_workers,
-                }
-                if mkt_x_spec is not None:
-                    att_kw["x_shm_spec"] = mkt_x_spec
-                if (
-                    mkt_x_shm is not None
-                    and mkt_x_spec is not None
-                    and attach_fn is attach_wave4_track2_features_to_panel
-                ):
-                    shm_obj_x = mkt_x_shm.get_shm("X")
-                    assert shm_obj_x is not None
-                    x_view = np.ndarray(mkt_x_spec[1], dtype=np.dtype(mkt_x_spec[2]), buffer=shm_obj_x.buf)
-                    try:
-                        att_kw["x_shm_view"] = x_view
-                        w4_att = attach_fn(bundle, **att_kw)
-                    finally:
-                        att_kw.pop("x_shm_view", None)
-                        del x_view
-                else:
-                    w4_att = attach_fn(bundle, **att_kw)
-
-                w4_run_kw: dict[str, Any] = {
-                    "mkt": mkt,
-                    "bundle": bundle,
-                    "fold_starts": oof_fold_starts,
-                    "eval_dates_set": eval_set,
-                    "stage": "step4-b-joint-oof",
-                    "r7_mb": r7_mb,
-                    "pit_members": pit_members,
-                    "book_model": book_slice_model,
-                    "workers": eff_w,
-                    "threads_per_worker": eff_tpw,
-                    "ckpt_dir": ckpt_dir,
-                    "ensemble_specs": ensemble_specs_use,
-                    "stopping_cfg": locked_stop_cfg,
-                    "phi_val": DEFAULT_PHI_SYNTHETIC,
-                    "intraday_1m_series": fut_bundle["intraday_1m_series"],
-                    "max_core_rows": 300_000,
-                    "max_val_rows": 150_000,
-                    "max_test_rows": None,
-                    "max_signals_per_fold": None,
-                }
-                if mkt_x_spec is not None:
-                    w4_run_kw["x_shm_spec"] = mkt_x_spec
-                if w4_market_runner_fn is _run_market_wave4_engine:
-                    w4_run_kw["exec_cost_phi_table"] = exec_cost_phi_table
-                m_res = w4_market_runner_fn(**w4_run_kw)
-            finally:
-                if mkt_x_shm is not None:
-                    mkt_x_shm.close_and_unlink_all()
-                del bundle
-                gc.collect()
-                _malloc_trim_os()
-
-            wb_m = w3_by_mkt[mkt]
-            sb_doc = {
-                "market": mkt,
-                "close_marks": wb_m["close_marks"],
-                "turnover_3m": wb_m["turnover_3m"],
-                "vol_bp": wb_m["vol_bp"],
-                "depth_rmb": wb_m["depth_rmb"],
-                "code_market_map": wb_m["code_market_map"],
-                "code_board_map": wb_m["code_board_map"],
-                "code_beta20_map": wb_m["code_beta20_map"],
-                "w3_sigs_orig": wb_m["w3_sigs_orig"],
-                "w3_sigs_p16": wb_m["w3_sigs_p16"],
-                "w3_sigs_matched": wb_m["w3_sigs_matched"],
-                "w4_sigs": m_res["signals"],
-                "w4_fold_audits": m_res["fold_audits"],
-                "w4_pkl_paths": [str(p) for p in m_res["pkl_paths"]],
-                "attach_audit": w4_att,
-                "km_audit": m_res["km_audit"],
-                "stop_telemetry": m_res["stop_and_q_telemetry"],
-                "dataset_reused_total": int(m_res["dataset_reused_total"]),
-                "marginal_cap_samples": m_res["marginal_cap_samples"],
-                "signals_by_fold_start": m_res.get("signals_by_fold_start", {}),
-                "mkt_drift_audit": m_res.get("mkt_drift_audit", {}),
+            att_kw: dict[str, Any] = {
+                "s3": s3,
+                "catalog": catalog,
+                "max_date": DEV_MAX_DATE,
+                "merged_feature_manifest": manifest_doc,
+                "attach_barra17": True,
+                "attach_sse340": (mkt == "XSHG"),
+                "keep_existing_base_causal_cols": True,
+                "prefetch_workers": prefetch_workers,
             }
-            tmp_sb = sig_bundle_p.with_suffix(".pkl.tmp")
-            tmp_sb.write_bytes(pickle.dumps(sb_doc, protocol=pickle.HIGHEST_PROTOCOL))
-            tmp_sb.replace(sig_bundle_p)
-            write_checkpoint_manifest(
-                sig_manifest_p,
-                git_revision=git_revision,
-                config_obj={"stage": "step4-b-signals-bundle", "market": mkt, "oof_dates": [oof_dates[0], oof_dates[-1], len(oof_dates)]},
-                pkl_paths=[sig_bundle_p],
-                stage=f"step4-b-signals-bundle-{mkt.lower()}",
-            )
-            verify_checkpoint_manifest(sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
-            signals_bundle_manifests[mkt] = file_sha256(sig_manifest_p)
-            sig_bundle_manifest_files.append(sig_manifest_p.name)
-            w4_by_mkt[mkt] = sb_doc
-            del m_res
+            if mkt_x_spec is not None:
+                att_kw["x_shm_spec"] = mkt_x_spec
+            if (
+                mkt_x_shm is not None
+                and mkt_x_spec is not None
+                and attach_fn is attach_wave4_track2_features_to_panel
+            ):
+                shm_obj_x = mkt_x_shm.get_shm("X")
+                assert shm_obj_x is not None
+                x_view = np.ndarray(mkt_x_spec[1], dtype=np.dtype(mkt_x_spec[2]), buffer=shm_obj_x.buf)
+                try:
+                    att_kw["x_shm_view"] = x_view
+                    w4_att = attach_fn(bundle, **att_kw)
+                finally:
+                    att_kw.pop("x_shm_view", None)
+                    del x_view
+            else:
+                w4_att = attach_fn(bundle, **att_kw)
+
+            w4_run_kw: dict[str, Any] = {
+                "mkt": mkt,
+                "bundle": bundle,
+                "fold_starts": oof_fold_starts,
+                "eval_dates_set": eval_set,
+                "stage": "step4-b-joint-oof",
+                "r7_mb": r7_mb,
+                "pit_members": pit_members,
+                "book_model": book_slice_model,
+                "workers": eff_w,
+                "threads_per_worker": eff_tpw,
+                "ckpt_dir": ckpt_dir,
+                "ensemble_specs": ensemble_specs_use,
+                "stopping_cfg": locked_stop_cfg,
+                "phi_val": DEFAULT_PHI_SYNTHETIC,
+                "intraday_1m_series": fut_bundle["intraday_1m_series"],
+                "max_core_rows": 300_000,
+                "max_val_rows": 150_000,
+                "max_test_rows": None,
+                "max_signals_per_fold": None,
+            }
+            if mkt_x_spec is not None:
+                w4_run_kw["x_shm_spec"] = mkt_x_spec
+            if w4_market_runner_fn is _run_market_wave4_engine:
+                w4_run_kw["exec_cost_phi_table"] = exec_cost_phi_table
+            m_res = w4_market_runner_fn(**w4_run_kw)
+        finally:
+            if mkt_x_shm is not None:
+                mkt_x_shm.close_and_unlink_all()
+            del bundle
             gc.collect()
             _malloc_trim_os()
-    finally:
-        if live_xshg_x_shm is not None:
-            live_xshg_x_shm.close_and_unlink_all()
-        live_xshg_bundle = None
+
+        wb_m = w3_by_mkt[mkt]
+        sb_doc = {
+            "market": mkt,
+            "close_marks": wb_m["close_marks"],
+            "turnover_3m": wb_m["turnover_3m"],
+            "vol_bp": wb_m["vol_bp"],
+            "depth_rmb": wb_m["depth_rmb"],
+            "code_market_map": wb_m["code_market_map"],
+            "code_board_map": wb_m["code_board_map"],
+            "code_beta20_map": wb_m["code_beta20_map"],
+            "w3_sigs_orig": wb_m["w3_sigs_orig"],
+            "w3_sigs_p16": wb_m["w3_sigs_p16"],
+            "w3_sigs_matched": wb_m["w3_sigs_matched"],
+            "w4_sigs": m_res["signals"],
+            "w4_fold_audits": m_res["fold_audits"],
+            "w4_pkl_paths": [str(p) for p in m_res["pkl_paths"]],
+            "attach_audit": w4_att,
+            "km_audit": m_res["km_audit"],
+            "stop_telemetry": m_res["stop_and_q_telemetry"],
+            "dataset_reused_total": int(m_res["dataset_reused_total"]),
+            "marginal_cap_samples": m_res["marginal_cap_samples"],
+            "signals_by_fold_start": m_res.get("signals_by_fold_start", {}),
+            "mkt_drift_audit": m_res.get("mkt_drift_audit", {}),
+        }
+        tmp_sb = sig_bundle_p.with_suffix(".pkl.tmp")
+        tmp_sb.write_bytes(pickle.dumps(sb_doc, protocol=pickle.HIGHEST_PROTOCOL))
+        tmp_sb.replace(sig_bundle_p)
+        write_checkpoint_manifest(
+            sig_manifest_p,
+            git_revision=git_revision,
+            config_obj={"stage": "step4-b-signals-bundle", "market": mkt, "oof_dates": [oof_dates[0], oof_dates[-1], len(oof_dates)]},
+            pkl_paths=[sig_bundle_p],
+            stage=f"step4-b-signals-bundle-{mkt.lower()}",
+        )
+        verify_checkpoint_manifest(sig_manifest_p, pkl_dir=ckpt_dir, expected_git_revision=git_revision)
+        signals_bundle_manifests[mkt] = file_sha256(sig_manifest_p)
+        sig_bundle_manifest_files.append(sig_manifest_p.name)
+        w4_by_mkt[mkt] = sb_doc
+        del m_res
+        gc.collect()
+        _malloc_trim_os()
 
     w4_sigs: list[CandidateSignal] = []
     w4_fold_audits: list[dict[str, Any]] = []
@@ -4743,6 +4961,7 @@ def execute_wave4_stage(
     watch_max_hours: float | None = None,
     prefetch_workers: int = 8,
     max_warmup_days: int | None = None,
+    snap_prefix_by_market: Mapping[str, str] | None = None,
     step4b_deps: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """统一执行入口：严格隔离阶段 A（真实面板 0 OOF / 0 SQL）与受门控 Step 4.B 终考。"""
@@ -4779,6 +4998,7 @@ def execute_wave4_stage(
             w3_adm=None,
             r7_mb=None,
             t0=t0,
+            snap_prefix_by_market=snap_prefix_by_market,
             step4b_deps=step4b_deps,
         )
 
@@ -4873,6 +5093,7 @@ def execute_wave4_stage(
             max_test_rows=None,
             max_signals_per_fold=None,
             prefetch_workers=prefetch_workers,
+            snap_prefix_by_market=snap_prefix_by_market,
         )
         eng_s = time.monotonic() - t_eng0
         peak_gib = _peak_rss_gib()
@@ -4962,6 +5183,7 @@ def execute_wave4_stage(
             max_test_rows=None,
             max_signals_per_fold=None,
             prefetch_workers=prefetch_workers,
+            snap_prefix_by_market=snap_prefix_by_market,
         )
         nl_proj = compute_nonlinear_308d_oof_projection(
             load_seconds=float(eng_res["load_total_seconds"]),
@@ -5115,6 +5337,7 @@ def execute_wave4_stage(
             max_test_rows=None,
             max_signals_per_fold=None,
             prefetch_workers=prefetch_workers,
+            snap_prefix_by_market=snap_prefix_by_market,
         )
         eng_s = time.monotonic() - t_eng0
 
