@@ -1691,15 +1691,23 @@ def test_f3_w4_p16_uses_raw_bundle_quotes_no_double_slippage() -> None:
 def test_f4a_lcb_fallback_not_identity_and_full_d_val_with_post_selection() -> None:
     from research.t0_wave4_joint_oof.decay_curve_engine import _apply_lcb_calibration
 
-    raw = np.array([20.0, 20.0, 20.0], dtype=np.float64)
+    # R1-P0-6: 收缩兜底公式 (1-w)*mu_prior + w*(raw+bias) - sz*se_pred（非恒等式，且不将强正信号硬压成负值）
+    raw = np.array([60.0, 60.0, 60.0], dtype=np.float64)
     res_fb = _apply_lcb_calibration(
         raw,
-        {"lcb_floor_bp": 0.0, "bias_offset_bp": -1.0, "se_bp": 2.0, "sidak_z": 2.44},
+        {"mu_prior_bp": 0.0, "bias_offset_bp": -1.0, "se_pred_bp": 2.0, "sidak_z": 2.44, "shrinkage_w": 0.5},
         None,
     )
-    # floor_v = 0.0 < raw + bias - sz * se = 14.12 -> 必须取保守下界 0.0，绝非恒等式 14.12
-    np.testing.assert_allclose(res_fb, 0.0, atol=1e-12)
-    assert np.all(res_fb < (20.0 - 1.0 - 2.44 * 2.0))
+    expected_fb = 0.5 * 0.0 + 0.5 * (60.0 - 1.0) - 2.44 * 2.0
+    np.testing.assert_allclose(res_fb, expected_fb, atol=1e-12)
+    assert np.all(res_fb > 0.0)
+    assert np.all(res_fb < (60.0 - 1.0 - 2.44 * 2.0))
+    res_zero = _apply_lcb_calibration(
+        np.array([0.0], dtype=np.float64),
+        {"mu_prior_bp": 0.0, "bias_offset_bp": 0.0, "se_pred_bp": 2.0, "sidak_z": 2.44, "shrinkage_w": 0.5},
+        None,
+    )
+    assert res_zero[0] <= 0.0
 
     # calibrate_post_selection_horizon_d_val 使用全量有效 D_val 行并支持 > 8 桶 PAVA
     rng = np.random.default_rng(7)
@@ -3174,7 +3182,7 @@ def test_p0_v3_hazard_no_cliff_dval_split_and_arch2_floor() -> None:
     assert len(sigs_no_cliff) == 1
     assert sigs_no_cliff[0].gross_edge_lcb_bp < 120.0
 
-    # 2) P0-16(b)：D_val 40% / 1d purge / 60% 净化切分（>= 6 个唯一日），< 6 日时显式披露回退
+    # 2) R1-P0-6：仅当 >= 18 个唯一日时执行 D_val 40% / 1d purge / 60% 净化切分；< 18 日改用固定保守 80 轮无早停复用
     rng = np.random.default_rng(7)
     n_c, n_v = 120, 120
     Xc = rng.normal(size=(n_c, 3)).astype(np.float32)
@@ -3195,27 +3203,31 @@ def test_p0_v3_hazard_no_cliff_dval_split_and_arch2_floor() -> None:
         "cont_mid_targets": {"15m": y_v},
         "hazard_targets": {"15m": np.zeros(n_v)},
     }
-    val_days_10 = np.repeat(np.array([f"2024-06-{i:02d}" for i in range(11, 21)], dtype=object), 12)
+    val_days_20 = np.repeat(np.array([f"2024-06-{i:02d}" for i in range(1, 21)], dtype=object), 6)
     r_split = fit_predict_wave4_asymmetric_fold(
-        market="XSHE", regime="grid18", side="buy", feature_names=("f0", "f1", "f2"),
+        market="XSHE", regime="unified_intraday", side="buy", feature_names=("f0", "f1", "f2"),
         X_core=Xc, X_val=Xv, X_test=Xv[:5], targets_core=t_core, targets_val=t_val,
-        val_dates=val_days_10, threads_per_worker=1, num_boost_round=15, early_stopping_rounds=5,
+        val_dates=val_days_20, threads_per_worker=1, num_boost_round=120, early_stopping_rounds=5,
         ensemble_specs=((0, 7, 3),), min_bin_obs=10,
     )
     assert r_split["fold_audit"]["d_val_split_mode"] == "purged_40_1d_60"
-    assert r_split["fold_audit"]["d_val_es_days"] == 4
+    assert r_split["fold_audit"]["early_stopping_enabled"] is True
+    assert r_split["fold_audit"]["d_val_es_days"] == 8
     assert r_split["fold_audit"]["d_val_purge_days"] == 1
-    assert r_split["fold_audit"]["d_val_cal_days"] == 5
+    assert r_split["fold_audit"]["d_val_cal_days"] == 11
     assert r_split["fold_audit"]["pava_uses_marginal_per_horizon"] is True
 
-    val_days_4 = np.repeat(np.array(["2024-06-11", "2024-06-12", "2024-06-13", "2024-06-14"], dtype=object), 30)
+    val_days_12 = np.repeat(np.array([f"2024-06-{i:02d}" for i in range(11, 23)], dtype=object), 10)
     r_fb = fit_predict_wave4_asymmetric_fold(
-        market="XSHE", regime="grid18", side="buy", feature_names=("f0", "f1", "f2"),
+        market="XSHE", regime="unified_intraday", side="buy", feature_names=("f0", "f1", "f2"),
         X_core=Xc, X_val=Xv, X_test=Xv[:5], targets_core=t_core, targets_val=t_val,
-        val_dates=val_days_4, threads_per_worker=1, num_boost_round=15, early_stopping_rounds=5,
+        val_dates=val_days_12, threads_per_worker=1, num_boost_round=120, early_stopping_rounds=5,
         ensemble_specs=((0, 7, 3),), min_bin_obs=10,
     )
-    assert r_fb["fold_audit"]["d_val_split_mode"] == "shared_fallback_lt6_days"
+    assert r_fb["fold_audit"]["d_val_split_mode"] == "fixed_80_rounds_full_dval_cal_lt18_days"
+    assert r_fb["fold_audit"]["early_stopping_enabled"] is False
+    assert r_fb["fold_audit"]["eff_num_boost_round"] == 80
+    assert r_fb["fold_audit"]["d_val_cal_days"] == 12
 
     # 3) P0-17(a)：ARCH2 arch2_min_f_fut=0.10 保留 f=0.0 诊断点且拐点严格 >= 0.10
     curves = scan_warmup_capital_curves(

@@ -36,7 +36,10 @@ from research.t0_track_b.panel_v2_schema import (
     FLAG_ENTRY_NEXT_BUY_LOCKED,
     FLAG_ENTRY_NEXT_SELL_LOCKED,
 )
-from research.t0_wave3_joint_oof.data_loader import load_authoritative_pit_daily_limits_and_adj
+from research.t0_wave3_joint_oof.data_loader import (
+    MarketPanelBundle,
+    load_authoritative_pit_daily_limits_and_adj,
+)
 
 from .continuous_sizing import (
     evaluate_q_execution_and_objective,
@@ -803,90 +806,561 @@ def run_zero_alpha_single_ledger_identity_check(*, tol_rmb: float = 1e-6) -> dic
     }
 
 
+def run_thin_book_never_f5_locked_check() -> dict[str, Any]:
+    """L0-4 (R1-P0-2/8)：验证 Snap v4 双市对称薄盘口 (<100k) 永不误判为 F5 锁死或污染 hazard，且正常平仓守恒。"""
+    from research.t0_relay_ledger.dynamic_t1_ledger import DEFAULT_ACK_LAG_NS
+    from research.t0_wave3_joint_oof.data_loader import FLAG_OPEN5M_RCLOCK_TIMELY
+    from research.t0_wave4_joint_oof.continuous_sizing import build_stock_ex_ante_sweep_curve
+    from research.t0_wave4_joint_oof.orchestrator import _build_signals_from_predictions, _is_entry_locked_flag
+
+    t0 = 10 * 3600 * SECOND_NS
+    t_exit = t0 + 15 * 60 * SECOND_NS
+    day_s = "2024-06-24"
+    results_by_market: dict[str, dict[str, Any]] = {}
+
+    for mkt, code, board, b_id in (("XSHE", "000001", "00", 2), ("XSHG", "600000", "60", 0)):
+        # 验证双市对称解锁语义：FLAG_OPEN5M_RCLOCK_TIMELY=128 且无物理空侧/封板位 -> buy/sell 均不锁
+        sf_thin = int(FLAG_BOOK_VALID | FLAG_OPEN5M_RCLOCK_TIMELY)
+        assert _is_entry_locked_flag(sf_thin, mkt, "buy", is_snap_v4=True) is False
+        assert _is_entry_locked_flag(sf_thin, mkt, "sell", is_snap_v4=True) is False
+
+        # 平盘 10.00 元 (涨跌停 9.00/11.00)，十档深度 60,000 RMB (<100k)
+        curve = build_stock_ex_ante_sweep_curve(4.0, 12.0, 60_000.0, base_half_spread_bp=5.0)
+        assert curve is not None and len(curve[0]) == 3
+
+        bundle = MarketPanelBundle(
+            market=mkt,
+            dates=(day_s,),
+            feature_names=("snap_spread_bp",),
+            X=np.array([[10.0]], dtype=np.float32),
+            l2_valid_mask=np.array([1.0], dtype=np.float32),
+            day_idx=np.array([0], dtype=np.int32),
+            code_id=np.array([0], dtype=np.int32),
+            codes_vocab=(code,),
+            board_code=np.array([b_id], dtype=np.uint8),
+            slot_id=np.array([0], dtype=np.uint8),
+            trigger_kind=np.array([0], dtype=np.uint8),
+            decision_at_ns=np.array([t0], dtype=np.int64),
+            state_flags=np.array([sf_thin], dtype=np.uint8),
+            pre_bid1=np.array([9.995], dtype=np.float32),
+            pre_ask1=np.array([10.005], dtype=np.float32),
+            last_price=np.array([10.0], dtype=np.float32),
+            turnover_1m_rmb=np.array([200_000.0], dtype=np.float32),
+            turnover_3m_rmb=np.array([600_000.0], dtype=np.float32),
+            entry_1m_vwap=np.array([10.005], dtype=np.float32),
+            entry_1m_volume=np.array([20_000.0], dtype=np.float32),
+            entry_next_snap_bid1=np.array([9.995], dtype=np.float32),
+            entry_next_snap_ask1=np.array([10.005], dtype=np.float32),
+            entry_buy_sweep_extra_bp=np.array([4.0], dtype=np.float32),
+            entry_sell_sweep_extra_bp=np.array([4.0], dtype=np.float32),
+            spread_bp=np.array([10.0], dtype=np.float32),
+            snap_l10_imb=np.array([0.0], dtype=np.float32),
+            snap_flow_signed_15s=np.array([0.0], dtype=np.float32),
+            snap_flow_signed_60s=np.array([0.0], dtype=np.float32),
+            snap_book_slope_buy=np.array([1.0], dtype=np.float32),
+            snap_book_slope_sell=np.array([1.0], dtype=np.float32),
+            dist_to_limit_up_bp=np.array([1000.0], dtype=np.float32),
+            dist_to_limit_down_bp=np.array([1000.0], dtype=np.float32),
+            beta_20d_mkt=np.array([1.0], dtype=np.float32),
+            beta_h_by_horizon={"15m": np.array([1.0], dtype=np.float32)},
+            exit_data_by_horizon={
+                "15m": {
+                    "bid1": np.array([10.05], dtype=np.float32),
+                    "ask1": np.array([10.06], dtype=np.float32),
+                    "vwap_1m": np.array([10.055], dtype=np.float32),
+                    "next_bid1": np.array([10.05], dtype=np.float32),
+                    "next_ask1": np.array([10.06], dtype=np.float32),
+                    "buy_locked": np.array([False], dtype=bool),
+                    "sell_locked": np.array([False], dtype=bool),
+                    "exit_at_ns": np.array([t_exit], dtype=np.int64),
+                }
+            },
+            daily_close_marks={day_s: {code: 10.0}},
+            daily_turnover_3m={day_s: {code: 600_000.0}},
+            daily_vol_bp={day_s: {code: 100.0}},
+            daily_depth_proxy_rmb={day_s: {code: 60_000.0}},
+            pre_d10_ask_rmb=np.array([60_000.0], dtype=np.float32),
+            pre_d10_bid_rmb=np.array([60_000.0], dtype=np.float32),
+            entry_next_d10_ask_rmb=np.array([60_000.0], dtype=np.float32),
+            entry_next_d10_bid_rmb=np.array([60_000.0], dtype=np.float32),
+            pre_buy_sweep_25k_bp=np.array([4.0], dtype=np.float32),
+            pre_buy_sweep_100k_bp=np.array([12.0], dtype=np.float32),
+            pre_sell_sweep_25k_bp=np.array([4.0], dtype=np.float32),
+            pre_sell_sweep_100k_bp=np.array([12.0], dtype=np.float32),
+            has_open5m_rclock_timely_flag=True,
+            is_snap_v4=True,
+        )
+        # 检查标签层 hazard_target == 0.0
+        tgt = build_dual_anchor_horizon_targets(
+            market=mkt,
+            side="buy",
+            pre_bid1=bundle.pre_bid1,
+            pre_ask1=bundle.pre_ask1,
+            entry_next_bid1=bundle.entry_next_snap_bid1,
+            entry_next_ask1=bundle.entry_next_snap_ask1,
+            entry_buy_sweep_extra_bp=bundle.entry_buy_sweep_extra_bp,
+            entry_sell_sweep_extra_bp=bundle.entry_sell_sweep_extra_bp,
+            entry_1m_vwap=bundle.entry_1m_vwap,
+            spread_bp=bundle.spread_bp,
+            limit_down_px=np.array([9.0], dtype=np.float64),
+            limit_up_px=np.array([11.0], dtype=np.float64),
+            exit_by_horizon=bundle.exit_data_by_horizon,
+            horizon_source_types={"15m": "r_clock_l10"},
+            day_idx=bundle.day_idx,
+            f5_settle_day_idx=np.array([0], dtype=np.int32),
+            is_f5_locked=np.array([False], dtype=bool),
+            cutoff_limit_ret_bp=np.array([0.0], dtype=np.float64),
+            realized_f5_ret_bp=np.array([0.0], dtype=np.float64),
+            markets=np.array([mkt], dtype=object),
+            boards=np.array([board], dtype=object),
+            boundary_day_idx=1,
+            purge_days=0,
+            r7_by_market_board={},
+        )
+        haz_v = float(tgt["hazard_targets"]["15m"][0])
+        assert haz_v == 0.0, f"{mkt} 薄盘口 hazard_target 被污染: {haz_v}"
+
+        sigs, _info = _build_signals_from_predictions(
+            market=mkt,
+            side="buy",
+            regime="unified_intraday",
+            test_rows=np.array([0], dtype=np.int32),
+            bundle=bundle,
+            pred_entry_lcb_by_h={"15m": np.array([35.0], dtype=np.float64)},
+            pred_haz_by_h={"15m": np.array([0.0], dtype=np.float64)},
+            r7_by_market_board={},
+            lim_up={day_s: {code: 11.0}},
+            lim_dn={day_s: {code: 9.0}},
+            phi_val=0.70,
+            prior_t3m_row=np.array([600_000.0], dtype=np.float32),
+            prior_depth_row=np.array([60_000.0], dtype=np.float32),
+        )
+        assert len(sigs) == 1, f"{mkt} 薄盘口未发射有效信号"
+        sig = sigs[0]
+        assert sig.is_exit_f5_locked is False
+        assert sig.suggested_order_rmb > 0.0
+        assert sig.entry_filled_ratio > 0.0
+
+        ld = DynamicT1RelayLedger(
+            current_date=day_s,
+            initial_equity_rmb=INITIAL_EQUITY_RMB,
+            initial_free_cash_rmb=5_000_000.0,
+            initial_settled_shares={code: 9_500_000},
+            initial_marks={code: 10.0},
+            limit_up_prices={code: 11.0},
+            limit_down_prices={code: 9.0},
+            code_boards={code: board},
+            ack_lag_ns=DEFAULT_ACK_LAG_NS,
+        )
+        res = ld.run_signal_stream(
+            trading_dates=[day_s],
+            signals=[sig],
+            daily_close_marks={day_s: {code: 10.0}},
+            daily_limit_ups={day_s: {code: 11.0}},
+            daily_limit_downs={day_s: {code: 9.0}},
+            target_ticket_rmb=None,
+            min_notional_mode="continuous_q_star",
+            enable_w4_waterfilling_q_star=True,
+        )
+        sm = res["summary"]
+        assert int(sm["filled_entries"]) == 1
+        assert int(sm["filled_exits"]) == 1
+        assert int(sm["f5_locked_events"]) == 0
+        assert int(sm["unresolved_open_legs"]) == 0
+        assert float(sm["max_conservation_err_rmb"]) < 1e-6
+        results_by_market[mkt] = {
+            "hazard_target": haz_v,
+            "is_f5_locked": bool(sig.is_exit_f5_locked),
+            "suggested_order_rmb": float(sig.suggested_order_rmb),
+            "filled_entries": int(sm["filled_entries"]),
+            "filled_exits": int(sm["filled_exits"]),
+            "f5_locked_events": int(sm["f5_locked_events"]),
+            "max_conservation_err_rmb": float(sm["max_conservation_err_rmb"]),
+        }
+    return {
+        "passed": True,
+        "depth_rmb_tested": 60_000.0,
+        "markets": results_by_market,
+    }
+
+
+def run_minute_staleness_lunch_firewall_rclock0935_and_6betah_check() -> dict[str, Any]:
+    """L0-5 (R1-P0-1/3/7/8)：验证午休防火墙、90s 新鲜度门、1m 侧车命中、09:35:05 R-clock 拥堵屏蔽与 6 期限 beta_h。"""
+    import io
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from research.t0_eval_fixture.dev_catalog import DevSealedCatalog
+    from research.t0_wave3_joint_oof.data_loader import (
+        ALL_6_BETA_H_COLS,
+        ALL_6_BETA_H_HORIZONS,
+        DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+        FLAG_OPEN5M_RCLOCK_TIMELY,
+        S3_XSHE_SNAP_V4,
+        S3_XSHG_L2_V3,
+        S3_XSHG_SNAP_V4,
+        SNAP_V4_RCLOCK_FEATURE_COLS,
+        _vectorized_align_minute_table,
+        build_authoritative_plugin_registry,
+        load_market_panel_compact,
+    )
+    from research.t0_wave4_joint_oof.feature_mount import (
+        S3_SSE340_COLLECTION,
+        S3_W4_TRACK2,
+        W4_DAILY_COLS,
+        W4_MINUTE_COLS,
+        attach_wave4_track2_features_to_panel,
+    )
+    from research.t0_track_b.panel_v2_schema import AUCTION_TWO_SEG_COLS, BASE_SNAPSHOT_V2_COLS, ETF_159_LEAD_COLS, HORIZON_NAMES_V2
+    from research.t0_wave2.dual_base_synthesis_v1 import BRIDGE_DAILY_ALPHA_COLS
+    from hashlib import sha256 as _sha256
+
+    def _pb(tbl: pa.Table) -> bytes:
+        buf = io.BytesIO()
+        pq.write_table(tbl, buf)
+        return buf.getvalue()
+
+    day_s = "2024-06-24"
+    # A/B/C: 午休防火墙 (13:03 vs 11:20), 90s 过期防火墙 (13:49:30 vs 13:25), 新鲜命中 (13:49:30 vs 13:49:00)
+    t_1120 = (11 * 3600 + 20 * 60) * SECOND_NS
+    t_1303 = (13 * 3600 + 3 * 60) * SECOND_NS
+    t_1325 = (13 * 3600 + 25 * 60) * SECOND_NS
+    t_1349 = (13 * 3600 + 49 * 60) * SECOND_NS
+    t_134930 = t_1349 + 30 * SECOND_NS
+
+    min_tbl_lunch = pa.table({
+        "code": ["600000"],
+        "bar_end_ns": np.array([t_1120], dtype=np.int64),
+        "fut_avail_ns": np.array([t_1120], dtype=np.int64),
+        "w4_s1_price_vol_elasticity_5m": np.array([2.5], dtype=np.float32),
+    })
+    m_lunch, _, _, st_lunch = _vectorized_align_minute_table(
+        dec_codes=np.array(["600000"], dtype=object),
+        dec_ns=np.array([t_1303], dtype=np.int64),
+        dec_is_grid=np.array([False]),
+        min_table=min_tbl_lunch,
+        feat_cols=("w4_s1_price_vol_elasticity_5m",),
+        day_str=day_s,
+        spot_check_fn_enabled=False,
+        enforce_same_half_day=True,
+        max_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+    )
+    assert np.isnan(m_lunch[0, 0]) and st_lunch["lunch_blocked_rows"] == 1
+
+    min_tbl_stale = pa.table({
+        "code": ["600000", "600000"],
+        "bar_end_ns": np.array([t_1325, t_1349], dtype=np.int64),
+        "fut_avail_ns": np.array([t_1325, t_1349], dtype=np.int64),
+        "w4_s1_price_vol_elasticity_5m": np.array([3.5, 7.5], dtype=np.float32),
+    })
+    m_stale, _, _, st_stale = _vectorized_align_minute_table(
+        dec_codes=np.array(["600000"], dtype=object),
+        dec_ns=np.array([t_134930], dtype=np.int64),
+        dec_is_grid=np.array([False]),
+        min_table=min_tbl_stale.slice(0, 1),
+        feat_cols=("w4_s1_price_vol_elasticity_5m",),
+        day_str=day_s,
+        spot_check_fn_enabled=False,
+        enforce_same_half_day=True,
+        max_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+    )
+    assert np.isnan(m_stale[0, 0]) and st_stale["stale_blocked_rows"] == 1
+
+    m_fresh, _, _, st_fresh = _vectorized_align_minute_table(
+        dec_codes=np.array(["600000"], dtype=object),
+        dec_ns=np.array([t_134930], dtype=np.int64),
+        dec_is_grid=np.array([False]),
+        min_table=min_tbl_stale,
+        feat_cols=("w4_s1_price_vol_elasticity_5m",),
+        day_str=day_s,
+        spot_check_fn_enabled=False,
+        enforce_same_half_day=True,
+        max_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+    )
+    assert np.isclose(float(m_fresh[0, 0]), 7.5) and st_fresh["hit_rows"] == 1
+
+    # D & E: Snap v4 flag_open5m_rclock_timely==0 屏蔽 09:40 SSE340/SZSE344/*_0935，且 6 列 beta_h 全部可区分加载
+    t_0940 = (9 * 3600 + 40 * 60) * SECOND_NS
+    expected_betas = {
+        "3m": 0.80,
+        "5m": 0.95,
+        "15m": 1.10,
+        "30m": 1.25,
+        "60m": 1.40,
+        "session_end": 1.65,
+    }
+    sse_all_340_cols = [f"sse_f_{i:03d}__win_0930_0935" for i in range(340)]
+    sse_col = sse_all_340_cols[0]
+    reg = build_authoritative_plugin_registry(
+        {
+            "w3_d130_tplusone_gainmass_0935": 34_505_000_000_000,
+            "overnight_gap_barra_resid_bp": 34_200_000_000_000,
+        },
+        strict=False,
+    )
+
+    def _snap_v4_bytes(code_s: str, b_id: int) -> bytes:
+        cols: dict[str, Any] = {
+            "date": [day_s, day_s],
+            "code": [code_s, code_s],
+            "market_board": np.array([b_id, b_id], dtype=np.uint8),
+            "trigger_kind": np.array([0, 0], dtype=np.uint8),
+            "slot_id": np.array([0, 1], dtype=np.uint8),
+            "state_flags": np.array([FLAG_BOOK_VALID, FLAG_BOOK_VALID | FLAG_OPEN5M_RCLOCK_TIMELY], dtype=np.uint8),
+            "exit_lock_flags": np.array([0, 0], dtype=np.uint32),
+            "decision_at_ns": np.array([t_0940, t_0940 + 60 * SECOND_NS], dtype=np.int64),
+            "pre_bid1": np.array([10.0, 10.0], dtype=np.float32),
+            "pre_ask1": np.array([10.01, 10.01], dtype=np.float32),
+            "last_price": np.array([10.0, 10.0], dtype=np.float32),
+            "turnover_1m_rmb": np.array([1_000_000.0, 1_000_000.0], dtype=np.float32),
+            "turnover_3m_rmb": np.array([3_000_000.0, 3_000_000.0], dtype=np.float32),
+            "entry_1m_vwap": np.array([10.01, 10.01], dtype=np.float32),
+            "entry_1m_volume": np.array([100_000.0, 100_000.0], dtype=np.float32),
+            "close_1456_bid1": np.array([10.05, 10.05], dtype=np.float32),
+            "close_1456_ask1": np.array([10.06, 10.06], dtype=np.float32),
+            "entry_next_snap_bid1": np.array([10.0, 10.0], dtype=np.float32),
+            "entry_next_snap_ask1": np.array([10.02, 10.02], dtype=np.float32),
+            "entry_buy_sweep_extra_bp": np.array([1.2, 1.2], dtype=np.float32),
+            "entry_sell_sweep_extra_bp": np.array([1.1, 1.1], dtype=np.float32),
+            "pre_d10_ask_rmb": np.array([1_200_000.0, 1_200_000.0], dtype=np.float32),
+            "pre_d10_bid_rmb": np.array([1_100_000.0, 1_100_000.0], dtype=np.float32),
+            "entry_next_d10_ask_rmb": np.array([1_200_000.0, 1_200_000.0], dtype=np.float32),
+            "entry_next_d10_bid_rmb": np.array([1_100_000.0, 1_100_000.0], dtype=np.float32),
+            "pre_buy_sweep_25k_bp": np.array([1.0, 1.0], dtype=np.float32),
+            "pre_buy_sweep_100k_bp": np.array([3.0, 3.0], dtype=np.float32),
+            "pre_sell_sweep_25k_bp": np.array([1.0, 1.0], dtype=np.float32),
+            "pre_sell_sweep_100k_bp": np.array([3.0, 3.0], dtype=np.float32),
+        }
+        for c_rc in SNAP_V4_RCLOCK_FEATURE_COLS:
+            cols[c_rc] = np.array([4.5, 4.5], dtype=np.float32)
+        for c_v2 in (*BASE_SNAPSHOT_V2_COLS, *AUCTION_TWO_SEG_COLS, *ETF_159_LEAD_COLS):
+            cols.setdefault(c_v2, np.array([2.0, 2.0], dtype=np.float32))
+        for h_v2 in HORIZON_NAMES_V2:
+            cols[f"exit_{h_v2}_bid1"] = np.array([10.02, 10.02], dtype=np.float32)
+            cols[f"exit_{h_v2}_ask1"] = np.array([10.03, 10.03], dtype=np.float32)
+            cols[f"exit_{h_v2}_vwap_1m"] = np.array([10.025, 10.025], dtype=np.float32)
+            cols[f"exit_{h_v2}_next_bid1"] = np.array([10.02, 10.02], dtype=np.float32)
+            cols[f"exit_{h_v2}_next_ask1"] = np.array([10.03, 10.03], dtype=np.float32)
+        tbl = pa.table(cols).replace_schema_metadata({b"t0fp_panel_schema": b"snap_v4_448b"})
+        return _pb(tbl)
+
+    daily_w3_sh = _pb(pa.table({
+        "date": [day_s],
+        "code": ["600000"],
+        "beta_20d_mkt": np.array([1.0], dtype=np.float32),
+        **{f"beta_h_{hk}": np.array([bv], dtype=np.float32) for hk, bv in expected_betas.items()},
+        "overnight_gap_barra_resid_bp": np.array([1.0], dtype=np.float32),
+        "w3_d130_tplusone_gainmass_0935": np.array([8.8], dtype=np.float32),
+    }))
+    daily_w3_sz = _pb(pa.table({
+        "date": [day_s],
+        "code": ["000001"],
+        "beta_20d_mkt": np.array([1.0], dtype=np.float32),
+        **{f"beta_h_{hk}": np.array([bv], dtype=np.float32) for hk, bv in expected_betas.items()},
+        "overnight_gap_barra_resid_bp": np.array([1.0], dtype=np.float32),
+        "w3_d130_tplusone_gainmass_0935": np.array([8.8], dtype=np.float32),
+    }))
+    w2_sz_cols: dict[str, Any] = {"date": [day_s], "code": ["000001"], "morning_szse344_prior_score_raw": np.array([5.5], dtype=np.float32)}
+    for c_w2 in BRIDGE_DAILY_ALPHA_COLS:
+        if c_w2 not in ("morning_szse344_prior_score_decayed", "overnight_gap_barra_resid_bp"):
+            w2_sz_cols[c_w2] = np.array([1.0], dtype=np.float32)
+    sse_raw = _pb(pa.table({
+        "date": [day_s],
+        "code": ["600000"],
+        **{c: np.array([9.9], dtype=np.float32) for c in sse_all_340_cols},
+    }))
+    w4_d_sh = _pb(pa.table({"date": [day_s], "code": ["600000"], **{c: np.array([1.5], dtype=np.float32) for c in W4_DAILY_COLS}}))
+    w4_m_sh = _pb(pa.table({
+        "code": ["600000"],
+        "bar_end_ns": np.array([t_0940], dtype=np.int64),
+        "fut_avail_ns": np.array([t_0940], dtype=np.int64),
+        **{c: np.array([2.2], dtype=np.float32) for c in W4_MINUTE_COLS},
+    }))
+    objs = {
+        f"{S3_XSHG_SNAP_V4}/{day_s}.parquet": _snap_v4_bytes("600000", 0),
+        f"{S3_XSHE_SNAP_V4}/{day_s}.parquet": _snap_v4_bytes("000001", 2),
+        "outputs/sirui/imported/wangly/t0fp-wave3/track-a-factors-20261223/daily_priors_w3_xshg.parquet": daily_w3_sh,
+        "outputs/sirui/imported/wangly/t0fp-wave3/track-a-factors-20261223/daily_priors_w3_xshe.parquet": daily_w3_sz,
+        "outputs/sirui/imported/wangly/t0fp-wave2/track-c-xshe-clean-bridge-20261223/daily_priors.parquet": _pb(pa.table(w2_sz_cols)),
+        f"{S3_W4_TRACK2}/daily_priors_w4_xshg.parquet": w4_d_sh,
+        f"{S3_W4_TRACK2}/minute_features_w4_xshg/{day_s}.parquet": w4_m_sh,
+        S3_SSE340_COLLECTION: json.dumps({
+            "schema_version": 1, "exchange": "XSHG", "columns": sse_all_340_cols,
+            "banks": [{"root": "/home/wenjie/hdd-store/outputs/sirui/b0", "dates": [day_s]}],
+        }).encode("utf-8"),
+        f"outputs/sirui/b0/model328/shards/date={day_s}.parquet": sse_raw,
+        f"outputs/sirui/b0/day_receipts/{day_s}/model328/receipt.json": json.dumps({
+            "artifacts": [{"role": "panel", "sha256": _sha256(sse_raw).hexdigest()}]
+        }).encode("utf-8"),
+    }
+
+    class _FakeS3:
+        bucket = "fake"
+        max_bytes = 256 * 1024 * 1024
+        def get_large(self, key: str, *, missing: bool = False) -> bytes | None:
+            return objs.get(key)
+
+    cat = DevSealedCatalog(max_date="2025-09-30")
+    b_sh = load_market_panel_compact(
+        market="XSHG",
+        dates=(day_s,),
+        admitted_track_a_cols=("w3_d130_tplusone_gainmass_0935",),
+        registry=reg,
+        s3=_FakeS3(),  # type: ignore[arg-type]
+        catalog=cat,
+        horizons=ALL_6_BETA_H_HORIZONS,
+        spot_check_minute_align=False,
+        prefetch_workers=1,
+        snap_prefix_override=S3_XSHG_SNAP_V4,
+        l2_prefix_override=S3_XSHG_L2_V3,
+        enforce_minute_same_half_day=True,
+        max_minute_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+        include_w4_unified_context_cols=True,
+        cap_depth_proxy_at_400k=False,
+    )
+    assert b_sh.is_snap_v4 is True and b_sh.has_open5m_rclock_timely_flag is True
+    for hk, bv in expected_betas.items():
+        assert hk in b_sh.beta_h_by_horizon, f"缺少 beta_h_{hk}"
+        assert np.isclose(float(b_sh.beta_h_by_horizon[hk][0]), bv, atol=1e-5)
+    assert len({round(float(b_sh.beta_h_by_horizon[hk][0]), 4) for hk in ALL_6_BETA_H_HORIZONS}) == 6
+
+    attach_wave4_track2_features_to_panel(
+        b_sh,
+        s3=_FakeS3(),  # type: ignore[arg-type]
+        catalog=cat,
+        max_date="2024-06-28",
+        attach_barra17=False,
+        attach_sse340=True,
+        prefetch_workers=1,
+    )
+    f_sh = {c: i for i, c in enumerate(b_sh.feature_names)}
+    # row 0: timely=0 -> 屏蔽 SSE340、*_0935 与 w4_s8；因果 rclock_5m_* 不受影响
+    assert np.isnan(b_sh.X[0, f_sh[sse_col]])
+    assert np.isnan(b_sh.X[0, f_sh["w3_d130_tplusone_gainmass_0935"]])
+    assert np.isnan(b_sh.X[0, f_sh["w4_s8_t1_gain_overhang_x_gap_exhaustion"]])
+    assert np.isfinite(b_sh.X[0, f_sh["rclock_5m_upper_wick_ratio"]])
+    # row 1: timely=128 -> 放行
+    assert np.isfinite(b_sh.X[1, f_sh[sse_col]])
+    assert np.isfinite(b_sh.X[1, f_sh["w3_d130_tplusone_gainmass_0935"]])
+    assert np.isfinite(b_sh.X[1, f_sh["w4_s8_t1_gain_overhang_x_gap_exhaustion"]])
+
+    b_sz = load_market_panel_compact(
+        market="XSHE",
+        dates=(day_s,),
+        admitted_track_a_cols=("w3_d130_tplusone_gainmass_0935",),
+        registry=reg,
+        s3=_FakeS3(),  # type: ignore[arg-type]
+        catalog=cat,
+        horizons=ALL_6_BETA_H_HORIZONS,
+        spot_check_minute_align=False,
+        prefetch_workers=1,
+        snap_prefix_override=S3_XSHE_SNAP_V4,
+        include_w2_szse344_prior=True,
+        cap_depth_proxy_at_400k=False,
+    )
+    f_sz = {c: i for i, c in enumerate(b_sz.feature_names)}
+    assert np.isnan(b_sz.X[0, f_sz["morning_szse344_prior_score_decayed"]])
+    assert np.isfinite(b_sz.X[1, f_sz["morning_szse344_prior_score_decayed"]])
+    assert len({round(float(b_sz.beta_h_by_horizon[hk][0]), 4) for hk in ALL_6_BETA_H_HORIZONS}) == 6
+
+    return {
+        "passed": True,
+        "lunch_firewall_blocked": True,
+        "stale_90s_blocked": True,
+        "fresh_1m_sidecar_hit": True,
+        "rclock0935_masked_sse340_szse344_and_w4s8": True,
+        "beta_h_6_horizons_loaded_distinguishably": list(ALL_6_BETA_H_COLS),
+        "beta_h_values": expected_betas,
+    }
+
+
 def build_wave4_seam_attribution_table() -> dict[str, Any]:
-    """L0-3：构建 V5 单页接缝归因表（严格零证券代码、零合约代码）。"""
+    """L0-3：构建 Wave 4 Route 1 P0 v4 单页接缝归因表（严格零证券代码、零合约代码）。"""
     rows = [
         {
-            "cost_or_timing_item": "收益锚点 (entry_touch)",
-            "label_layer": "t0+3s 触碰价 en_a(买)/en_b(卖) 至退出侧盘口；沪市缺失回退 W4-P16 触碰延迟基线；不预扣 fee_bp 或 100k 扫单冲击",
-            "optimizer_layer": "严格 <= t0 的 pre_ask1(买)/pre_bid1(卖) 作为 ex-ante 基准价，与 risk_adj_gross_lcb_h 对齐",
-            "execution_ledger_layer": "t0+3s 实测 en_a/en_b（或沪市触碰延迟基线）叠加曲线比例缩放后的真实扫单滑点",
-            "deducted_count": "0 次预扣（仅作参考锚点）",
-            "timestamp_rule": "决策 <= t0；成交 >= t0+3s",
-            "owner_module": "decay_curve_engine.py -> continuous_sizing.py -> orchestrator.py",
+            "cost_or_timing_item": "Snap v4 面板 / L2 v3 精确连接 / 236m 1m 侧车 (R1-P0-1)",
+            "label_layer": "统一盘中单树 unified_intraday 保留 l2_pre60s_*、open_gap_rclock_bp、rclock_5m_* 与触发上下文列；0x38 仅防守禁训仅入测驱动 Bellman 逃生",
+            "optimizer_layer": "_select_clusters_no_clone 按全部 avail_hs entry 与 hazard 最大 |corr| 选代表，防止硬编码长期限误删 3m/5m 特征",
+            "execution_ledger_layer": "L2 v3 按精确 (code, decision_at_ns) 连接全量 Grid18 U Wakeup；分钟侧车强制午休防火墙与 90s 新鲜度门；pm_wake_max_ns=14:55:00",
+            "deducted_count": "时间因果硬门（非叠加扣费）",
+            "timestamp_rule": "max_l2_available_at_ns <= decision_at_ns；午后严禁配上午 bar 且 age <= 90s",
+            "owner_module": "data_loader.py / feature_mount.py / decay_curve_engine.py / orchestrator.py",
         },
         {
-            "cost_or_timing_item": "买卖基础价差 (half_spread)",
-            "label_layer": "已隐含在 touch-to-touch (en_a -> ex_b 或 en_b -> ex_a) 标签中",
-            "optimizer_layer": "edge_is_base_spread_net=True，仅扣超出 base half-spread 的增量冲击，杜绝双扣",
-            "execution_ledger_layer": "以 en_a/en_b 与 ex_b/ex_a 触碰价成交，自然体现双边基础价差",
-            "deducted_count": "恰好 1 次",
-            "timestamp_rule": "入场 <= t0 估值 / t0+3s 成交；平仓 t_exit",
-            "owner_module": "decay_curve_engine.py / continuous_sizing.py",
+            "cost_or_timing_item": "收益锚点与薄盘口解耦 (R1-P0-2)",
+            "label_layer": "t0+3s 触碰价 en_a(买)/en_b(卖) 至退出侧盘口；Snap v4 双市对称仅物理空侧/封死判锁，<100k 正常薄盘口永不置 locked/hazard=1",
+            "optimizer_layer": "优先使用 Snap v4 个股级事前 (<= t0) 扫单阶梯 [0, 25k, 100k, pre_d10_rmb] 构造冲击曲线，缺失回退 book.json",
+            "execution_ledger_layer": "t0+3s 实测深度与扫单价差并封顶/托底于 cage_px，超深度按 realized_entry_d10_rmb 截断 entry_filled_ratio",
+            "deducted_count": "基础价差恰好 1 次；扫单增量恰好 1 次",
+            "timestamp_rule": "事前阶梯 <= t0；实测深度与扫单 >= t0+3s",
+            "owner_module": "continuous_sizing.py / orchestrator.py / dynamic_t1_ledger.py",
         },
         {
-            "cost_or_timing_item": "扫单增量冲击 (sweep_impact)",
-            "label_layer": "不预扣 100k 扫单冲击（entry_label_100k_sweep_pre_deducted=False）",
-            "optimizer_layer": "book.json 冲击曲线按 q*P/phi 计算凸增量成本（入场全扫、出场 <= maker_cap 走挂单表且超额走 taker UCB）",
-            "execution_ledger_layer": "按 real_entry_sweep_extra_bp * I_book(q*P/phi) / I_book(100k) 比例折算实际成交价；换仓 IOC 退出强制 calibrated_maker_cap_rmb=0.0",
-            "deducted_count": "恰好 1 次",
-            "timestamp_rule": "t0+3s 实测或 dec_ns+3s 换仓平仓",
-            "owner_module": "continuous_sizing.py / dynamic_t1_ledger.py",
-        },
-        {
-            "cost_or_timing_item": "交易所价格笼子 (±2% / 10 tick)",
-            "label_layer": "裁剪至官方 PIT 涨跌停价 [limit_down, limit_up]",
-            "optimizer_layer": "select_cage_base_price(side, bid1, ask1, last_px) 定基准并掩码剔除超笼网格点",
-            "execution_ledger_layer": "超笼部分封顶/托底于 cage_px 并按可用深度截断 entry_filled_ratio",
-            "deducted_count": "硬约束截断（非叠加扣费）",
-            "timestamp_rule": "决策与发单刻 <= t0 / t_ack_A",
-            "owner_module": "continuous_sizing.py / stopping_and_replacement.py / dynamic_t1_ledger.py",
-        },
-        {
-            "cost_or_timing_item": "双边交易税费 (6.8 bp)",
-            "label_layer": "不预扣 fee_bp（entry_label_fee_pre_deducted=False）",
-            "optimizer_layer": "统一由 _evaluate_q_grid_vectorized 扣 buy_fee_rate 与 sell_fee_rate",
-            "execution_ledger_layer": "按真实成交价与成交股数逐笔扣 buy_fee_rate 与 sell_fee_rate",
-            "deducted_count": "恰好 1 次",
-            "timestamp_rule": "按成交事件记账",
-            "owner_module": "continuous_sizing.py / dynamic_t1_ledger.py",
-        },
-        {
-            "cost_or_timing_item": "封板风险尾损 (hazard & F5)",
-            "label_layer": "成熟行取盘中首个开板快照（除权复权）；窗口末仍封死返回 s_di=n_d 交分层 KM 100% 右删失",
-            "optimizer_layer": "废除 haz>=0.15 悬崖；代入 risk_adj_gross_lcb(h) = gross_lcb(h) - p_haz(h)*E[L_F5(board, fold_km_h)] 联合寻优 (h*, q*)",
-            "execution_ledger_layer": "退出侧封板或 Bellman t+3s 封板均走 _resolve_w4_f5_settlement_per_horizon；未结 leg 维持锁定不造假平仓",
-            "deducted_count": "事前 1 次期望尾损；事后按实际 F5 开板结算",
-            "timestamp_rule": "t_exit = min(14:56:57, sub_t + 3s)；开板时刻 = dec2 + 3s",
-            "owner_module": "km_censoring.py / decay_curve_engine.py / orchestrator.py / dynamic_t1_ledger.py",
-        },
-        {
-            "cost_or_timing_item": "资金影子成本与回执延迟 (lambda_t & ack_lag)",
-            "label_layer": "不扣资金影子成本",
-            "optimizer_layer": "同刻批次注水分配二分求解统一资金影子价 lambda_t >= 0（满现金时 lambda_t=0）",
-            "execution_ledger_layer": "仅已过 ack_lag（>= 50ms）确认回款可跨票接力；换仓要求 [dec_ns-15s, dec_ns] 新鲜盘口且释放在 dec_ns+3s+ack_lag 之后",
-            "deducted_count": "优化器约束；账簿物理时延门控",
-            "timestamp_rule": "t_release >= t_fill + ack_lag（>= 50ms）",
-            "owner_module": "continuous_sizing.py / stopping_and_replacement.py / dynamic_t1_ledger.py",
-        },
-        {
-            "cost_or_timing_item": "市场漂移与分期限 Beta 对冲",
-            "label_layer": "使用分期限 beta_h（裁剪 [0.10, 3.50]，缺省回退 beta_20d_mkt）剥离市场中价收益；KM cutoff 同步去市场",
-            "optimizer_layer": "双向 MarketDriftHead 经 compute_symmetric_gross_edge_lcb 无单向门禁合成 entry 与 cont_mid 预测",
+            "cost_or_timing_item": "6 期限分期限 Beta 对冲 (R1-P0-3)",
+            "label_layer": "完整补载 beta_h_3m/5m/15m/30m/60m/session_end（合成旧夹具通过 optional_cols 容错）",
+            "optimizer_layer": "按期限对应裁剪 [0.10, 3.50] 的 beta_h 剥离市场收益，仅缺失/非有限处回退 beta_20d_mkt",
             "execution_ledger_layer": "账簿四列拆账独立核算 pure_t0、期货基差、动态对冲与两融过夜息（误差 < 1e-6 RMB）",
             "deducted_count": "对称剥离与合成（零双扣）",
             "timestamp_rule": "bar_end_ns + 5s <= decision_at_ns",
-            "owner_module": "data_loader.py / decay_curve_engine.py / orchestrator.py / dynamic_t1_ledger.py",
+            "owner_module": "data_loader.py / orchestrator.py / dynamic_t1_ledger.py",
+        },
+        {
+            "cost_or_timing_item": "账簿内联 (h*(lambda_t), q*(lambda_t)) 与统一 fold_km (R1-P0-4)",
+            "label_layer": "开仓与盘中 Bellman 统一使用同一份折内 fold_km_h 预期尾损 E[L_F5(board, fold_km_h)]",
+            "optimizer_layer": "CandidateSignal 透传 w4_horizon_specs；同刻注水按 lam_rate*(h_min/h_ref)*C 联合选优 (h*(lambda_t), q*(lambda_t))，缺钱自动切短至高周转 3m/5m/15m",
+            "execution_ledger_layer": "账簿内联 Bellman 停时按实时成交股数 leg.remaining_shares 与实时 lambda_t 动态重估；双边税费 6.8bp 仅扣 1 次",
+            "deducted_count": "事前期望尾损 1 次；双边税费恰好 1 次",
+            "timestamp_rule": "t_release >= t_fill + ack_lag（>= 50ms）；t_exit = min(14:56:57, sub_t + 3s)",
+            "owner_module": "continuous_sizing.py / stopping_and_replacement.py / dynamic_t1_ledger.py / orchestrator.py",
+        },
+        {
+            "cost_or_timing_item": "多老仓水线组合换仓 (R1-P0-5)",
+            "label_layer": "实时按 [dec_ns-15s, dec_ns] 新鲜因果盘口重估老仓剩余边际净利与 IOC 平仓冲击",
+            "optimizer_layer": "按边际损失/释放现金水线升序排列全部合格老仓（取消 top-3 截断），贪心组合 1..k 只老仓最大化合计人民币净增量",
+            "execution_ledger_layer": "仅当合计净增量 > switch_hysteresis_rmb 时同时触发 IOC 退出；待全部老仓 ack 释放后按真实 avail_b 以连续 q* 定量挑战者 B",
+            "deducted_count": "实时迟滞门控；资金守恒误差 < 1e-6 RMB",
+            "timestamp_rule": "挑战者发单 >= max(t_ack_a for a in S)",
+            "owner_module": "dynamic_t1_ledger.py / stopping_and_replacement.py",
+        },
+        {
+            "cost_or_timing_item": "早期折 D_val 饥荒保护与收缩 LCB 兜底 (R1-P0-6)",
+            "label_layer": "仅当去重后 len(uniq_val_days) >= 18（确保 D_val_cal >= 10 日）时执行 40%/1d/60% 切分早停",
+            "optimizer_layer": "更短早期折禁用早停复用，改用保守固定 80 轮并将全部 val_days 投入 PAVA-HAC 校准",
+            "execution_ledger_layer": "兜底公式改为 (1-w)*mu_prior + w*(raw+bias) - sz*se_pred，避免强正信号被硬压成负值",
+            "deducted_count": "保守收缩（非置零/压负截断）",
+            "timestamp_rule": "核心训练 < val_start - 1d purge；校准严格样本外",
+            "owner_module": "decay_curve_engine.py",
+        },
+        {
+            "cost_or_timing_item": "09:35:05 R-clock 拥堵门禁与早盘静态列隔离 (R1-P0-7)",
+            "label_layer": "Snap v4 设 has_open5m_rclock_timely_flag=True（legacy 夹具 False）；bit7=0 时强制将 >=09:35:05 静态 E-clock 列（SSE340/SZSE344/*_0935/w4_s8）置 NaN",
+            "optimizer_layer": "纯 09:30-09:35 静态快照列绑定 minutes_since_0930 时段衰减并在 _select_clusters_no_clone 限制代表上限 <= 24",
+            "execution_ledger_layer": "因果 R-clock 列（rclock_5m_* 与 open_gap_rclock_bp）不受静态 E-clock 拥堵门禁误伤",
+            "deducted_count": "因果时序门控与代表上限",
+            "timestamp_rule": "flag_open5m_rclock_timely (1<<7) 缺失/为 0 时 fail-closed 屏蔽",
+            "owner_module": "data_loader.py / feature_mount.py / decay_curve_engine.py",
+        },
+        {
+            "cost_or_timing_item": "Layer-0 物理证伪器 L0-1..L0-5 (R1-P0-8)",
+            "label_layer": "保留 L0-1 未来投毒不变性、L0-2 零 Alpha 三方恒等式、L0-3 AST 零命中与 V5 接缝表",
+            "optimizer_layer": "新增 L0-4 薄盘口永不误判 F5/hazard 与 L0-5 午休/90s 新鲜度/09:35:05 拥堵门/6 期限 beta_h",
+            "execution_ledger_layer": "全量 6 套 pytest + ast-grep + check_guardrails --strict-tools + 7 冻结文件 SHA-256 零漂移验收",
+            "deducted_count": "零容忍硬门控",
+            "timestamp_rule": "I/O <= 2025-09-30；0 SQL / 0 SSH / 0 OOF",
+            "owner_module": "physical_invariants_harness.py / test_wave4_longitudinal_invariants.py",
         },
     ]
     payload: dict[str, Any] = {
         "schema": SEAM_TABLE_SCHEMA,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "wave": "wave4-route-a-p0-v3",
+        "wave": "wave4-route1-p0-v4",
         "single_ledger_identity_tol_rmb": 1e-6,
         "conservation_tol_rmb": 1e-6,
         "ack_lag_ms_min": 50,
         "staleness_guard_seconds": 15,
+        "minute_max_staleness_seconds": 90,
+        "pm_wake_max_hms": "14:55:00",
+        "d_val_purged_split_min_days": 18,
+        "morning_static_cluster_rep_cap": 24,
         "arch2_min_f_fut": 0.10,
         "morning_szse344_unlock_clock": "09:35:05",
         "rows": rows,
@@ -908,12 +1382,14 @@ def write_wave4_seam_attribution_tables(out_dir: str | Path) -> tuple[Path, Path
     json_path.write_text(json_text, encoding="utf-8")
 
     md_lines = [
-        "# Wave 4 Route A P0 v3 单页接缝归因表（V5 净室盲审基线）",
+        "# Wave 4 Route 1 P0 Engine v4 单页接缝归因表（V5 净室盲审基线）",
         "",
         f"- Schema: `{payload['schema']}`",
+        f"- Wave: `{payload['wave']}`",
         "- 守恒与三方恒等式容差: `< 1e-6 RMB`",
-        "- 最小回执延迟: `>= 50ms`；换仓盘口新鲜度硬窗: `[dec_ns - 15s, dec_ns]`",
-        "- ARCH2 拐点下界: `f_fut >= 0.10`（保留 `0.00` 诊断点）；深市 `morning_szse344_prior_score_decayed` 解锁: `09:35:05`",
+        "- 最小回执延迟: `>= 50ms`；换仓盘口新鲜度硬窗: `[dec_ns - 15s, dec_ns]`；分钟侧车新鲜度上限: `90s`（同半日午休防火墙）",
+        "- `D_val` 40%/1d/60% 切分门: `>= 18` 个唯一交易日（更短早期折固定 80 轮无早停复用）；早盘静态代表上限: `<= 24`",
+        "- `pm_wake_max_ns`: `14:55:00`；`FLAG_OPEN5M_RCLOCK_TIMELY = 128`（`0x80`）拥堵日屏蔽 `>=09:35:05` 静态 E-clock 列",
         "",
         "| 接缝项目 | 标签层 | 优化器层 | 成交/账簿层 | 扣除次数 | 时间戳规则 | 责任模块 |",
         "| --- | --- | --- | --- | --- | --- | --- |",

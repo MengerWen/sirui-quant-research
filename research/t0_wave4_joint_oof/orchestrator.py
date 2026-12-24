@@ -74,12 +74,18 @@ from research.t0_track_b.panel_v2_schema import (
     FLAG_L1_HALTED,
 )
 from research.t0_wave3_joint_oof.data_loader import (
+    DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+    FLAG_OPEN5M_RCLOCK_TIMELY,
     LargeObjectNativeS3,
     OOF_START_DATE,
+    S3_XSHE_L2_V3,
     S3_XSHE_SNAP_V2,
     S3_XSHE_SNAP_V3,
+    S3_XSHE_SNAP_V4,
+    S3_XSHG_L2_V3,
     S3_XSHG_SNAP_V1,
     S3_XSHG_SNAP_V3,
+    S3_XSHG_SNAP_V4,
     WARMUP_END_DATE,
     WARMUP_START_DATE,
     _board_id_to_str,
@@ -145,6 +151,7 @@ from .continuous_sizing import (
     MAX_ENTRY_SWEEP_NOTIONAL_RMB,
     StratifiedExecCostAndPhiTable,
     W4ConcaveSizingSpec,
+    build_stock_ex_ante_sweep_curve,
     calibrate_phi_by_signal_tercile,
     classify_flow_regime,
     compute_xshg_conservative_entry_px,
@@ -372,22 +379,31 @@ def load_wave4_unlock_manifest_and_registry(
 
 
 def _build_data_boundary_disclosures(fold_starts: Sequence[str] | None = None) -> dict[str, Any]:
-    """O7 / R3 / R9：显式披露 Snap v3 双市面板粒度、波次 3 隔离基线与预热折划分口径。"""
+    """O7 / R3 / R9 / R1-P0-1：显式披露 Snap v4 双市面板、L2 v3 精确连接、236m 1m 侧车与波次 3 隔离基线。"""
     return {
         "panel_row_granularity": (
-            "Grid18 + offensive/defensive wakeup decision rows from sealed PanelRowV3 (60-col) Snap v3 parquet "
-            "(symmetric 6 horizons 3m..session_end, causal pre_d10_ask/bid_rmb, 4 AUCTION_TWO_SEG_COLS, 3 ETF_159_LEAD_COLS); "
-            "no raw 3s snapshot stream table on wenjie S3."
+            "Grid18 + offensive/defensive wakeup decision rows from sealed PanelRowV4 (68-col, 448B) Snap v4 parquet "
+            "(symmetric 6 horizons 3m..session_end, causal pre_d10_ask/bid_rmb, pre_*_sweep_{25k,100k}_bp, "
+            "open_gap_rclock_bp, rclock_5m_*, FLAG_OPEN5M_RCLOCK_TIMELY=128, pm_wake_max_ns=14:55:00); "
+            "exact (code, decision_at_ns) L2 v3 join across Grid18 U Wakeup; 236m 1m sidecar with 90s staleness and lunch firewall."
         ),
         "risk_escape_clock_boundary": (
-            "Evaluated on Grid18 and wakeup timestamps (including 0x38 defensive-only wakeups excluded from training/new entries) "
-            "available in sealed Snap v3 panel; no post-hoc 3s table fabrication."
+            "Evaluated on unified_intraday Grid18 and wakeup timestamps (including 0x38 defensive-only wakeups excluded from "
+            "training/new entries, carried into idx_test with full L2 features for Bellman escape)."
         ),
         "warmup_fold_partition_note": (
             "Warmup uses ~monthly expanding folds (step_days=20 trading days, seed_days=35 trading days), "
             "not biweekly folds."
         ),
         "warmup_fold_starts_example": list(fold_starts) if fold_starts is not None else None,
+        "snap_v4_dual_market_prefixes": {
+            "XSHG": S3_XSHG_SNAP_V4,
+            "XSHE": S3_XSHE_SNAP_V4,
+        },
+        "l2_v3_dual_market_prefixes": {
+            "XSHG": S3_XSHG_L2_V3,
+            "XSHE": S3_XSHE_L2_V3,
+        },
         "snap_v3_dual_market_prefixes": {
             "XSHG": S3_XSHG_SNAP_V3,
             "XSHE": S3_XSHE_SNAP_V3,
@@ -396,10 +412,10 @@ def _build_data_boundary_disclosures(fold_starts: Sequence[str] | None = None) -
             "XSHG": S3_XSHG_SNAP_V1,
             "XSHE": S3_XSHE_SNAP_V2,
         },
-        "xshg_snap_v3_and_w3_isolation_note": (
-            "Wave 4 defaults to dual-market Snap v3 (60-col PanelRowV3, flat leaf keys, listingage in-memory override=0); "
-            "Wave 3 warmup parity and Step 4.B Stage 1 replay stay isolated on XSHG Snap v1 + XSHE Snap v2 with overrides=None "
-            "and W4-P16 conservative latency friction."
+        "xshg_snap_v4_and_w3_isolation_note": (
+            "Wave 4 defaults to dual-market Snap v4 (448B/68-col PanelRowV4) + L2 v3 + 236m 1m sidecar + unified_intraday tree; "
+            "Wave 3 warmup parity and Step 4.B Stage 1 replay stay isolated on XSHG Snap v1 + XSHE Snap v2 + L2 v2 with "
+            "overrides=None, enforce_minute_same_half_day=False, max_minute_staleness_ns=None."
         ),
     }
 
@@ -1402,7 +1418,20 @@ def _compute_real_f5_settlement_arrays(
     return f5_settle_idx, real_f5_ret
 
 
-def _is_entry_locked_flag(state_flag: int, market: str, side: str) -> bool:
+def _is_entry_locked_flag(
+    state_flag: int,
+    market: str,
+    side: str,
+    *,
+    is_snap_v4: bool = False,
+) -> bool:
+    """R1-P0-2: Snap v4 下双市对称仅核验停牌与物理空侧/封板标志，绝不拦截 <100k 正常薄盘口。"""
+    if (state_flag & FLAG_L1_HALTED) != 0:
+        return True
+    if is_snap_v4:
+        if side == "buy":
+            return bool((state_flag & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0)
+        return bool((state_flag & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0)
     if side == "buy":
         if (state_flag & FLAG_ENTRY_1M_BUY_LOCKED) != 0:
             return True
@@ -1606,6 +1635,10 @@ def _build_signals_from_predictions(
     codes_vocab = bundle.codes_vocab
     f5_cache: dict[tuple[int, int, str, int], tuple[str | None, int | None, float | None]] = {}
     pre_d10_arr = bundle.pre_d10_ask_rmb if side == "buy" else bundle.pre_d10_bid_rmb
+    real_d10_arr = getattr(bundle, "entry_next_d10_ask_rmb", None) if side == "buy" else getattr(bundle, "entry_next_d10_bid_rmb", None)
+    pre_sw25_arr = getattr(bundle, "pre_buy_sweep_25k_bp", None) if side == "buy" else getattr(bundle, "pre_sell_sweep_25k_bp", None)
+    pre_sw100_arr = getattr(bundle, "pre_buy_sweep_100k_bp", None) if side == "buy" else getattr(bundle, "pre_sell_sweep_100k_bp", None)
+    is_snap_v4_bundle = bool(getattr(bundle, "is_snap_v4", False))
     maker_curve_cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray] | None] = {}
     flow_arr = getattr(bundle, "snap_flow_signed_15s", None)
     eff_panel_idx = intraday_panel_index if intraday_panel_index is not None else _W4IntradayPanelIndex.from_bundle(bundle)
@@ -1667,9 +1700,27 @@ def _build_signals_from_predictions(
             d10_proxy = float(max(20_000.0, 0.5 * adv_3m))
 
         sp_bp = float(bundle.spread_bp[ri]) if math.isfinite(float(bundle.spread_bp[ri])) else 10.0
-        ent_curve = extract_book_impact_curve(
+        book_ent_curve = extract_book_impact_curve(
             book_model, market=market, board=board, native_pool=native_pool,
             clock_ns=t_dec, side=side, ref_price=ref_px, slice_name=pool_s,
+        )
+        # R1-P0-2: 优先使用 Snap v4 个股级事前 (<= t0) 扫单阶梯曲线，缺失回退 book.json
+        sw25_v = (
+            float(pre_sw25_arr[ri])
+            if (pre_sw25_arr is not None and math.isfinite(float(pre_sw25_arr[ri])))
+            else None
+        )
+        sw100_v = (
+            float(pre_sw100_arr[ri])
+            if (pre_sw100_arr is not None and math.isfinite(float(pre_sw100_arr[ri])))
+            else None
+        )
+        ent_curve = build_stock_ex_ante_sweep_curve(
+            sw25_v,
+            sw100_v,
+            d10_proxy,
+            base_half_spread_bp=max(0.5, 0.5 * sp_bp),
+            fallback_book_curve=book_ent_curve,
         )
         close_side_k = "sell" if side == "buy" else "buy"
         mk_key = (board, close_side_k)
@@ -1682,8 +1733,43 @@ def _build_signals_from_predictions(
         else:
             maker_curve = None
 
-        # P0-12(b) / P0-13 / P0-15：严格 <= t0 信息对全部候选期限 h 联合寻优 (h*, q*) = argmax_h Π_RMB*(h)
+        # P0-12(b) / P0-13 / P0-15 / R1-P0-4: 统一计算本折 fold_km E[L_F5(board, fold_km_h)] 并构造全部候选期限规格供账簿内联 (h*(lambda_t), q*(lambda_t))
         entry_base_ex_ante = float(pa_q if side == "buy" else pb)
+        sf_i = int(bundle.state_flags[ri])
+        entry_locked_t3 = _is_entry_locked_flag(sf_i, market, side, is_snap_v4=is_snap_v4_bundle)
+        en_b = float(bundle.entry_next_snap_bid1[ri])
+        en_a = float(bundle.entry_next_snap_ask1[ri])
+        has_real_next_snap = math.isfinite(en_b) and math.isfinite(en_a) and en_b > 0.0 and en_a > 0.0
+        real_d10_ri = (
+            float(real_d10_arr[ri])
+            if (real_d10_arr is not None and math.isfinite(float(real_d10_arr[ri])) and float(real_d10_arr[ri]) > 0.0)
+            else None
+        )
+        entry_fill_ratio = 1.0
+        real_entry_base_px = entry_base_ex_ante
+        real_entry_sweep_bp: float | None = None
+        xshg_base_fric_bp = 0.0
+        if entry_locked_t3:
+            n_entry_lck += 1
+            entry_fill_ratio = 0.0
+        elif has_real_next_snap:
+            real_entry_base_px = float(en_a if side == "buy" else en_b)
+            raw_sw = float(bundle.entry_buy_sweep_extra_bp[ri] if side == "buy" else bundle.entry_sell_sweep_extra_bp[ri])
+            real_entry_sweep_bp = max(0.0, raw_sw) if math.isfinite(raw_sw) else None
+        elif market == "XSHG":
+            in_px_base, xshg_diag = compute_xshg_conservative_entry_px(
+                board=board, side=side, pre_bid1=pb, pre_ask1=pa_q,
+                entry_1m_vwap=float(bundle.entry_1m_vwap[ri]),
+                limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
+            )
+            real_entry_base_px = float(in_px_base)
+            xshg_base_fric_bp = float(xshg_diag["total_extra_friction_bp"])
+        else:
+            entry_fill_ratio = 0.0
+
+        fold_km_e_loss_by_h: dict[str, float] = {}
+        w4_horizon_specs: dict[str, W4ConcaveSizingSpec] = {}
+        w4_horizon_exec_meta: dict[str, dict[str, Any]] = {}
         best_choice: tuple[str, str, int, Any, float, float, float, tuple[np.ndarray, np.ndarray] | None, float] | None = None
         for h_cand in avail_hs:
             src_k_c = _resolve_bundle_exit_key(market, h_cand, bundle.exit_data_by_horizon)
@@ -1704,6 +1790,7 @@ def _build_signals_from_predictions(
                 board,
                 cfg,
             )
+            fold_km_e_loss_by_h[h_cand] = float(e_loss_h)
             risk_adj_gross_h = raw_gross_h - haz_p_h * e_loss_h
             if exec_cost_phi_table is not None:
                 fl_v = float(flow_arr[ri]) if (flow_arr is not None and math.isfinite(float(flow_arr[ri]))) else 0.0
@@ -1747,6 +1834,72 @@ def _build_signals_from_predictions(
             q_eval += 1
             if q_res_c.q_star <= 0 or q_res_c.pi_rmb_star <= 0.0:
                 continue
+            ex_px_c_raw = float(hd_c["bid1"][ri] if side == "buy" else hd_c["ask1"][ri])
+            ex_px_c_base = ex_px_c_raw if (math.isfinite(ex_px_c_raw) and ex_px_c_raw > 0.0) else entry_base_ex_ante
+            is_f5_c = bool(hd_c["sell_locked"][ri]) if side == "buy" else bool(hd_c["buy_locked"][ri])
+            w4_horizon_specs[h_cand] = W4ConcaveSizingSpec(
+                board=board,
+                side=side,
+                ref_price=ref_px,
+                limit_down_px=ld_px,
+                limit_up_px=lu_px,
+                gross_edge_lcb_bp=risk_adj_gross_h,
+                horizon_minutes=h_min_c,
+                d10_opp_rmb=d10_proxy,
+                prior_20d_3m_turnover_med_rmb=adv_3m,
+                phi=eff_phi_h,
+                base_half_spread_bp=max(0.5, 0.5 * sp_bp),
+                calibrated_maker_cap_rmb=cal_maker_cap,
+                max_entry_notional_rmb=MAX_ENTRY_SWEEP_NOTIONAL_RMB,
+                edge_is_base_spread_net=True,
+                entry_base_px=entry_base_ex_ante,
+                realized_exit_base_px=ex_px_c_base,
+                book_entry_curve_xs=(tuple(float(x) for x in ent_curve[0]) if ent_curve is not None else None),
+                book_entry_curve_ys=(tuple(float(y) for y in ent_curve[1]) if ent_curve is not None else None),
+                book_exit_curve_xs=(tuple(float(x) for x in ex_curve_h[0]) if ex_curve_h is not None else None),
+                book_exit_curve_ys=(tuple(float(y) for y in ex_curve_h[1]) if ex_curve_h is not None else None),
+                maker_exit_curve_xs=(tuple(float(x) for x in maker_curve[0]) if maker_curve is not None else None),
+                maker_exit_curve_ys=(tuple(float(y) for y in maker_curve[1]) if maker_curve is not None else None),
+                lambda_t_bp_per_min=0.0,
+                clip_exec_prices_to_limits=True,
+                bid1=pb,
+                ask1=pa_q,
+                last_px=last_px_ri,
+                realized_entry_base_px=real_entry_base_px,
+                realized_entry_sweep_extra_bp=real_entry_sweep_bp,
+                realized_entry_d10_rmb=real_d10_ri,
+                horizon_tag=h_cand,
+                expected_f5_tail_loss_bp=float(e_loss_h),
+            )
+            f5_d_c: str | None = None
+            f5_clk_c: int | None = None
+            f5_px_c: float | None = None
+            if is_f5_c:
+                ck_c = (di, ci, side, int(min(t_exit_c, cfg.close_cutoff_ns)))
+                f5_hit_c = f5_cache.get(ck_c)
+                if f5_hit_c is None:
+                    s_di_c, f5_dc, f5_cc, f5_pc = _resolve_w4_f5_settlement_per_horizon(
+                        di=di, ci=ci, exit_at_ns=int(min(t_exit_c, cfg.close_cutoff_ns)),
+                        dates=bundle.dates, code=code, side=side, panel_index=eff_panel_idx,
+                        daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+                    )
+                    f5_hit_c = (
+                        (str(f5_dc), int(f5_cc), float(f5_pc))
+                        if (s_di_c < n_dates_b and f5_dc is not None and f5_cc is not None and math.isfinite(f5_pc))
+                        else (None, None, None)
+                    )
+                    f5_cache[ck_c] = f5_hit_c
+                f5_d_c, f5_clk_c, f5_px_c = f5_hit_c
+            w4_horizon_exec_meta[h_cand] = {
+                "exit_at_ns": int(min(t_exit_c, cfg.close_cutoff_ns)),
+                "exit_snap_ns": int(min(t_exit_c, cfg.close_cutoff_ns)),
+                "is_exit_f5_locked": bool(is_f5_c),
+                "f5_settle_date": f5_d_c,
+                "f5_settle_clock_ns": f5_clk_c,
+                "f5_settle_px": f5_px_c,
+                "entry_filled_ratio": float(entry_fill_ratio),
+                "exec_mode": "ioc_sweep",
+            }
             if best_choice is None or float(q_res_c.pi_rmb_star) > float(best_choice[3].pi_rmb_star):
                 best_choice = (
                     h_cand,
@@ -1767,63 +1920,13 @@ def _build_signals_from_predictions(
         hd = bundle.exit_data_by_horizon[src_k]
         marg_caps.append(float(q_res.marginal_t0_capacity_bp_per_rmb))
 
-        # 严格在 <= t0 选定 (h*, q*) 后才读取 t0+3s 锁板位与实测盘口（满足 L0-1 黑箱未来投毒不变性）
-        sizing_spec_ex_ante = W4ConcaveSizingSpec(
-            board=board,
-            side=side,
-            ref_price=ref_px,
-            limit_down_px=ld_px,
-            limit_up_px=lu_px,
-            gross_edge_lcb_bp=risk_adj_gross_lcb,
-            horizon_minutes=h_min,
-            d10_opp_rmb=d10_proxy,
-            prior_20d_3m_turnover_med_rmb=adv_3m,
-            phi=eff_phi,
-            base_half_spread_bp=max(0.5, 0.5 * sp_bp),
-            calibrated_maker_cap_rmb=cal_maker_cap,
-            max_entry_notional_rmb=MAX_ENTRY_SWEEP_NOTIONAL_RMB,
-            edge_is_base_spread_net=True,
-            entry_base_px=entry_base_ex_ante,
+        sizing_spec_ex_ante = replace(
+            w4_horizon_specs[h_name],
+            realized_entry_base_px=None,
+            realized_entry_sweep_extra_bp=None,
             realized_exit_base_px=None,
-            book_entry_curve_xs=(tuple(float(x) for x in ent_curve[0]) if ent_curve is not None else None),
-            book_entry_curve_ys=(tuple(float(y) for y in ent_curve[1]) if ent_curve is not None else None),
-            book_exit_curve_xs=(tuple(float(x) for x in ex_curve[0]) if ex_curve is not None else None),
-            book_exit_curve_ys=(tuple(float(y) for y in ex_curve[1]) if ex_curve is not None else None),
-            maker_exit_curve_xs=(tuple(float(x) for x in maker_curve[0]) if maker_curve is not None else None),
-            maker_exit_curve_ys=(tuple(float(y) for y in maker_curve[1]) if maker_curve is not None else None),
-            lambda_t_bp_per_min=0.0,
-            clip_exec_prices_to_limits=True,
-            bid1=pb,
-            ask1=pa_q,
-            last_px=last_px_ri,
+            realized_entry_d10_rmb=None,
         )
-        sf_i = int(bundle.state_flags[ri])
-        entry_locked_t3 = _is_entry_locked_flag(sf_i, market, side)
-        en_b = float(bundle.entry_next_snap_bid1[ri])
-        en_a = float(bundle.entry_next_snap_ask1[ri])
-        has_real_next_snap = math.isfinite(en_b) and math.isfinite(en_a) and en_b > 0.0 and en_a > 0.0
-        entry_fill_ratio = 1.0
-        real_entry_base_px = entry_base_ex_ante
-        real_entry_sweep_bp: float | None = None
-        xshg_base_fric_bp = 0.0
-        if entry_locked_t3:
-            n_entry_lck += 1
-            entry_fill_ratio = 0.0
-        elif has_real_next_snap:
-            real_entry_base_px = float(en_a if side == "buy" else en_b)
-            raw_sw = float(bundle.entry_buy_sweep_extra_bp[ri] if side == "buy" else bundle.entry_sell_sweep_extra_bp[ri])
-            real_entry_sweep_bp = max(0.0, raw_sw) if math.isfinite(raw_sw) else None
-        elif market == "XSHG":
-            in_px_base, xshg_diag = compute_xshg_conservative_entry_px(
-                board=board, side=side, pre_bid1=pb, pre_ask1=pa_q,
-                entry_1m_vwap=float(bundle.entry_1m_vwap[ri]),
-                limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
-            )
-            real_entry_base_px = float(in_px_base)
-            xshg_base_fric_bp = float(xshg_diag["total_extra_friction_bp"])
-        else:
-            entry_fill_ratio = 0.0
-
         ex_px_raw = float(hd["bid1"][ri] if side == "buy" else hd["ask1"][ri])
         ex_px_base = ex_px_raw if (math.isfinite(ex_px_raw) and ex_px_raw > 0.0) else entry_base_ex_ante
         sizing_spec = replace(
@@ -1831,6 +1934,7 @@ def _build_signals_from_predictions(
             realized_entry_base_px=real_entry_base_px,
             realized_entry_sweep_extra_bp=real_entry_sweep_bp,
             realized_exit_base_px=ex_px_base,
+            realized_entry_d10_rmb=real_d10_ri,
         )
         q_ev = evaluate_q_execution_and_objective(
             spec=sizing_spec, qty=q_res.q_star, exit_base_px=ex_px_base, use_realized_entry_sweep=True,
@@ -1844,8 +1948,9 @@ def _build_signals_from_predictions(
         entry_actual_extra_bp = xshg_base_fric_bp + entry_q_imp_bp
         is_f5 = bool(hd["sell_locked"][ri]) if side == "buy" else bool(hd["buy_locked"][ri])
         early_stopped = False
+        w4_bellman_ckpts: list[dict[str, Any]] = []
 
-        # P0-3 / P0-9：统一人民币 Bellman 逃生方程，提前逃生时钟严格对齐 min(close_cutoff_ns, sub_t_ns + 3s)
+        # P0-3 / P0-9 / R1-P0-4：统一人民币 Bellman 逃生方程 + 透传因果 checkpoints 供账簿按实时成交股数与实时 lambda_t 动态重估
         if traj_index_by_dc is not None:
             traj_rows = traj_index_by_dc.get((di, ci))
             if traj_rows:
@@ -1863,13 +1968,103 @@ def _build_signals_from_predictions(
                     / max(q_notional, 1e-6)
                     * 1e4,
                 )
+                max_horizon_exit = max(
+                    (int(m["exit_at_ns"]) for m in w4_horizon_exec_meta.values()),
+                    default=int(t_exit),
+                )
                 for sub_ri, sub_t_ns, sub_reg, sub_cont_map, sub_haz_info in traj_rows:
                     if sub_t_ns <= t_dec:
                         continue
-                    if sub_t_ns > t_exit:
+                    if sub_t_ns > max_horizon_exit:
                         break
-                    if sub_t_ns == t_exit and sub_t_ns < cfg.close_cutoff_ns:
+                    if sub_t_ns == max_horizon_exit and sub_t_ns < cfg.close_cutoff_ns:
                         break
+                    rem_hold_min_ck = _remaining_trading_minutes_to_cutoff(sub_t_ns, max_horizon_exit)
+                    if isinstance(sub_haz_info, Mapping):
+                        elig_haz_ck = {
+                            hh: float(hv)
+                            for hh, hv in sub_haz_info.items()
+                            if math.isfinite(float(hv))
+                            and (
+                                (hh == "session_end" and "session_end" in w4_horizon_exec_meta)
+                                or (hh != "session_end" and _HORIZON_TO_MINUTES.get(hh, 1e9) <= rem_hold_min_ck + 1e-9)
+                            )
+                        }
+                        p_lock_ck: Mapping[str, float] | float = elig_haz_ck if elig_haz_ck else 0.0
+                    else:
+                        p_lock_ck = float(sub_haz_info)
+                    sub_pb = float(bundle.pre_bid1[sub_ri])
+                    sub_pa = float(bundle.pre_ask1[sub_ri])
+                    sub_mark_px = (
+                        0.5 * (sub_pb + sub_pa)
+                        if (math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0)
+                        else ref_px
+                    )
+                    sub_sp_bp = float(bundle.spread_bp[sub_ri]) if math.isfinite(float(bundle.spread_bp[sub_ri])) else sp_bp
+                    c_sweep_now_bp = max(c_maker_est_bp, 0.5 * sub_sp_bp + sweep_extra_bp)
+                    sub_sf = int(bundle.state_flags[sub_ri])
+                    sub_t_exit = min(int(cfg.close_cutoff_ns), int(sub_t_ns) + 3_000_000_000)
+                    sub_en_b = float(bundle.entry_next_snap_bid1[sub_ri])
+                    sub_en_a = float(bundle.entry_next_snap_ask1[sub_ri])
+                    sub_has_next = (
+                        math.isfinite(sub_en_b) and math.isfinite(sub_en_a)
+                        and sub_en_b > 0.0 and sub_en_a > 0.0
+                    )
+                    sub_touch_px = (sub_en_b if close_side_k == "sell" else sub_en_a) if sub_has_next else math.nan
+                    sub_lck_t3 = bool(
+                        ((sub_sf & FLAG_L1_HALTED) != 0)
+                        or (close_side_k == "sell" and (sub_sf & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0)
+                        or (close_side_k == "buy" and (sub_sf & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0)
+                        or (sub_has_next and close_side_k == "sell" and sub_touch_px <= ld_px + 1e-4)
+                        or (sub_has_next and close_side_k == "buy" and sub_touch_px >= lu_px - 1e-4)
+                    )
+                    sub_px_base_ck: float | None = None
+                    if not sub_lck_t3:
+                        if market == "XSHG" and not sub_has_next:
+                            if math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0:
+                                sub_px_base_ck, _ = compute_xshg_conservative_entry_px(
+                                    board=board, side=close_side_k, pre_bid1=sub_pb, pre_ask1=sub_pa,
+                                    entry_1m_vwap=float(bundle.entry_1m_vwap[sub_ri]),
+                                    limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
+                                )
+                        elif sub_has_next:
+                            sub_px_base_ck = float(sub_touch_px)
+                    if sub_px_base_ck is not None or sub_lck_t3:
+                        ck_f5_d: str | None = None
+                        ck_f5_clk: int | None = None
+                        ck_f5_px: float | None = None
+                        if sub_lck_t3:
+                            ck_f5_key = (di, ci, side, int(sub_t_exit))
+                            ck_f5_hit = f5_cache.get(ck_f5_key)
+                            if ck_f5_hit is None:
+                                s_di_ck, f5_d_ck, f5_c_ck, f5_p_ck = _resolve_w4_f5_settlement_per_horizon(
+                                    di=di, ci=ci, exit_at_ns=int(sub_t_exit),
+                                    dates=bundle.dates, code=code, side=side, panel_index=eff_panel_idx,
+                                    daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+                                )
+                                ck_f5_hit = (
+                                    (str(f5_d_ck), int(f5_c_ck), float(f5_p_ck))
+                                    if (s_di_ck < n_dates_b and f5_d_ck is not None and f5_c_ck is not None and math.isfinite(f5_p_ck))
+                                    else (None, None, None)
+                                )
+                                f5_cache[ck_f5_key] = ck_f5_hit
+                            ck_f5_d, ck_f5_clk, ck_f5_px = ck_f5_hit
+                        w4_bellman_ckpts.append({
+                            "sub_t_ns": int(sub_t_ns),
+                            "clock_source": str(sub_reg),
+                            "mark_price": float(sub_mark_px),
+                            "sub_cont_map": dict(sub_cont_map),
+                            "sub_haz_map": (dict(p_lock_ck) if isinstance(p_lock_ck, Mapping) else float(p_lock_ck)),
+                            "c_sweep_now_bp": float(c_sweep_now_bp),
+                            "c_maker_by_horizon_bp": float(c_maker_est_bp),
+                            "sub_exit_locked_t3": bool(sub_lck_t3),
+                            "sub_exit_exec_px": (float(sub_px_base_ck) if sub_px_base_ck is not None else float(sub_mark_px)),
+                            "f5_settle_date": ck_f5_d,
+                            "f5_settle_clock_ns": ck_f5_clk,
+                            "f5_settle_px": ck_f5_px,
+                        })
+                    if early_stopped or sub_t_ns > t_exit or (sub_t_ns == t_exit and sub_t_ns < cfg.close_cutoff_ns):
+                        continue
                     if isinstance(sub_haz_info, Mapping):
                         rem_hold_min = _remaining_trading_minutes_to_cutoff(sub_t_ns, t_exit)
                         elig_haz = {
@@ -1884,15 +2079,6 @@ def _build_signals_from_predictions(
                         p_lock_arg: Mapping[str, float] | float = elig_haz if elig_haz else 0.0
                     else:
                         p_lock_arg = float(sub_haz_info)
-                    sub_pb = float(bundle.pre_bid1[sub_ri])
-                    sub_pa = float(bundle.pre_ask1[sub_ri])
-                    sub_mark_px = (
-                        0.5 * (sub_pb + sub_pa)
-                        if (math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0)
-                        else ref_px
-                    )
-                    sub_sp_bp = float(bundle.spread_bp[sub_ri]) if math.isfinite(float(bundle.spread_bp[sub_ri])) else sp_bp
-                    c_sweep_now_bp = max(c_maker_est_bp, 0.5 * sub_sp_bp + sweep_extra_bp)
                     dec_res = evaluate_bellman_continuation_rmb(
                         now_ns=sub_t_ns,
                         clock_source=sub_reg,
@@ -1903,56 +2089,30 @@ def _build_signals_from_predictions(
                         p_lock_by_horizon=p_lock_arg,
                         c_sweep_now_bp=c_sweep_now_bp,
                         c_maker_by_horizon_bp=c_maker_est_bp,
-                        expected_f5_tail_loss_bp=default_expected_f5_tail_loss_bp(board, cfg),
+                        expected_f5_tail_loss_bp=(fold_km_e_loss_by_h if fold_km_e_loss_by_h else default_expected_f5_tail_loss_bp(board, cfg)),
                         lambda_t_bp_per_min=0.0,
                         consecutive_neg_checks=consec_neg,
                         cfg=cfg,
                     )
                     consec_neg = int(dec_res["new_consecutive_neg_checks"])
                     if dec_res["action"] == "exit":
-                        sub_sf = int(bundle.state_flags[sub_ri])
-                        sub_t_exit = min(int(cfg.close_cutoff_ns), int(sub_t_ns) + 3_000_000_000)
-                        sub_en_b = float(bundle.entry_next_snap_bid1[sub_ri])
-                        sub_en_a = float(bundle.entry_next_snap_ask1[sub_ri])
-                        sub_has_next = (
-                            math.isfinite(sub_en_b) and math.isfinite(sub_en_a)
-                            and sub_en_b > 0.0 and sub_en_a > 0.0
-                        )
-                        sub_touch_px = (sub_en_b if close_side_k == "sell" else sub_en_a) if sub_has_next else math.nan
-                        sub_lck_t3 = bool(
-                            ((sub_sf & FLAG_L1_HALTED) != 0)
-                            or (close_side_k == "sell" and (sub_sf & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0)
-                            or (close_side_k == "buy" and (sub_sf & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0)
-                            or (sub_has_next and close_side_k == "sell" and sub_touch_px <= ld_px + 1e-4)
-                            or (sub_has_next and close_side_k == "buy" and sub_touch_px >= lu_px - 1e-4)
-                        )
                         if sub_lck_t3:
                             n_stop_blk_lck += 1
                             t_exit = sub_t_exit
                             is_f5 = True
                             early_stopped = True
                         else:
-                            if market == "XSHG" and not sub_has_next:
-                                if not (math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0):
-                                    continue
-                                sub_px_base, _ = compute_xshg_conservative_entry_px(
-                                    board=board, side=close_side_k, pre_bid1=sub_pb, pre_ask1=sub_pa,
-                                    entry_1m_vwap=float(bundle.entry_1m_vwap[sub_ri]),
-                                    limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
-                                )
-                            elif sub_has_next:
-                                sub_px_base = float(sub_touch_px)
-                            else:
+                            if sub_px_base_ck is None:
                                 continue
                             sizing_spec = replace(
                                 sizing_spec,
                                 calibrated_maker_cap_rmb=0.0,
                                 maker_exit_curve_xs=None,
                                 maker_exit_curve_ys=None,
-                                realized_exit_base_px=float(sub_px_base),
+                                realized_exit_base_px=float(sub_px_base_ck),
                             )
                             q_ev_stop = evaluate_q_execution_and_objective(
-                                spec=sizing_spec, qty=q_res.q_star, exit_base_px=float(sub_px_base), use_realized_entry_sweep=True,
+                                spec=sizing_spec, qty=q_res.q_star, exit_base_px=float(sub_px_base_ck), use_realized_entry_sweep=True,
                             )
                             t_exit = sub_t_exit
                             ex_px = max(0.01, float(q_ev_stop.exit_exec_px))
@@ -1970,7 +2130,6 @@ def _build_signals_from_predictions(
                                 n_haz_esc += 1
                             else:
                                 n_hyst_exit += 1
-                        break
         if (not early_stopped) and t_exit > cfg.close_cutoff_ns:
             t_exit = int(cfg.close_cutoff_ns)
             n_cut_exit += 1
@@ -2073,6 +2232,10 @@ def _build_signals_from_predictions(
                 entry_filled_ratio=float(entry_fill_ratio),
                 marginal_t0_capacity_bp_per_rmb=float(q_res.marginal_t0_capacity_bp_per_rmb),
                 w4_sizing_spec=sizing_spec,
+                w4_horizon_specs=(w4_horizon_specs if w4_horizon_specs else None),
+                w4_horizon_exec_meta=(w4_horizon_exec_meta if w4_horizon_exec_meta else None),
+                w4_bellman_checkpoints=(tuple(w4_bellman_ckpts) if w4_bellman_ckpts else None),
+                w4_expected_f5_tail_loss_bp_by_h=(fold_km_e_loss_by_h if fold_km_e_loss_by_h else None),
             )
         )
     return signals, {
@@ -2854,80 +3017,71 @@ def _run_market_wave4_engine(
         purge_d = 1
         core_day_mask = day_arr < max(1, val_start - purge_d)
         val_day_mask = (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))
-        for reg in ("grid18", "confirmed_wakeup"):
-            if reg == "grid18":
-                reg_mask_test = bundle.trigger_kind == 0
-                grid_core = _subsample_indices(
-                    np.flatnonzero(base_valid & (bundle.trigger_kind == 0) & core_day_mask), max_core_rows
-                ).astype(np.int32, copy=False)
-                grid_val = _subsample_indices(
-                    np.flatnonzero(base_valid & (bundle.trigger_kind == 0) & val_day_mask), max_val_rows
-                ).astype(np.int32, copy=False)
-                mkt_train_rows += len(grid_core)
-                side_splits: dict[str, tuple[np.ndarray, np.ndarray]] = {
-                    "buy": (grid_core, grid_val),
-                    "sell": (grid_core, grid_val),
-                }
-            else:
-                # 仅防守唤醒 (0x38) 严禁混入训练样本与新开仓，但全量进入测试轨迹驱动 Bellman 逃生
-                reg_mask_test = (bundle.trigger_kind != 0) & (offensive_admitted | (base_valid & def_only_mask))
-                side_splits = {}
-                for s_k, s_wake_mask in (("buy", allow_buy_wake), ("sell", allow_sell_wake)):
-                    reg_mask_train_side = (bundle.trigger_kind != 0) & s_wake_mask & (~def_only_mask)
-                    s_core = _subsample_indices(
-                        np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), max_core_rows
-                    ).astype(np.int32, copy=False)
-                    s_val = _subsample_indices(
-                        np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), max_val_rows
-                    ).astype(np.int32, copy=False)
-                    side_splits[s_k] = (s_core, s_val)
-                mkt_train_rows += (len(side_splits["buy"][0]) + len(side_splits["sell"][0])) // 2
-            # 严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
-            idx_test = _subsample_indices(
-                np.flatnonzero(reg_mask_test & (day_arr >= b_test) & (day_arr < f_end)),
-                max_test_rows,
+        # R1-P0-1: 合并 grid18 与 confirmed_wakeup 为统一盘中单树 regime='unified_intraday'
+        # defensive_only (0x38) 严禁混入训练样本与新开仓，但全量携带 L2/实时特征进入 idx_test 驱动 Bellman 逃生
+        reg = "unified_intraday"
+        reg_mask_test = (bundle.trigger_kind == 0) | (
+            (bundle.trigger_kind != 0) & (offensive_admitted | (base_valid & def_only_mask))
+        )
+        side_splits: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        for s_k, s_wake_mask in (("buy", allow_buy_wake), ("sell", allow_sell_wake)):
+            reg_mask_train_side = (bundle.trigger_kind == 0) | (
+                (bundle.trigger_kind != 0) & s_wake_mask & (~def_only_mask)
+            )
+            s_core = _subsample_indices(
+                np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), max_core_rows
             ).astype(np.int32, copy=False)
-            for side in ("buy", "sell"):
-                idx_core, idx_val = side_splits[side]
-                if len(idx_core) < 40 or len(idx_val) < 10:
-                    fold_audits.append({
-                        "skipped": True,
-                        "skip_reason": "insufficient_rows_or_horizons",
-                        "market": mkt,
-                        "regime": reg,
-                        "side": side,
-                        "fold_start": f_start,
-                        "admitted_count": 0,
-                        "pava_calibration_source": "skipped_empty_admitted",
-                        "pava_uses_insample_tr_pred": False,
-                        "dataset_reused_count": 0,
-                    })
-                    continue
-                # O1.2：仅传 int32 索引与标量折边界，子进程按只读 SharedMemory 切片并即时施加 < boundary-purge 掩码
-                tasks.append({
-                    "order_idx": len(tasks),
-                    "zero_copy_shm": True,
+            s_val = _subsample_indices(
+                np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), max_val_rows
+            ).astype(np.int32, copy=False)
+            side_splits[s_k] = (s_core, s_val)
+        mkt_train_rows += (len(side_splits["buy"][0]) + len(side_splits["sell"][0])) // 2
+        # 严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
+        idx_test = _subsample_indices(
+            np.flatnonzero(reg_mask_test & (day_arr >= b_test) & (day_arr < f_end)),
+            max_test_rows,
+        ).astype(np.int32, copy=False)
+        for side in ("buy", "sell"):
+            idx_core, idx_val = side_splits[side]
+            if len(idx_core) < 40 or len(idx_val) < 10:
+                fold_audits.append({
+                    "skipped": True,
+                    "skip_reason": "insufficient_rows_or_horizons",
                     "market": mkt,
                     "regime": reg,
                     "side": side,
                     "fold_start": f_start,
-                    "feature_names": tuple(bundle.feature_names),
-                    "dates_tuple": dates_tuple,
-                    "avail_model_hs": tuple(avail_model_hs),
-                    "long_w4_h": long_w4_h,
-                    "idx_core": idx_core,
-                    "idx_val": idx_val,
-                    "idx_test": idx_test,
-                    "val_start": int(val_start),
-                    "b_test": int(b_test),
-                    "purge_d": int(purge_d),
-                    "h_src": dict(h_src_common),
-                    "r7_mb": r7_mb,
-                    "threads_per_worker": int(threads_per_worker),
-                    "num_boost_round": int(n_boost),
-                    "ensemble_specs": tuple(ensemble_specs),
-                    "pkl_path": str(ckpt_dir / f"w4_{mkt.lower()}_{f_start}_{reg}_{side}.pkl"),
+                    "admitted_count": 0,
+                    "pava_calibration_source": "skipped_empty_admitted",
+                    "pava_uses_insample_tr_pred": False,
+                    "dataset_reused_count": 0,
                 })
+                continue
+            # O1.2：仅传 int32 索引与标量折边界，子进程按只读 SharedMemory 切片并即时施加 < boundary-purge 掩码
+            tasks.append({
+                "order_idx": len(tasks),
+                "zero_copy_shm": True,
+                "market": mkt,
+                "regime": reg,
+                "side": side,
+                "fold_start": f_start,
+                "feature_names": tuple(bundle.feature_names),
+                "dates_tuple": dates_tuple,
+                "avail_model_hs": tuple(avail_model_hs),
+                "long_w4_h": long_w4_h,
+                "idx_core": idx_core,
+                "idx_val": idx_val,
+                "idx_test": idx_test,
+                "val_start": int(val_start),
+                "b_test": int(b_test),
+                "purge_d": int(purge_d),
+                "h_src": dict(h_src_common),
+                "r7_mb": r7_mb,
+                "threads_per_worker": int(threads_per_worker),
+                "num_boost_round": int(n_boost),
+                "ensemble_specs": tuple(ensemble_specs),
+                "pkl_path": str(ckpt_dir / f"w4_{mkt.lower()}_{f_start}_{reg}_{side}.pkl"),
+            })
 
     aux_arrays: dict[str, np.ndarray] = {
         "pre_bid1": bundle.pre_bid1,
@@ -3366,8 +3520,9 @@ def _run_real_panel_continuous_engine(
             mkt_snap_pref = (
                 str(snap_prefix_by_market[mkt])
                 if (snap_prefix_by_market and mkt in snap_prefix_by_market)
-                else (S3_XSHE_SNAP_V3 if mkt == "XSHE" else S3_XSHG_SNAP_V3)
+                else (S3_XSHE_SNAP_V4 if mkt == "XSHE" else S3_XSHG_SNAP_V4)
             )
+            mkt_l2_pref = S3_XSHE_L2_V3 if mkt == "XSHE" else S3_XSHG_L2_V3
             bundle = load_market_panel_compact(
                 market=mkt,
                 dates=load_dates,
@@ -3381,6 +3536,11 @@ def _run_real_panel_continuous_engine(
                 x_shm_pool=mkt_x_shm,
                 x_reserve_extra_cols=(extra_cols if use_shm_single else 0),
                 snap_prefix_override=mkt_snap_pref,
+                l2_prefix_override=mkt_l2_pref,
+                use_l2_decision_ns_join=True,
+                enforce_minute_same_half_day=True,
+                max_minute_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+                include_w4_unified_context_cols=True,
                 cap_depth_proxy_at_400k=False,
                 include_w2_szse344_prior=(mkt == "XSHE"),
             )
@@ -4907,8 +5067,9 @@ def _execute_step4b_joint_oof(
                 mkt_snap_pref = (
                     str(w4_snap_pref_map[mkt])
                     if (w4_snap_pref_map and mkt in w4_snap_pref_map)
-                    else (S3_XSHE_SNAP_V3 if mkt == "XSHE" else S3_XSHG_SNAP_V3)
+                    else (S3_XSHE_SNAP_V4 if mkt == "XSHE" else S3_XSHG_SNAP_V4)
                 )
+                mkt_l2_pref = S3_XSHE_L2_V3 if mkt == "XSHE" else S3_XSHG_L2_V3
                 mkt_x_shm = _SharedArrayPool() if use_shm_single else None
                 bundle = panel_loader_fn(
                     market=mkt,
@@ -4923,6 +5084,11 @@ def _execute_step4b_joint_oof(
                     x_shm_pool=mkt_x_shm,
                     x_reserve_extra_cols=reserve_cols,
                     snap_prefix_override=mkt_snap_pref,
+                    l2_prefix_override=mkt_l2_pref,
+                    use_l2_decision_ns_join=True,
+                    enforce_minute_same_half_day=True,
+                    max_minute_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+                    include_w4_unified_context_cols=True,
                     cap_depth_proxy_at_400k=False,
                     include_w2_szse344_prior=(mkt == "XSHE"),
                 )

@@ -87,10 +87,124 @@ LARGE_S3_MAX_BYTES = 256 * 1024 * 1024
 # 已封存 wenjie S3 资产前缀（全部 <= 2025-09-30 或经物理截断）
 S3_XSHG_SNAP_V1 = "outputs/sirui/trials/t0fp-wave1-snap-20261222"
 S3_XSHG_SNAP_V3 = "outputs/sirui/trials/t0fp-wave4-xshg-snap-v3-20261224"
+S3_XSHG_SNAP_V4 = "outputs/sirui/trials/t0fp-wave4-xshg-snap-v4-20261224"
 S3_XSHG_L2_V2 = "outputs/sirui/trials/t0fp-wave3-xshg-l2-v2-20261223"
+S3_XSHG_L2_V3 = "outputs/sirui/trials/t0fp-wave4-xshg-l2-v3-20261224"
 S3_XSHE_SNAP_V2 = "outputs/sirui/trials/t0fp-trackb-xshe-snap-v2-20261223"
 S3_XSHE_SNAP_V3 = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v3-20261224"
+S3_XSHE_SNAP_V4 = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v4-20261224"
 S3_XSHE_L2_V2 = "outputs/sirui/trials/t0fp-trackb-xshe-l2-v2-20261223"
+S3_XSHE_L2_V3 = "outputs/sirui/trials/t0fp-wave4-xshe-l2-v3-20261224"
+
+SNAP_V4_SCHEMA_TAG = "snap_v4_448b"
+FLAG_OPEN5M_RCLOCK_TIMELY = 1 << 7  # 128 / 0x80
+UNLOCK_093000_NS = 34_200_000_000_000  # 09:30:00
+OPEN_0930_NS = 34_200_000_000_000  # 09:30:00
+AM_END_NS = 41_400_000_000_000  # 11:30:00
+PM_START_NS = 46_800_000_000_000  # 13:00:00
+PM_WAKE_MAX_V2_NS = 53_640_000_000_000  # 14:54:00
+PM_WAKE_MAX_V4_NS = 53_700_000_000_000  # 14:55:00
+PM_EXIT_SESS_V4_NS = 53_760_000_000_000  # 14:56:00
+LUNCH_GAP_NS = 5_400_000_000_000  # 90 minutes
+DEFAULT_W4_MINUTE_MAX_STALENESS_NS = 90_000_000_000  # 90 seconds
+
+SNAP_V4_PRE_SWEEP_COLS: tuple[str, ...] = (
+    "pre_buy_sweep_25k_bp",
+    "pre_buy_sweep_100k_bp",
+    "pre_sell_sweep_25k_bp",
+    "pre_sell_sweep_100k_bp",
+)
+SNAP_V4_RCLOCK_FEATURE_COLS: tuple[str, ...] = (
+    "open_gap_rclock_bp",
+    "rclock_5m_upper_wick_ratio",
+    "rclock_5m_lower_wick_ratio",
+    "rclock_5m_turn_surge_ratio",
+)
+W4_UNIFIED_CONTEXT_COLS: tuple[str, ...] = (
+    "is_wakeup",
+    "trig_wake_turnover",
+    "trig_wake_price_pulse",
+    "trig_wake_l10_imb",
+    "minutes_since_0930",
+)
+ALL_6_BETA_H_HORIZONS: tuple[str, ...] = (
+    "3m",
+    "5m",
+    "15m",
+    "30m",
+    "60m",
+    "session_end",
+)
+ALL_6_BETA_H_COLS: tuple[str, ...] = tuple(f"beta_h_{h}" for h in ALL_6_BETA_H_HORIZONS)
+
+_HORIZON_V4_DELTA_NS: tuple[int, ...] = (
+    3 * 60 * 1_000_000_000,
+    5 * 60 * 1_000_000_000,
+    15 * 60 * 1_000_000_000,
+    30 * 60 * 1_000_000_000,
+    60 * 60 * 1_000_000_000,
+    0,
+)
+
+
+def _exit_decision_ns_v4(t_dec_ns: np.ndarray, horizon_idx: int) -> np.ndarray:
+    """Snap v4 退出决策时钟（支持 14:55:00 pm_wake_max_ns，退出封顶 14:56:00）。"""
+    t = np.asarray(t_dec_ns, dtype=np.int64)
+    in_am = (t >= OPEN_0930_NS) & (t <= AM_END_NS)
+    in_pm = (t >= PM_START_NS) & (t <= PM_WAKE_MAX_V4_NS)
+    if np.any(~(in_am | in_pm)):
+        bad = int(t[~(in_am | in_pm)][0])
+        raise ValueError(f"Snap v4 决策时刻超出连续竞价允许区间: {bad}")
+    if horizon_idx == 5:
+        return np.full_like(t, PM_EXIT_SESS_V4_NS)
+    delta = np.int64(_HORIZON_V4_DELTA_NS[horizon_idx])
+    raw = t + delta
+    am_cross = in_am & (raw > AM_END_NS)
+    am_out = np.where(am_cross, np.minimum(PM_EXIT_SESS_V4_NS, raw + np.int64(LUNCH_GAP_NS)), raw)
+    pm_out = np.minimum(np.int64(PM_EXIT_SESS_V4_NS), raw)
+    return np.where(in_am, am_out, pm_out).astype(np.int64, copy=False)
+
+
+def _continuous_minutes_since_0930(dec_ns: np.ndarray) -> np.ndarray:
+    """计算连续竞价分钟数（09:30 -> 0, 11:30 -> 120, 13:00 -> 120, 14:55 -> 235）。"""
+    t = np.asarray(dec_ns, dtype=np.int64)
+    mins = np.where(
+        t >= PM_START_NS,
+        (t - OPEN_0930_NS - LUNCH_GAP_NS) / 60_000_000_000.0,
+        (t - OPEN_0930_NS) / 60_000_000_000.0,
+    )
+    return np.clip(mins, 0.0, 240.0).astype(np.float32)
+
+
+def _is_eclock_0935_gated_col(name: str, unlock_ns: int = 0) -> bool:
+    """判定是否属于受 FLAG_OPEN5M_RCLOCK_TIMELY 门禁约束的 >=09:35:05 静态 E-clock 列。"""
+    n_low = str(name).lower()
+    if n_low.startswith("rclock_5m_") or n_low == "open_gap_rclock_bp":
+        return False
+    if int(unlock_ns) >= UNLOCK_093505_NS:
+        return True
+    if n_low == "morning_szse344_prior_score_decayed":
+        return True
+    if n_low.endswith("_0935") or "__win_0930_0935" in n_low or n_low.startswith("sse340_"):
+        return True
+    return False
+
+
+def _detect_snap_v4_table(snap_tbl: pa.Table, snap_prefix: str) -> bool:
+    """检测面板表或前缀是否为 Snap v4 (448B / 68 cols / t0fp_panel_schema=snap_v4_448b)。"""
+    p_low = str(snap_prefix).lower()
+    if "snap-v4" in p_low or "snap_v4" in p_low or p_low.endswith("-v4"):
+        return True
+    meta = snap_tbl.schema.metadata or {}
+    raw_tag = meta.get(b"t0fp_panel_schema") or meta.get("t0fp_panel_schema")
+    if raw_tag is not None:
+        tag_s = raw_tag.decode("utf-8", errors="ignore") if isinstance(raw_tag, (bytes, bytearray)) else str(raw_tag)
+        if tag_s.strip().lower() == SNAP_V4_SCHEMA_TAG:
+            return True
+    cols = set(snap_tbl.schema.names)
+    if any(c in cols for c in (*SNAP_V4_PRE_SWEEP_COLS, *SNAP_V4_RCLOCK_FEATURE_COLS)):
+        return True
+    return False
 
 SNAP_V3_CAUSAL_DEPTH_COLS: tuple[str, ...] = (
     "pre_d10_ask_rmb",
@@ -249,6 +363,33 @@ def build_authoritative_plugin_registry(
     for col in ("snap_cancel_asym_15s", "snap_cancel_asym_60s"):
         if reg.get(col) is None:
             reg.register_plugin_column(col, family="order_flow", regime_scope="both", unlock_clock_ns=0, source_tag="panel_v1")
+    # 登记 Snap v4 因果 R-clock 特征与统一盘中树上下文列
+    if reg.get("open_gap_rclock_bp") is None:
+        reg.register_plugin_column(
+            "open_gap_rclock_bp",
+            family="snap_v4_rclock",
+            regime_scope="both",
+            unlock_clock_ns=UNLOCK_093000_NS,
+            source_tag="snap_v4_rclock",
+        )
+    for col in ("rclock_5m_upper_wick_ratio", "rclock_5m_lower_wick_ratio", "rclock_5m_turn_surge_ratio"):
+        if reg.get(col) is None:
+            reg.register_plugin_column(
+                col,
+                family="snap_v4_rclock",
+                regime_scope="both",
+                unlock_clock_ns=0,
+                source_tag="snap_v4_rclock",
+            )
+    for col in W4_UNIFIED_CONTEXT_COLS:
+        if reg.get(col) is None:
+            reg.register_plugin_column(
+                col,
+                family="w4_unified_context",
+                regime_scope="both",
+                unlock_clock_ns=0,
+                source_tag="w4_unified_context",
+            )
     return reg
 
 
@@ -261,12 +402,16 @@ def _vectorized_align_minute_table(
     feat_cols: Sequence[str],
     day_str: str,
     spot_check_fn_enabled: bool = True,
+    enforce_same_half_day: bool = False,
+    max_staleness_ns: int | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
     """按单股分钟轴严格因果对齐 minute_features 至决策时刻。
 
     - grid (`trigger_kind == 0`): 严格要求 `bar_end_ns == decision_at_ns`（缺失填 NaN）
     - wakeup (`trigger_kind != 0`): 严格要求 `max(bar_end_ns <= decision_at_ns)`
     - 双重检验: `fut_avail_ns - 60s <= decision_at_ns`（违规立即抛 CausalLeakageError）
+    - 波次 4 可选午休防火墙 (`enforce_same_half_day=True`) 与新鲜度上限 (`max_staleness_ns=90s`)：
+      午后决策严禁匹配上午 bar，超新鲜度上限旧 bar 置 NaN。
     """
     n_dec = len(dec_ns)
     n_f = len(feat_cols)
@@ -307,6 +452,24 @@ def _vectorized_align_minute_table(
     grid_hit = same_code & dec_is_grid & (m_bar_s[pos_safe] == dec_ns)
     wake_hit = same_code & (~dec_is_grid) & (m_bar_s[pos_safe] <= dec_ns)
     hit = grid_hit | wake_hit
+
+    lunch_blocked = 0
+    stale_blocked = 0
+    if np.any(hit) and (enforce_same_half_day or max_staleness_ns is not None):
+        matched_bar = m_bar_s[pos_safe]
+        if enforce_same_half_day:
+            dec_is_pm = dec_ns >= PM_START_NS
+            bar_is_pm = matched_bar >= PM_START_NS
+            dec_is_am = dec_ns <= AM_END_NS
+            bar_is_am = matched_bar <= AM_END_NS
+            same_half = (dec_is_pm & bar_is_pm) | (dec_is_am & bar_is_am)
+            lunch_blocked = int(np.count_nonzero(hit & (~same_half)))
+            hit = hit & same_half
+        if max_staleness_ns is not None:
+            age_ns = dec_ns - matched_bar
+            fresh_ok = (age_ns >= 0) & (age_ns <= np.int64(max_staleness_ns))
+            stale_blocked = int(np.count_nonzero(hit & (~fresh_ok)))
+            hit = hit & fresh_ok
 
     if np.any(hit):
         hp = pos_safe[hit]
@@ -362,6 +525,8 @@ def _vectorized_align_minute_table(
     return out, aligned_bar, aligned_fut, {
         "hit_rows": int(np.count_nonzero(hit)),
         "miss_rows": int(n_dec - np.count_nonzero(hit)),
+        "lunch_blocked_rows": int(lunch_blocked),
+        "stale_blocked_rows": int(stale_blocked),
         "spot_checked": spot_checked,
     }
 
@@ -499,10 +664,17 @@ class MarketPanelBundle:
     daily_vol_bp: dict[str, dict[str, float]]  # date -> code -> intraday_vol_bp
     daily_depth_proxy_rmb: dict[str, dict[str, float]]  # date -> code -> depth_proxy
     audit: dict[str, Any] = field(default_factory=dict)
-    pre_d10_ask_rmb: np.ndarray | None = None  # float32 (Snap v3 causal <= decision_at_ns)
-    pre_d10_bid_rmb: np.ndarray | None = None  # float32 (Snap v3 causal <= decision_at_ns)
-    entry_next_d10_ask_rmb: np.ndarray | None = None  # float32 (Snap v3 post-entry t0+3s; NEVER in X)
-    entry_next_d10_bid_rmb: np.ndarray | None = None  # float32 (Snap v3 post-entry t0+3s; NEVER in X)
+    pre_d10_ask_rmb: np.ndarray | None = None  # float32 (Snap v3/v4 causal <= decision_at_ns)
+    pre_d10_bid_rmb: np.ndarray | None = None  # float32 (Snap v3/v4 causal <= decision_at_ns)
+    entry_next_d10_ask_rmb: np.ndarray | None = None  # float32 (Snap v3/v4 post-entry t0+3s; NEVER in X)
+    entry_next_d10_bid_rmb: np.ndarray | None = None  # float32 (Snap v3/v4 post-entry t0+3s; NEVER in X)
+    pre_buy_sweep_25k_bp: np.ndarray | None = None  # float32 (Snap v4 causal <= decision_at_ns)
+    pre_buy_sweep_100k_bp: np.ndarray | None = None  # float32 (Snap v4 causal <= decision_at_ns)
+    pre_sell_sweep_25k_bp: np.ndarray | None = None  # float32 (Snap v4 causal <= decision_at_ns)
+    pre_sell_sweep_100k_bp: np.ndarray | None = None  # float32 (Snap v4 causal <= decision_at_ns)
+    has_open5m_rclock_timely_flag: bool = False
+    is_snap_v4: bool = False
+    l2_join_mode: str = "code_slot"
 
 
 def _board_id_to_str(bid: int) -> str:
@@ -635,6 +807,79 @@ def _join_l2_by_code_slot(
     return l2_mat, vm_out
 
 
+def _join_l2_by_code_decision_ns(
+    snap_codes: np.ndarray,
+    snap_decision_ns: np.ndarray,
+    l2_tbl: pa.Table,
+) -> tuple[np.ndarray, np.ndarray]:
+    """按精确主键 (code, decision_at_ns) 向量化连接 L2 v3 截点前 60s 特征（覆盖 Grid18 U Wakeup）。
+
+    因果硬门：若表含 max_l2_available_at_ns，则所有有效行及命中行均须满足 max_l2_available_at_ns <= decision_at_ns。
+    保留原生 np.nan 与 l2_pre60s_valid_mask，严禁以 0.0 填充缺失 L2 槽。
+    """
+    n = len(snap_codes)
+    l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
+    vm_out = np.zeros(n, dtype=np.float32)
+    if l2_tbl.num_rows == 0 or n == 0:
+        return l2_mat, vm_out
+    l_cols_set = set(l2_tbl.schema.names)
+    if "decision_at_ns" not in l_cols_set:
+        raise ValueError("L2 v3 精确连接缺少 decision_at_ns 列")
+
+    l_vocab, l_vidx = _arrow_codes_to_vocab_and_idx(l2_tbl["code"])
+    l_dec = l2_tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+    lv = l2_tbl["valid_mask"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+    has_max_avail = "max_l2_available_at_ns" in l_cols_set
+    l_max_av = (
+        l2_tbl["max_l2_available_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
+        if has_max_avail
+        else None
+    )
+    if l_max_av is not None:
+        bad_src = (lv > 0.0) & (l_max_av > 0) & (l_max_av > l_dec)
+        if np.any(bad_src):
+            bi = int(np.flatnonzero(bad_src)[0])
+            raise CausalLeakageError(
+                f"L2 v3 源表因果违约: max_l2_available_at_ns={int(l_max_av[bi])} > decision_at_ns={int(l_dec[bi])}"
+            )
+    lcols = [l2_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in CUTOFF_L2_FEATURE_COLS]
+    STRIDE = np.int64(100_000_000_000_000)  # 1e14 ns > single-day ns
+    c_map = {c: i for i, c in enumerate(sorted(set(l_vocab)))}
+    l_remap = np.fromiter((c_map[c] for c in l_vocab), dtype=np.int64, count=len(l_vocab))
+    l_key = l_remap[l_vidx] * STRIDE + l_dec
+    l_ord = np.argsort(l_key, kind="mergesort")
+    l_key_s = l_key[l_ord]
+
+    s_dec = np.asarray(snap_decision_ns, dtype=np.int64)
+    s_uniq, s_inv = np.unique(snap_codes, return_inverse=True)
+    s_umap = np.fromiter((c_map.get(str(c), -1) for c in s_uniq), dtype=np.int64, count=len(s_uniq))
+    s_cid = s_umap[s_inv]
+    q_key = np.where(s_cid >= 0, s_cid * STRIDE + s_dec, np.int64(-1))
+    pos = np.clip(np.searchsorted(l_key_s, q_key, side="left"), 0, len(l_key_s) - 1)
+    matched = (s_cid >= 0) & (l_key_s[pos] == q_key)
+    if np.any(matched):
+        m_all = np.flatnonzero(matched)
+        r_idx = l_ord[pos[matched]]
+        is_val = lv[r_idx] > 0.0
+        m_rows = m_all[is_val]
+        v_ridx = r_idx[is_val]
+        if len(m_rows):
+            if l_max_av is not None:
+                av_m = l_max_av[v_ridx]
+                dec_m = s_dec[m_rows]
+                bad_m = (av_m > 0) & (av_m > dec_m)
+                if np.any(bad_m):
+                    bj = int(np.flatnonzero(bad_m)[0])
+                    raise CausalLeakageError(
+                        f"L2 v3 匹配行因果违约: max_l2_available_at_ns={int(av_m[bj])} > decision_at_ns={int(dec_m[bj])}"
+                    )
+            vm_out[m_rows] = 1.0
+            for j, arr in enumerate(lcols):
+                vals = arr[v_ridx]
+                l2_mat[m_rows, j] = np.where(np.isfinite(vals), vals, np.nan)
+    return l2_mat, vm_out
+
+
 def load_market_panel_compact(
     *,
     market: str,
@@ -649,6 +894,11 @@ def load_market_panel_compact(
     x_shm_pool: Any | None = None,
     x_reserve_extra_cols: int = 0,
     snap_prefix_override: str | None = None,
+    l2_prefix_override: str | None = None,
+    use_l2_decision_ns_join: bool | None = None,
+    enforce_minute_same_half_day: bool = False,
+    max_minute_staleness_ns: int | None = None,
+    include_w4_unified_context_cols: bool = False,
     cap_depth_proxy_at_400k: bool = True,
     include_w2_szse344_prior: bool = False,
 ) -> MarketPanelBundle:
@@ -682,7 +932,14 @@ def load_market_panel_compact(
     ]
     w3_d_alpha_cols = [c for c in w3_d_cols_all if c in admitted_set or c == "overnight_gap_barra_resid_bp"]
     w3_d_load_cols = list(dict.fromkeys(["beta_20d_mkt", "beta_h_5m", "beta_h_15m", "beta_h_60m", *w3_d_alpha_cols]))
-    w3_d_opt_cols = list(dict.fromkeys(f"beta_h_{h}" for h in horizons if f"beta_h_{h}" not in w3_d_load_cols))
+    # 通过 optional_cols 自动补载全部 6 期限 beta_h_*，同时兼容仅含旧 4 列的合成波次 3 夹具
+    w3_d_opt_cols = list(
+        dict.fromkeys(
+            c
+            for c in (*ALL_6_BETA_H_COLS, *(f"beta_h_{h}" for h in horizons))
+            if c not in w3_d_load_cols
+        )
+    )
     w3_raw_alpha_cols = sorted(c for c in admitted_set if c.startswith("w3_raw130_"))
     w3_m_alpha_cols = [c for c in W3_MINUTE_PLUGIN_COLS if c in admitted_set]
 
@@ -696,17 +953,41 @@ def load_market_panel_compact(
     )
     lut_w3_r = _CompactDailyLookup(s3, catalog, w3_r_key, w3_raw_alpha_cols, date_to_idx) if w3_raw_alpha_cols else None
 
+    # 识别哪些 6 期限 beta_h 在日频表中确实存在非空值，保证 6 期限可区分加载
+    beta_h_present_horizons: list[str] = list(dict.fromkeys(horizons))
+    if lut_w3_d.mat.shape[0] > 0:
+        w3d_col_pos = {c: j for j, c in enumerate(lut_w3_d.value_cols)}
+        for h_opt in ALL_6_BETA_H_HORIZONS:
+            b_nm = f"beta_h_{h_opt}"
+            if h_opt not in beta_h_present_horizons and b_nm in w3d_col_pos:
+                if np.any(np.isfinite(lut_w3_d.mat[:, w3d_col_pos[b_nm]])):
+                    beta_h_present_horizons.append(h_opt)
+
     snap_prefix = (
         str(snap_prefix_override).rstrip("/")
         if snap_prefix_override
         else (S3_XSHE_SNAP_V2 if mkt == "XSHE" else S3_XSHG_SNAP_V1)
     )
-    prefer_v3_layout = (
-        ("snap-v3" in snap_prefix.lower())
-        or ("snap_v3" in snap_prefix.lower())
-        or snap_prefix.lower().endswith("-v3")
+    snap_p_low = snap_prefix.lower()
+    prefer_v4_layout = (
+        ("snap-v4" in snap_p_low)
+        or ("snap_v4" in snap_p_low)
+        or snap_p_low.endswith("-v4")
     )
-    l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+    prefer_v3_layout = (
+        prefer_v4_layout
+        or ("snap-v3" in snap_p_low)
+        or ("snap_v3" in snap_p_low)
+        or snap_p_low.endswith("-v3")
+    )
+    if l2_prefix_override:
+        l2_prefix = str(l2_prefix_override).rstrip("/")
+    elif prefer_v4_layout:
+        l2_prefix = S3_XSHE_L2_V3 if mkt == "XSHE" else S3_XSHG_L2_V3
+    else:
+        l2_prefix = S3_XSHE_L2_V2 if mkt == "XSHE" else S3_XSHG_L2_V2
+    l2_p_low = l2_prefix.lower()
+    prefer_l2_v3 = ("l2-v3" in l2_p_low) or ("l2_v3" in l2_p_low) or l2_p_low.endswith("-v3")
 
     use_w2_szse344 = bool(mkt == "XSHE" and include_w2_szse344_prior)
     if mkt == "XSHE":
@@ -737,9 +1018,10 @@ def load_market_panel_compact(
     else:
         base_snap_cols = list(CAUSAL_SNAPSHOT_FEATURE_COLS)
 
-    # 最终统一特征列顺序（包含 l2_pre60s_* 与显式 l2_pre60s_valid_mask）
+    # 最终统一特征列顺序（包含 l2_pre60s_* 与显式 l2_pre60s_valid_mask，Snap v4 追加 R-clock 列，统一树追加上下文列）
     feature_names: list[str] = [
         *base_snap_cols,
+        *(SNAP_V4_RCLOCK_FEATURE_COLS if prefer_v4_layout else ()),
         *CUTOFF_L2_FEATURE_COLS,
         L2_PRE60S_VALID_MASK_COL,
         *w2_d_alpha_cols,
@@ -747,12 +1029,13 @@ def load_market_panel_compact(
         *w3_d_alpha_cols,
         *w3_raw_alpha_cols,
         *w3_m_alpha_cols,
+        *(W4_UNIFIED_CONTEXT_COLS if include_w4_unified_context_cols else ()),
     ]
     # 去重保序
     feature_names = list(dict.fromkeys(feature_names))
     daily_gate_cols = list(dict.fromkeys([*w2_d_alpha_cols, *w3_d_alpha_cols, *w3_raw_alpha_cols]))
 
-    # 预验：所有列均已在权威 registry 登记，且绝不含 Snap v3 事后 entry_next_d10_* 列
+    # 预验：所有列均已在权威 registry 登记，且绝不含 Snap v3/v4 事后 entry_next_d10_* 列
     assert_no_post_entry_depth_leakage(feature_names)
     for col in feature_names:
         if int(registry.unlock_clock_of(col)) < 0:
@@ -782,12 +1065,19 @@ def load_market_panel_compact(
     chunks_pre_d10_bid: list[np.ndarray] = []
     chunks_en_d10_ask: list[np.ndarray] = []
     chunks_en_d10_bid: list[np.ndarray] = []
+    chunks_pre_buy_sw25: list[np.ndarray] = []
+    chunks_pre_buy_sw100: list[np.ndarray] = []
+    chunks_pre_sell_sw25: list[np.ndarray] = []
+    chunks_pre_sell_sw100: list[np.ndarray] = []
     saw_pre_d10_ask = False
     saw_pre_d10_bid = False
     saw_en_d10_ask = False
     saw_en_d10_bid = False
+    saw_pre_sweep_ladder = False
+    detected_snap_v4 = bool(prefer_v4_layout)
+    l2_join_mode_used = "code_decision_ns" if (use_l2_decision_ns_join is True or (use_l2_decision_ns_join is None and prefer_l2_v3)) else "code_slot"
     chunks_b20: list[np.ndarray] = []
-    chunks_bh: dict[str, list[np.ndarray]] = {h: [] for h in horizons}
+    chunks_bh: dict[str, list[np.ndarray]] = {h: [] for h in beta_h_present_horizons}
     chunks_exit: dict[str, dict[str, list[np.ndarray]]] = {
         h: {k: [] for k in ("bid1", "ask1", "vwap_1m", "next_bid1", "next_ask1", "buy_locked", "sell_locked", "exit_at_ns")}
         for h in horizons
@@ -901,6 +1191,9 @@ def load_market_panel_compact(
             if n == 0:
                 continue
             snap_col_names = set(snap_tbl.schema.names)
+            is_day_snap_v4 = _detect_snap_v4_table(snap_tbl, snap_prefix)
+            if is_day_snap_v4:
+                detected_snap_v4 = True
 
             sc_vocab, sc_vidx = _arrow_codes_to_vocab_and_idx(snap_tbl["code"])
             codes = np.asarray(sc_vocab, dtype=object)[sc_vidx]
@@ -960,6 +1253,20 @@ def load_market_panel_compact(
             else:
                 end10b = np.full(n, np.nan, dtype=np.float32)
 
+            if all(c in snap_col_names for c in SNAP_V4_PRE_SWEEP_COLS):
+                ps_b25 = snap_tbl["pre_buy_sweep_25k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                ps_b100 = snap_tbl["pre_buy_sweep_100k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                ps_s25 = snap_tbl["pre_sell_sweep_25k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                ps_s100 = snap_tbl["pre_sell_sweep_100k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                saw_pre_sweep_ladder = True
+            else:
+                ps_b25 = snap_tbl["pre_buy_sweep_25k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) if "pre_buy_sweep_25k_bp" in snap_col_names else np.full(n, np.nan, dtype=np.float32)
+                ps_b100 = snap_tbl["pre_buy_sweep_100k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) if "pre_buy_sweep_100k_bp" in snap_col_names else np.full(n, np.nan, dtype=np.float32)
+                ps_s25 = snap_tbl["pre_sell_sweep_25k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) if "pre_sell_sweep_25k_bp" in snap_col_names else np.full(n, np.nan, dtype=np.float32)
+                ps_s100 = snap_tbl["pre_sell_sweep_100k_bp"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) if "pre_sell_sweep_100k_bp" in snap_col_names else np.full(n, np.nan, dtype=np.float32)
+                if any(c in snap_col_names for c in SNAP_V4_PRE_SWEEP_COLS):
+                    saw_pre_sweep_ladder = True
+
             cm, t3m, vm_d, dp_d = _extract_day_close_and_stats(
                 codes,
                 sl,
@@ -983,19 +1290,39 @@ def load_market_panel_compact(
                 [snap_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in base_snap_cols]
             )
 
-            # L2 截点前 60s（严格保留 np.nan 与 l2_pre60s_valid_mask）
+            # L2 截点前 60s（波次 4 L2 v3 按精确 (code, decision_at_ns) 挂载全部 Grid18 U Wakeup；保留 np.nan）
             if pf_pool is None:
                 l2_raw = s3.get_large(f"{l2_prefix}/{d_str}.parquet", missing=True)
             if l2_raw is not None:
+                l2_avail_cols = set(catalog.schema_names(l2_raw, source_label=f"{l2_prefix}/{d_str}.parquet"))
+                l2_read_cols = ["date", "code", "slot_id", "valid_mask", *CUTOFF_L2_FEATURE_COLS]
+                if "decision_at_ns" in l2_avail_cols:
+                    l2_read_cols.append("decision_at_ns")
+                if "max_l2_available_at_ns" in l2_avail_cols:
+                    l2_read_cols.append("max_l2_available_at_ns")
                 l2_tbl = catalog.read_parquet_bytes(
                     l2_raw,
-                    columns=["date", "code", "slot_id", "valid_mask", *CUTOFF_L2_FEATURE_COLS],
+                    columns=l2_read_cols,
                     partition_date=d_str,
                     source_label=f"{l2_prefix}/{d_str}.parquet",
                     date_col="date",
                 )
                 del l2_raw
-                l2_mat, l2_vm = _join_l2_by_code_slot(codes, sl, tk == 0, l2_tbl)
+                want_dec_join = (
+                    True
+                    if use_l2_decision_ns_join is True
+                    else (
+                        False
+                        if use_l2_decision_ns_join is False
+                        else (prefer_l2_v3 or (is_day_snap_v4 and "decision_at_ns" in l2_avail_cols))
+                    )
+                )
+                if want_dec_join and "decision_at_ns" in l2_avail_cols:
+                    l2_mat, l2_vm = _join_l2_by_code_decision_ns(codes, dec, l2_tbl)
+                    l2_join_mode_used = "code_decision_ns"
+                else:
+                    l2_mat, l2_vm = _join_l2_by_code_slot(codes, sl, tk == 0, l2_tbl)
+                    l2_join_mode_used = "code_slot"
                 del l2_tbl
             else:
                 l2_mat = np.full((n, len(CUTOFF_L2_FEATURE_COLS)), np.nan, dtype=np.float32)
@@ -1005,9 +1332,22 @@ def load_market_panel_compact(
             blocks_d: dict[str, np.ndarray] = {}
             for j, c in enumerate(base_snap_cols):
                 blocks_d[c] = base_mat[:, j]
+            if prefer_v4_layout:
+                for rc in SNAP_V4_RCLOCK_FEATURE_COLS:
+                    blocks_d[rc] = (
+                        snap_tbl[rc].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                        if rc in snap_col_names
+                        else np.full(n, np.nan, dtype=np.float32)
+                    )
             for j, c in enumerate(CUTOFF_L2_FEATURE_COLS):
                 blocks_d[c] = l2_mat[:, j]
             blocks_d[L2_PRE60S_VALID_MASK_COL] = l2_vm
+            if include_w4_unified_context_cols:
+                blocks_d["is_wakeup"] = (tk != 0).astype(np.float32)
+                blocks_d["trig_wake_turnover"] = ((tk & 1) != 0).astype(np.float32)
+                blocks_d["trig_wake_price_pulse"] = ((tk & 2) != 0).astype(np.float32)
+                blocks_d["trig_wake_l10_imb"] = ((tk & 4) != 0).astype(np.float32)
+                blocks_d["minutes_since_0930"] = _continuous_minutes_since_0930(dec)
 
             if mkt == "XSHE" and lut_w2_d is not None:
                 w2d_mat = lut_w2_d.lookup_day(di, codes)
@@ -1049,6 +1389,8 @@ def load_market_panel_compact(
                         dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
                         min_table=w2m_tbl, feat_cols=w2_m_cols, day_str=d_str,
                         spot_check_fn_enabled=False,
+                        enforce_same_half_day=enforce_minute_same_half_day,
+                        max_staleness_ns=max_minute_staleness_ns,
                     )
                     w2_min_hits += int(st_w2m["hit_rows"])
                     del w2m_tbl
@@ -1058,7 +1400,7 @@ def load_market_panel_compact(
                     for c in w2_m_cols:
                         blocks_d[c] = np.full(n, np.nan, dtype=np.float32)
 
-            # Wave 3 Track A daily priors + beta_h_*
+            # Wave 3 Track A daily priors + 全部 6 期限 beta_h_*
             w3d_mat = lut_w3_d.lookup_day(di, codes)
             w3d_idx = {c: j for j, c in enumerate(lut_w3_d.value_cols)}
             for c in w3_d_alpha_cols:
@@ -1066,7 +1408,7 @@ def load_market_panel_compact(
             b20_col = w3d_mat[:, w3d_idx["beta_20d_mkt"]]
             b20_fin = np.where(np.isfinite(b20_col), b20_col, np.float32(1.0))
             chunks_b20.append(b20_fin)
-            for h in horizons:
+            for h in beta_h_present_horizons:
                 b_name = f"beta_h_{h}"
                 bv = w3d_mat[:, w3d_idx[b_name]] if b_name in w3d_idx else b20_col
                 chunks_bh[h].append(np.where(np.isfinite(bv), bv, b20_fin))
@@ -1077,7 +1419,7 @@ def load_market_panel_compact(
                 for j, c in enumerate(w3_raw_alpha_cols):
                     blocks_d[c] = w3r_mat[:, j]
 
-            # Wave 3 Track A minute features（严格对齐 + fut_avail_ns - 60s 硬闸）
+            # Wave 3 Track A minute features（严格对齐 + fut_avail_ns - 60s 硬闸 + 可选午休/新鲜度防火墙）
             if w3_m_alpha_cols:
                 if pf_pool is None:
                     w3m_raw = s3.get_large(f"{w3_m_prefix}/{d_str}.parquet", missing=True)
@@ -1094,6 +1436,8 @@ def load_market_panel_compact(
                         dec_codes=codes, dec_ns=dec, dec_is_grid=(tk == 0),
                         min_table=w3m_tbl, feat_cols=w3_m_alpha_cols, day_str=d_str,
                         spot_check_fn_enabled=(spot_check_minute_align and (di % 20 == 0 or di < 4)),
+                        enforce_same_half_day=enforce_minute_same_half_day,
+                        max_staleness_ns=max_minute_staleness_ns,
                     )
                     w3_min_hits += int(st_w3m["hit_rows"])
                     w3_min_misses += int(st_w3m["miss_rows"])
@@ -1112,6 +1456,17 @@ def load_market_panel_compact(
             X_day, m_cnt = registry.apply_unlock_clock_gate(X_day, feature_names, decision_at_ns=dec, copy=False)
             for ck, cv in m_cnt.items():
                 unlock_masked_totals[ck] = unlock_masked_totals.get(ck, 0) + int(cv)
+            # R1-P0-7: Snap v4 下 FLAG_OPEN5M_RCLOCK_TIMELY == 0 时屏蔽全部 >=09:35:05 静态 E-clock 列
+            if is_day_snap_v4:
+                not_timely = (sf & np.uint8(FLAG_OPEN5M_RCLOCK_TIMELY)) == 0
+                if np.any(not_timely):
+                    for j_col, c_nm in enumerate(feature_names):
+                        u_ns = int(registry.unlock_clock_of(c_nm))
+                        if _is_eclock_0935_gated_col(c_nm, u_ns):
+                            X_day[not_timely, j_col] = np.nan
+                            unlock_masked_totals[f"rclock0935:{c_nm}"] = (
+                                unlock_masked_totals.get(f"rclock0935:{c_nm}", 0) + int(np.count_nonzero(not_timely))
+                            )
             for s_nm in _snap1d_names:
                 chunks_snap1d[s_nm].append(X_day[:, f_idx_early[s_nm]].copy())
 
@@ -1144,7 +1499,13 @@ def load_market_panel_compact(
                     s_lck = ((elf & exit_1m_sell_bit(hi)) != 0) | ((elf & exit_next_sell_bit(hi)) != 0)
                     chunks_exit[h]["buy_locked"].append(b_lck)
                     chunks_exit[h]["sell_locked"].append(s_lck)
-                    chunks_exit[h]["exit_at_ns"].append(np.asarray(exit_decision_ns_v2(dec, hi), dtype=np.int64))
+                    use_v4_clk = is_day_snap_v4 or bool(np.any(dec > PM_WAKE_MAX_V2_NS))
+                    chunks_exit[h]["exit_at_ns"].append(
+                        np.asarray(
+                            _exit_decision_ns_v4(dec, hi) if use_v4_clk else exit_decision_ns_v2(dec, hi),
+                            dtype=np.int64,
+                        )
+                    )
                 else:
                     h_v1 = "session" if h == "session_end" else h
                     if h_v1 not in HORIZON_NAMES or f"exit_{h_v1}_bid1" not in snap_col_names:
@@ -1186,6 +1547,10 @@ def load_market_panel_compact(
             chunks_pre_d10_bid.append(pd10b)
             chunks_en_d10_ask.append(end10a)
             chunks_en_d10_bid.append(end10b)
+            chunks_pre_buy_sw25.append(ps_b25)
+            chunks_pre_buy_sw100.append(ps_b100)
+            chunks_pre_sell_sw25.append(ps_s25)
+            chunks_pre_sell_sw100.append(ps_s100)
             del snap_tbl
             if (di + 1) % 25 == 0 or (di + 1) == len(dates_sorted):
                 print(f"[{mkt}] loaded {di+1}/{len(dates_sorted)} days ({_time.monotonic()-t_load_start:.1f}s)", flush=True)
@@ -1289,14 +1654,30 @@ def load_market_panel_compact(
         pre_d10_bid_rmb=(np.concatenate(chunks_pre_d10_bid) if saw_pre_d10_bid else None),
         entry_next_d10_ask_rmb=(np.concatenate(chunks_en_d10_ask) if saw_en_d10_ask else None),
         entry_next_d10_bid_rmb=(np.concatenate(chunks_en_d10_bid) if saw_en_d10_bid else None),
+        pre_buy_sweep_25k_bp=(np.concatenate(chunks_pre_buy_sw25) if saw_pre_sweep_ladder else None),
+        pre_buy_sweep_100k_bp=(np.concatenate(chunks_pre_buy_sw100) if saw_pre_sweep_ladder else None),
+        pre_sell_sweep_25k_bp=(np.concatenate(chunks_pre_sell_sw25) if saw_pre_sweep_ladder else None),
+        pre_sell_sweep_100k_bp=(np.concatenate(chunks_pre_sell_sw100) if saw_pre_sweep_ladder else None),
+        has_open5m_rclock_timely_flag=bool(detected_snap_v4),
+        is_snap_v4=bool(detected_snap_v4),
+        l2_join_mode=l2_join_mode_used,
         audit={
             "market": mkt,
             "snap_prefix": snap_prefix,
+            "l2_prefix": l2_prefix,
+            "l2_join_mode": l2_join_mode_used,
             "snap_layout_v3": bool(prefer_v3_layout),
+            "snap_layout_v4": bool(detected_snap_v4),
+            "has_open5m_rclock_timely_flag": bool(detected_snap_v4),
+            "enforce_minute_same_half_day": bool(enforce_minute_same_half_day),
+            "max_minute_staleness_ns": (int(max_minute_staleness_ns) if max_minute_staleness_ns is not None else None),
+            "include_w4_unified_context_cols": bool(include_w4_unified_context_cols),
+            "beta_h_horizons_loaded": sorted(chunks_bh.keys()),
             "snap_flat_key_hits": int(snap_flat_key_hits),
             "snap_part_key_hits": int(snap_part_key_hits),
             "snap_v3_depth_present": bool(saw_pre_d10_ask and saw_pre_d10_bid),
             "snap_v3_post_entry_depth_present": bool(saw_en_d10_ask and saw_en_d10_bid),
+            "snap_v4_pre_sweep_ladder_present": bool(saw_pre_sweep_ladder),
             "horizons_loaded": sorted(exit_data_by_horizon.keys()),
             "cap_depth_proxy_at_400k": bool(cap_depth_proxy_at_400k),
             "n_rows": int(total_rows_x),

@@ -1414,6 +1414,13 @@ def test_inv7_w4_wakeup_zero_t0_plus_3s_sweep_leakage(tmp_path: Path) -> None:
             sp_clean = dict(sp)
             sp_clean.pop("realized_entry_sweep_extra_bp", None)
             cleaned["w4_sizing_spec"] = sp_clean
+        hsp = cleaned.get("w4_horizon_specs")
+        if isinstance(hsp, dict):
+            cleaned["w4_horizon_specs"] = {
+                hk: {fk: fv for fk, fv in hv.items() if fk != "realized_entry_sweep_extra_bp"}
+                if isinstance(hv, dict) else hv
+                for hk, hv in hsp.items()
+            }
         return cleaned
 
     base_sigs = [asdict(s) for s in results["baseline"]["signals"]]
@@ -1600,7 +1607,7 @@ def test_inv8_w4_contrarian_low_liq_low_slope_offensive_wakeup_and_defensive_esc
     )
 
     for side_k, bad_slot, good_slot in (("buy", 3, 1), ("sell", 4, 2)):
-        sp_d = seen_splits[("confirmed_wakeup", side_k)]
+        sp_d = seen_splits[("unified_intraday", side_k)]
         tr_idx = np.concatenate([sp_d["idx_core"], sp_d["idx_val"]])
         assert len(sp_d["idx_core"]) >= 40 and len(sp_d["idx_val"]) >= 10
         assert not np.any(bundle.trigger_kind[tr_idx] == 0x38)
@@ -1609,8 +1616,9 @@ def test_inv8_w4_contrarian_low_liq_low_slope_offensive_wakeup_and_defensive_esc
         # 0x38 仅防守唤醒全量进入测试轨迹驱动逃生
         assert np.any(bundle.trigger_kind[sp_d["idx_test"]] == 0x38)
 
-    cw_audits = [fa for fa in res["fold_audits"] if fa.get("regime") == "confirmed_wakeup"]
-    assert len(cw_audits) == 2 and all(not fa.get("skipped", False) for fa in cw_audits)
+    ui_audits = [fa for fa in res["fold_audits"] if fa.get("regime") == "unified_intraday"]
+    assert len(ui_audits) == 2 and all(not fa.get("skipped", False) for fa in ui_audits)
+    assert all(fa.get("l2_pre60s_physically_dropped") is False for fa in ui_audits)
     assert res["stop_and_q_telemetry"]["defensive_only_entry_blocked"] > 0
     assert all(s.decision_at_ns != dec_list[5] for s in res["signals"])
     cw_sigs = [s for s in res["signals"] if s.regime_source == "confirmed_wakeup"]
@@ -2100,15 +2108,333 @@ def test_inv9_w4_listingage_unlock_xshg_snap_v3_flat_key_and_step4b_isolation(
     assert (c1["market"], c1["snap_prefix_override"], c1["horizons"], c1["listingage_unlock_ns"], c1["x_reserve_extra_cols"], c1["cap_depth_proxy_at_400k"]) == (
         "XSHG", S3_XSHG_SNAP_V1, ("60m",), UNLOCK_093505_NS, 0, True
     )
-    # Stage 2: W4 严格独立加载 S3_XSHG_SNAP_V3 / S3_XSHE_SNAP_V3, WAVE4_HORIZONS, listingage=0, cap400k=False
+    # Stage 2: W4 严格独立加载 S3_XSHG_SNAP_V4 / S3_XSHE_SNAP_V4, WAVE4_HORIZONS, listingage=0, cap400k=False
+    from research.t0_wave3_joint_oof.data_loader import S3_XSHE_SNAP_V4, S3_XSHG_SNAP_V4
     assert (c2["market"], c2["snap_prefix_override"], c2["horizons"], c2["listingage_unlock_ns"], c2["cap_depth_proxy_at_400k"]) == (
-        "XSHG", S3_XSHG_SNAP_V3, WAVE4_HORIZONS, 0, False
+        "XSHG", S3_XSHG_SNAP_V4, WAVE4_HORIZONS, 0, False
     )
     assert (c3["market"], c3["snap_prefix_override"], c3["horizons"], c3["listingage_unlock_ns"], c3["cap_depth_proxy_at_400k"]) == (
-        "XSHE", S3_XSHE_SNAP_V3, WAVE4_HORIZONS, 0, False
+        "XSHE", S3_XSHE_SNAP_V4, WAVE4_HORIZONS, 0, False
     )
     assert w4_bundles_seen["XSHG"] is not w3_bundles_seen["XSHG"]
     assert w4_bundles_seen["XSHE"] is not w3_bundles_seen["XSHE"]
     assert c2["registry_obj"] is not w3_regs_seen["XSHG"]
     assert c3["registry_obj"] is not w3_regs_seen["XSHE"]
     assert file_sha256(manifest_disk) == expected_manifest_sha
+
+
+# =============================================================================
+# L0-4 & L0-5 + R1-P0-1..R1-P0-7 定向单元测试
+# =============================================================================
+
+def test_v1_thin_book_never_f5_locked_or_hazard_poisoned() -> None:
+    from research.t0_wave4_joint_oof.physical_invariants_harness import run_thin_book_never_f5_locked_check
+
+    rep = run_thin_book_never_f5_locked_check()
+    assert rep["passed"] is True
+    for mkt in ("XSHE", "XSHG"):
+        m_rep = rep["markets"][mkt]
+        assert m_rep["hazard_target"] == 0.0
+        assert m_rep["is_f5_locked"] is False
+        assert m_rep["suggested_order_rmb"] > 0.0
+        assert m_rep["filled_entries"] == 1 and m_rep["filled_exits"] == 1
+        assert m_rep["f5_locked_events"] == 0
+        assert m_rep["max_conservation_err_rmb"] < 1e-6
+
+
+def test_v1_minute_staleness_lunch_firewall_rclock0935_and_6betah() -> None:
+    from research.t0_wave4_joint_oof.physical_invariants_harness import (
+        run_minute_staleness_lunch_firewall_rclock0935_and_6betah_check,
+    )
+
+    rep = run_minute_staleness_lunch_firewall_rclock0935_and_6betah_check()
+    assert rep["passed"] is True
+    assert rep["lunch_firewall_blocked"] is True
+    assert rep["stale_90s_blocked"] is True
+    assert rep["fresh_1m_sidecar_hit"] is True
+    assert rep["rclock0935_masked_sse340_szse344_and_w4s8"] is True
+    assert len(rep["beta_h_6_horizons_loaded_distinguishably"]) == 6
+
+
+def test_r1_p0_1_l2_v3_join_pm_wake_1455_and_cluster_rep_selection() -> None:
+    from research.t0_wave3_joint_oof.data_loader import (
+        PM_WAKE_MAX_V4_NS,
+        PM_EXIT_SESS_V4_NS,
+        _exit_decision_ns_v4,
+        _join_l2_by_code_decision_ns,
+    )
+    from research.t0_wave4_joint_oof.decay_curve_engine import _select_clusters_no_clone
+
+    # 1) _exit_decision_ns_v4 支持 14:55:00 并封顶 14:56:00
+    t_1455 = PM_WAKE_MAX_V4_NS
+    ex_3m = _exit_decision_ns_v4(np.array([t_1455], dtype=np.int64), 0)
+    assert int(ex_3m[0]) == PM_EXIT_SESS_V4_NS
+
+    # 2) L2 v3 精确 (code, decision_at_ns) 连接覆盖 Grid18 与 Wakeup，违规立即抛 CausalLeakageError
+    t_w1 = 36_012_000_000_000
+    t_w2 = 36_045_000_000_000
+    l2_ok = pa.table({
+        "code": ["000001", "000001"],
+        "decision_at_ns": np.array([t_w1, t_w2], dtype=np.int64),
+        "valid_mask": np.array([1, 1], dtype=np.int32),
+        "max_l2_available_at_ns": np.array([t_w1, t_w2 - 1_000], dtype=np.int64),
+        "l2_pre60s_parent_order_net_buy_ratio": np.array([0.4, -0.3], dtype=np.float32),
+        "l2_pre60s_parent_order_concentration_top5": np.array([0.5, 0.6], dtype=np.float32),
+        "l2_pre60s_cancel_age_lt1s_limit_spoof_share": np.array([0.1, 0.2], dtype=np.float32),
+        "l2_pre60s_cancel_age_gt10s_collapse_asym": np.array([0.0, 0.1], dtype=np.float32),
+        "l2_pre60s_active_sweep_minus_passive_asym": np.array([0.2, -0.2], dtype=np.float32),
+    })
+    mat, vm = _join_l2_by_code_decision_ns(
+        np.array(["000001", "000001", "000001"], dtype=object),
+        np.array([t_w1, t_w2, t_w2 + 1000], dtype=np.int64),
+        l2_ok,
+    )
+    assert np.isclose(mat[0, 0], 0.4) and np.isclose(mat[1, 0], -0.3) and np.isnan(mat[2, 0])
+    assert vm.tolist() == [1.0, 1.0, 0.0]
+
+    l2_bad = l2_ok.set_column(
+        3, "max_l2_available_at_ns", pa.array([t_w1 + 1, t_w2], type=pa.int64())
+    )
+    with pytest.raises(CausalLeakageError):
+        _join_l2_by_code_decision_ns(
+            np.array(["000001"], dtype=object),
+            np.array([t_w1], dtype=np.int64),
+            l2_bad,
+        )
+
+    # 3) _select_clusters_no_clone 保留 3m/5m 短期限敏感特征并将早盘静态代表封顶 <= 24
+    rng = np.random.default_rng(11)
+    n = 300
+    f_short = rng.normal(size=n)
+    f_clone = f_short + rng.normal(scale=0.05, size=n)  # 高相关同一簇
+    y_3m = f_short * 10.0 + rng.normal(scale=0.5, size=n)
+    y_sess = rng.normal(scale=10.0, size=n)  # 与 f_short 无关
+    morning_cols = rng.normal(size=(n, 35))
+    Z = np.column_stack([f_short, f_clone, morning_cols]).astype(np.float32)
+    f_names = ["f_short_best", "f_clone_worse", *[f"sse_m_{i:02d}__win_0930_0935" for i in range(35)]]
+    adm, meta = _select_clusters_no_clone(
+        Z,
+        f_names,
+        y_targets_by_h={"3m": y_3m, "session_end": y_sess},
+        clone_threshold=0.95,
+        max_morning_static_reps=24,
+    )
+    assert meta["scoring_mode"] == "multi_horizon_entry_and_hazard_max_abs_corr"
+    assert meta["morning_static_kept"] <= 24
+    assert meta["morning_static_capped_count"] >= 11
+    assert 0 in adm or 1 in adm
+    assert sum(1 for nm in meta["admitted_names"] if nm.startswith("sse_m_")) <= 24
+
+
+def test_r1_p0_2_stock_ex_ante_sweep_curve_and_t3_depth_truncation() -> None:
+    from research.t0_relay_ledger.dynamic_t1_ledger import W4ConcaveSizingSpec
+    from research.t0_wave4_joint_oof.continuous_sizing import (
+        build_stock_ex_ante_sweep_curve,
+        evaluate_q_execution_and_objective,
+    )
+
+    fb_curve = (np.array([0.0, 100_000.0]), np.array([2.0, 10.0]))
+    # 个股事前阶梯构造 + 单调外推至 pre_d10_rmb
+    xs, ys = build_stock_ex_ante_sweep_curve(3.0, 9.0, 250_000.0, base_half_spread_bp=2.0, fallback_book_curve=fb_curve)
+    np.testing.assert_allclose(xs, [0.0, 25_000.0, 100_000.0, 250_000.0])
+    np.testing.assert_allclose(ys, [2.0, 5.0, 11.0, 23.0])
+
+    # 缺失时回退 book.json
+    got_fb = build_stock_ex_ante_sweep_curve(float("nan"), 9.0, 250_000.0, base_half_spread_bp=2.0, fallback_book_curve=fb_curve)
+    assert got_fb is fb_curve
+
+    # t0+3s 实际十档深度截断 entry_filled_ratio（仅在成交阶段生效）
+    sp = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+        gross_edge_lcb_bp=40.0, horizon_minutes=15.0, d10_opp_rmb=200_000.0,
+        prior_20d_3m_turnover_med_rmb=1_000_000.0, phi=0.70, base_half_spread_bp=2.0,
+        entry_base_px=10.0, realized_entry_base_px=10.0, realized_entry_d10_rmb=50_000.0,
+        bid1=9.998, ask1=10.002, last_px=10.0,
+        book_entry_curve_xs=tuple(float(v) for v in xs),
+        book_entry_curve_ys=tuple(float(v) for v in ys),
+    )
+    ev_ex_ante = evaluate_q_execution_and_objective(spec=sp, qty=10_000, use_realized_entry_sweep=False)
+    ev_exec = evaluate_q_execution_and_objective(spec=sp, qty=10_000, exit_base_px=10.04, use_realized_entry_sweep=True)
+    assert ev_ex_ante.entry_filled_ratio == pytest.approx(1.0)
+    assert ev_exec.entry_filled_ratio == pytest.approx(0.5, abs=1e-9)
+
+
+def test_r1_p0_4_inline_horizon_shortening_and_dynamic_bellman() -> None:
+    from research.t0_relay_ledger.dynamic_t1_ledger import DEFAULT_ACK_LAG_NS, W4ConcaveSizingSpec
+    from research.t0_wave4_joint_oof.continuous_sizing import solve_batch_waterfilling_q_star
+
+    # 资金充裕选高总利 60m；资金受限时 λ_t > 0 自动缩短至高周转 5m
+    spec_5m = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+        gross_edge_lcb_bp=40.0, horizon_minutes=5.0, d10_opp_rmb=2_000_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=2.0,
+        edge_is_base_spread_net=True, entry_base_px=10.0, bid1=9.998, ask1=10.002, last_px=10.0,
+        horizon_tag="5m", expected_f5_tail_loss_bp=220.0,
+    )
+    spec_60m = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+        gross_edge_lcb_bp=48.0, horizon_minutes=60.0, d10_opp_rmb=2_000_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=2.0,
+        edge_is_base_spread_net=True, entry_base_px=10.0, bid1=9.998, ask1=10.002, last_px=10.0,
+        horizon_tag="60m", expected_f5_tail_loss_bp=220.0,
+    )
+    cands = [
+        {"code": f"00000{i}", "spec": spec_60m, "horizon_specs": {"5m": spec_5m, "60m": spec_60m}, "uncommitted_sellable_shares": 100_000}
+        for i in range(1, 5)
+    ]
+    wf_rich = solve_batch_waterfilling_q_star(cands, avail_purchasing_power_rmb=50_000_000.0)
+    assert wf_rich["lambda_t_rmb_per_rmb"] == 0.0
+    assert all(a["selected_horizon"] == "60m" for a in wf_rich["allocations"])
+
+    wf_tight = solve_batch_waterfilling_q_star(cands, avail_purchasing_power_rmb=180_000.0)
+    assert wf_tight["cash_constrained"] is True and wf_tight["lambda_t_rmb_per_rmb"] > 0.0
+    assert any(a["selected_horizon"] == "5m" for a in wf_tight["allocations"])
+    assert wf_tight["total_encumbered_rmb"] <= 180_000.0 + 1e-6
+
+    # 账簿内联动态 Bellman 停时使用实际成交股数与统一 fold_km E[L_F5]
+    t0 = 10 * 3600 * 1_000_000_000
+    t_ck = t0 + 120 * 1_000_000_000
+    t_ex = t0 + 3600 * 1_000_000_000
+    sig = CandidateSignal(
+        date="2024-06-24", decision_at_ns=t0, info_available_at_ns=t0 - 1_000_000_000,
+        exit_at_ns=t_ex, horizon_tag="60m", code="000001", market="XSHE", board="00",
+        pool_slice="CSI300", regime_source="grid18", side="buy",
+        resid_edge_bp=40.0, resid_edge_lcb_bp=40.0, beta_h=1.0, beta_20d_mkt=1.0,
+        mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=40.0,
+        exec_mode="ioc_sweep", cost_est_bp=8.0, cost_ucb_bp=8.0, net_edge_lcb_bp=32.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=2_000_000.0,
+        suggested_order_rmb=50_000.0, ref_price=10.0, entry_exec_px=10.0, exit_exec_px=10.04,
+        order_limit_px=10.2, w4_sizing_spec=spec_60m,
+        w4_horizon_specs={"5m": spec_5m, "60m": spec_60m},
+        w4_horizon_exec_meta={
+            "5m": {"exit_at_ns": t0 + 300 * 1_000_000_000, "exit_snap_ns": t0 + 300 * 1_000_000_000},
+            "60m": {"exit_at_ns": t_ex, "exit_snap_ns": t_ex},
+        },
+        w4_expected_f5_tail_loss_bp_by_h={"5m": 220.0, "60m": 220.0},
+        w4_bellman_checkpoints=({
+            "sub_t_ns": t_ck,
+            "clock_source": "unified_intraday",
+            "mark_price": 10.01,
+            "sub_cont_map": {"15m": -40.0},
+            "sub_haz_map": {"15m": 0.10},
+            "c_sweep_now_bp": 4.0,
+            "c_maker_by_horizon_bp": 2.0,
+            "sub_exit_locked_t3": False,
+            "sub_exit_exec_px": 10.01,
+        },),
+    )
+    ld = DynamicT1RelayLedger(
+        current_date="2024-06-24", initial_equity_rmb=100_000_000.0,
+        initial_free_cash_rmb=5_000_000.0, initial_settled_shares={"000001": 9_500_000},
+        initial_marks={"000001": 10.0}, limit_up_prices={"000001": 11.0}, limit_down_prices={"000001": 9.0},
+        code_boards={"000001": "00"}, ack_lag_ns=DEFAULT_ACK_LAG_NS,
+    )
+    res_b = ld.run_signal_stream(
+        trading_dates=["2024-06-24"], signals=[sig],
+        daily_close_marks={"2024-06-24": {"000001": 10.0}},
+        daily_limit_ups={"2024-06-24": {"000001": 11.0}},
+        daily_limit_downs={"2024-06-24": {"000001": 9.0}},
+        enable_w4_waterfilling_q_star=True,
+    )
+    assert res_b["summary"]["w4_inline_bellman_stops"] == 1
+    assert res_b["summary"]["max_conservation_err_rmb"] < 1e-6
+
+
+def test_r1_p0_5_multi_incumbent_waterline_replacement() -> None:
+    from research.t0_relay_ledger.dynamic_t1_ledger import DEFAULT_ACK_LAG_NS, W4ConcaveSizingSpec
+
+    day_s = "2024-06-24"
+    t0 = 10 * 3600 * 1_000_000_000
+    t1 = t0 + 60 * 1_000_000_000
+    t_ex = t0 + 3600 * 1_000_000_000
+
+    # 两只弱老仓各占 ~90k，单卖任一只不足以全额资助强挑战者 B (~180k)
+    def _mk_sig(code: str, t_dec: int, edge_bp: float, order_rmb: float, max_not: float) -> CandidateSignal:
+        sp = W4ConcaveSizingSpec(
+            board="00", side="buy", ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+            gross_edge_lcb_bp=edge_bp, horizon_minutes=60.0, d10_opp_rmb=2_000_000.0,
+            prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=1.0,
+            max_entry_notional_rmb=max_not, edge_is_base_spread_net=True,
+            entry_base_px=10.0, bid1=9.999, ask1=10.001, last_px=10.0,
+        )
+        return CandidateSignal(
+            date=day_s, decision_at_ns=t_dec, info_available_at_ns=t_dec - 1_000_000_000,
+            exit_at_ns=t_ex, horizon_tag="60m", code=code, market="XSHE", board="00",
+            pool_slice="CSI300", regime_source="grid18", side="buy",
+            resid_edge_bp=edge_bp * 0.2, resid_edge_lcb_bp=edge_bp * 0.2, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=edge_bp,
+            exec_mode="ioc_sweep", cost_est_bp=8.0, cost_ucb_bp=8.0, net_edge_lcb_bp=edge_bp - 8.0,
+            prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=2_000_000.0,
+            suggested_order_rmb=order_rmb, ref_price=10.0, entry_exec_px=10.0, exit_exec_px=10.02,
+            order_limit_px=10.2, w4_sizing_spec=sp,
+        )
+
+    s_a1 = _mk_sig("000001", t0, 20.0, 90_000.0, 90_000.0)
+    s_a2 = _mk_sig("000002", t0, 20.0, 90_000.0, 90_000.0)
+    s_b = _mk_sig("000003", t1, 120.0, 180_000.0, 200_000.0)
+
+    def _quote() -> dict[str, np.ndarray]:
+        return {
+            "decision_at_ns": np.array([t0, t1], dtype=np.int64),
+            "pre_bid1": np.array([10.0, 10.0], dtype=np.float32),
+            "pre_ask1": np.array([10.002, 10.002], dtype=np.float32),
+            "entry_next_bid1": np.array([10.0, 10.0], dtype=np.float32),
+            "entry_next_ask1": np.array([10.002, 10.002], dtype=np.float32),
+            "entry_buy_sweep_extra_bp": np.array([0.0, 0.0], dtype=np.float32),
+            "entry_sell_sweep_extra_bp": np.array([0.0, 0.0], dtype=np.float32),
+            "state_flags": np.array([FLAG_BOOK_VALID, FLAG_BOOK_VALID], dtype=np.uint8),
+            "pre_d10_ask_rmb": np.array([2_000_000.0, 2_000_000.0], dtype=np.float32),
+            "pre_d10_bid_rmb": np.array([2_000_000.0, 2_000_000.0], dtype=np.float32),
+        }
+
+    quotes = {(day_s, c): _quote() for c in ("000001", "000002", "000003")}
+    ld = DynamicT1RelayLedger(
+        current_date=day_s, initial_equity_rmb=3_190_000.0,
+        initial_free_cash_rmb=190_000.0,
+        initial_settled_shares={"000001": 100_000, "000002": 100_000, "000003": 100_000},
+        initial_marks={"000001": 10.0, "000002": 10.0, "000003": 10.0},
+        limit_up_prices={"000001": 11.0, "000002": 11.0, "000003": 11.0},
+        limit_down_prices={"000001": 9.0, "000002": 9.0, "000003": 9.0},
+        code_boards={"000001": "00", "000002": "00", "000003": "00"},
+        ack_lag_ns=DEFAULT_ACK_LAG_NS,
+    )
+    res_rep = ld.run_signal_stream(
+        trading_dates=[day_s], signals=[s_a1, s_a2, s_b],
+        daily_close_marks={day_s: {"000001": 10.0, "000002": 10.0, "000003": 10.0}},
+        daily_limit_ups={day_s: {"000001": 11.0, "000002": 11.0, "000003": 11.0}},
+        daily_limit_downs={day_s: {"000001": 9.0, "000002": 9.0, "000003": 9.0}},
+        intraday_panel_quotes=quotes,
+        enable_w4_waterfilling_q_star=True,
+        enable_w4_rmb_replacement=True,
+        w4_switch_hysteresis_rmb=50.0,
+    )
+    sm = res_rep["summary"]
+    assert sm["w4_rmb_replacement_triggered_count"] == 1
+    assert sm["w4_multi_incumbent_replacements"] == 1
+    assert sm["w4_replacement_incumbents_evicted_total"] == 2
+    assert sm["w4_rmb_replacement_executed_count"] == 1
+    assert sm["max_conservation_err_rmb"] < 1e-6
+
+    # 迟滞门控反例：过高 switch_hysteresis_rmb 必须阻止换仓
+    ld_no = DynamicT1RelayLedger(
+        current_date=day_s, initial_equity_rmb=3_190_000.0,
+        initial_free_cash_rmb=190_000.0,
+        initial_settled_shares={"000001": 100_000, "000002": 100_000, "000003": 100_000},
+        initial_marks={"000001": 10.0, "000002": 10.0, "000003": 10.0},
+        limit_up_prices={"000001": 11.0, "000002": 11.0, "000003": 11.0},
+        limit_down_prices={"000001": 9.0, "000002": 9.0, "000003": 9.0},
+        code_boards={"000001": "00", "000002": "00", "000003": "00"},
+        ack_lag_ns=DEFAULT_ACK_LAG_NS,
+    )
+    res_no = ld_no.run_signal_stream(
+        trading_dates=[day_s], signals=[s_a1, s_a2, s_b],
+        daily_close_marks={day_s: {"000001": 10.0, "000002": 10.0, "000003": 10.0}},
+        daily_limit_ups={day_s: {"000001": 11.0, "000002": 11.0, "000003": 11.0}},
+        daily_limit_downs={day_s: {"000001": 9.0, "000002": 9.0, "000003": 9.0}},
+        intraday_panel_quotes=quotes,
+        enable_w4_waterfilling_q_star=True,
+        enable_w4_rmb_replacement=True,
+        w4_switch_hysteresis_rmb=50_000.0,
+    )
+    assert res_no["summary"]["w4_rmb_replacement_triggered_count"] == 0
+    assert res_no["summary"]["max_conservation_err_rmb"] < 1e-6

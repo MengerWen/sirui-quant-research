@@ -134,7 +134,7 @@ def evaluate_continuation_decision(
     - 严禁把沉没进场点差/手续费计入延续价值 `Delta_V_hold`（W4-P1）；
     - 达到 `14:56:57` 无条件强制平仓。
     """
-    if clock_source not in ("grid18", "confirmed_wakeup", "3s_snapshot"):
+    if clock_source not in ("grid18", "confirmed_wakeup", "unified_intraday", "3s_snapshot"):
         raise ValueError(f"未知时钟源 clock_source={clock_source!r}")
     if float(sunk_entry_cost_bp_must_be_zero) != 0.0:
         raise ValueError(
@@ -229,18 +229,18 @@ def evaluate_bellman_continuation_rmb(
     p_lock_by_horizon: Mapping[str, float] | float,
     c_sweep_now_bp: float,
     c_maker_by_horizon_bp: Mapping[str, float] | float,
-    expected_f5_tail_loss_bp: float | None = None,
+    expected_f5_tail_loss_bp: float | Mapping[str, float] | None = None,
     lambda_t_bp_per_min: float = 0.0,
     consecutive_neg_checks: int = 0,
     cfg: StoppingAndReplacementConfig | None = None,
     sunk_entry_cost_bp_must_be_zero: float = 0.0,
 ) -> dict[str, Any]:
-    """P0-3：统一人民币 Bellman 净延续价值方程（彻底消除 p_hazard >= 0.15 硬悬崖）：
+    """P0-3 / R1-P0-4：统一人民币 Bellman 净延续价值方程（支持分期限统一 fold_km E[L_F5]）：
 
-    ΔV_RMB(t, h) = q*P*1e-4 * [mu_mid_LCB(t->t+h) - p_lock(t->t+h)*E[L_F5|board]
+    ΔV_RMB(t, h) = q*P*1e-4 * [mu_mid_LCB(t->t+h) - p_lock(t->t+h)*E[L_F5(board, fold_km_h)]
                                + (c_sweep(t) - c_maker(t+h)) - λ_t*h]
     """
-    if clock_source not in ("grid18", "confirmed_wakeup", "defensive_wakeup", "3s_snapshot"):
+    if clock_source not in ("grid18", "confirmed_wakeup", "defensive_wakeup", "unified_intraday", "3s_snapshot"):
         raise ValueError(f"未知时钟源 clock_source={clock_source!r}")
     if float(sunk_entry_cost_bp_must_be_zero) != 0.0:
         raise ValueError(
@@ -260,10 +260,18 @@ def evaluate_bellman_continuation_rmb(
             "model_reevaluated": False,
         }
     notional = max(0.0, float(qty) * float(mark_price))
-    e_f5_bp = (
+    default_f5_bp = default_expected_f5_tail_loss_bp(board, eff_cfg)
+    e_f5_map: Mapping[str, float] | None = (
+        expected_f5_tail_loss_bp if isinstance(expected_f5_tail_loss_bp, Mapping) else None
+    )
+    e_f5_scalar = (
         max(0.0, float(expected_f5_tail_loss_bp))
-        if expected_f5_tail_loss_bp is not None and math.isfinite(float(expected_f5_tail_loss_bp))
-        else default_expected_f5_tail_loss_bp(board, eff_cfg)
+        if (
+            e_f5_map is None
+            and expected_f5_tail_loss_bp is not None
+            and math.isfinite(float(expected_f5_tail_loss_bp))
+        )
+        else default_f5_bp
     )
     rem_min = _remaining_trading_minutes_to_cutoff(now_ns, eff_cfg.close_cutoff_ns)
     valid_hs = remaining_valid_horizons(now_ns, close_cutoff_ns=eff_cfg.close_cutoff_ns)
@@ -271,7 +279,7 @@ def evaluate_bellman_continuation_rmb(
     c_sw = float(c_sweep_now_bp)
 
     dv_by_h: dict[str, float] = {}
-    meta_by_h: dict[str, tuple[float, float, float]] = {}
+    meta_by_h: dict[str, tuple[float, float, float, float]] = {}
     for h in valid_hs:
         if h not in mu_mid_lcb_by_horizon_bp:
             continue
@@ -288,10 +296,19 @@ def evaluate_bellman_continuation_rmb(
         else:
             raw_cm = float(c_maker_by_horizon_bp)
         cm_h = raw_cm if math.isfinite(raw_cm) else 0.0
+        if e_f5_map is not None:
+            raw_e5 = e_f5_map.get(h)
+            e_f5_h = (
+                max(0.0, float(raw_e5))
+                if raw_e5 is not None and math.isfinite(float(raw_e5))
+                else default_f5_bp
+            )
+        else:
+            e_f5_h = e_f5_scalar
         h_min = rem_min if h == "session_end" else float(_HORIZON_MINUTES_MAP.get(h, rem_min))
-        net_bp = mu_h - p_h * e_f5_bp + (c_sw - cm_h) - lam_bp_min * h_min
+        net_bp = mu_h - p_h * e_f5_h + (c_sw - cm_h) - lam_bp_min * h_min
         dv_by_h[h] = notional * 1e-4 * net_bp
-        meta_by_h[h] = (mu_h, p_h, cm_h)
+        meta_by_h[h] = (mu_h, p_h, cm_h, e_f5_h)
 
     if not dv_by_h:
         return {
@@ -307,8 +324,8 @@ def evaluate_bellman_continuation_rmb(
         }
 
     best_h, best_dv_rmb = max(dv_by_h.items(), key=lambda kv: kv[1])
-    best_mu_bp, best_p_lock, best_cm_bp = meta_by_h[best_h]
-    haz_term_bp = best_p_lock * e_f5_bp
+    best_mu_bp, best_p_lock, best_cm_bp, best_e_f5_bp = meta_by_h[best_h]
+    haz_term_bp = best_p_lock * best_e_f5_bp
     is_haz_dom = bool(haz_term_bp >= max(1.0, abs(best_mu_bp)))
     thresh_rmb = -float(eff_cfg.waiting_option_buffer_rmb)
     if best_dv_rmb < thresh_rmb:
@@ -322,7 +339,7 @@ def evaluate_bellman_continuation_rmb(
                 "best_remaining_horizon": best_h,
                 "best_mu_mid_lcb_bp": float(best_mu_bp),
                 "best_p_lock": float(best_p_lock),
-                "expected_f5_tail_loss_bp": float(e_f5_bp),
+                "expected_f5_tail_loss_bp": float(best_e_f5_bp),
                 "exit_cost_diff_bp": float(c_sw - best_cm_bp),
                 "threshold_rmb": thresh_rmb,
                 "new_consecutive_neg_checks": new_cnt,
@@ -337,7 +354,7 @@ def evaluate_bellman_continuation_rmb(
             "best_remaining_horizon": best_h,
             "best_mu_mid_lcb_bp": float(best_mu_bp),
             "best_p_lock": float(best_p_lock),
-            "expected_f5_tail_loss_bp": float(e_f5_bp),
+            "expected_f5_tail_loss_bp": float(best_e_f5_bp),
             "exit_cost_diff_bp": float(c_sw - best_cm_bp),
             "threshold_rmb": thresh_rmb,
             "new_consecutive_neg_checks": new_cnt,
@@ -352,7 +369,7 @@ def evaluate_bellman_continuation_rmb(
         "best_remaining_horizon": best_h,
         "best_mu_mid_lcb_bp": float(best_mu_bp),
         "best_p_lock": float(best_p_lock),
-        "expected_f5_tail_loss_bp": float(e_f5_bp),
+        "expected_f5_tail_loss_bp": float(best_e_f5_bp),
         "exit_cost_diff_bp": float(c_sw - best_cm_bp),
         "threshold_rmb": thresh_rmb,
         "new_consecutive_neg_checks": 0,

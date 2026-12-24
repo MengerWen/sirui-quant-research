@@ -46,6 +46,8 @@ from research.t0_eval_fixture.wenjie_s3_sse340_and_barra17_connector import (
     standardize_cross_section_pit,
 )
 from research.t0_wave3_joint_oof.data_loader import (
+    DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+    FLAG_OPEN5M_RCLOCK_TIMELY,
     LargeObjectNativeS3,
     MarketPanelBundle,
     S3_W3_TRACK_A,
@@ -53,6 +55,8 @@ from research.t0_wave3_joint_oof.data_loader import (
     _CompactDailyLookup,
     _arrow_col_dict_encode,
     _arrow_codes_to_vocab_and_idx,
+    _continuous_minutes_since_0930,
+    _is_eclock_0935_gated_col,
     _vectorized_align_minute_table,
     assert_no_post_entry_depth_leakage,
 )
@@ -65,9 +69,24 @@ from research.t0_wave3_synth.split_regime_lgbm import (
     _open_shm_readonly,
 )
 
-S3_W4_TRACK2 = "outputs/sirui/imported/wangly/t0fp-wave4/track2-sell-factors-20261223"
+S3_W4_TRACK2 = "outputs/sirui/imported/wangly/t0fp-wave4/track2-sell-factors-240m-20261224"
+S3_W4_TRACK2_LEGACY = "outputs/sirui/imported/wangly/t0fp-wave4/track2-sell-factors-20261223"
 S3_BARRA_PIT = WENJIE_BARRA_PIT_S3_PREFIX
 S3_SSE340_COLLECTION = WENJIE_SSE340_COLLECTION_S3_KEY
+
+
+def is_morning_0935_static_col(name: str) -> bool:
+    """判定是否为纯 09:30-09:35 静态 E-clock 快照列（不含实时 rclock_5m_* 与分钟侧车列）。"""
+    n_low = str(name).lower()
+    if n_low.startswith("rclock_5m_") or n_low == "open_gap_rclock_bp":
+        return False
+    if n_low.startswith("w4_s") and n_low != "w4_s8_t1_gain_overhang_x_gap_exhaustion":
+        return False
+    if n_low == "morning_szse344_prior_score_decayed":
+        return True
+    if "__win_0930_0935" in n_low or n_low.endswith("_0935") or n_low.startswith("sse340_"):
+        return True
+    return False
 
 W4_DAILY_COLS: tuple[str, ...] = (
     "w4_s6_limit_streak_prev_limit_gap_state",
@@ -329,11 +348,13 @@ def mount_and_screen_wenjie_track2_warmup(
     prefetch_workers: int = 8,
     sse340_sample_decision_ns: int = SSE340_DEFAULT_UNLOCK_CLOCK_NS,
     min_corr_overlap: int = 30,
+    track2_s3_prefix: str = S3_W4_TRACK2,
 ) -> dict[str, Any]:
     """在 wenjie 117 日预热期（<= 2024-06-28，0 OOF，0 SQL）挂载 SSE340+Barra17+w4_s1..s10+W3。
 
     强制经 `s3_get_large`（`LargeObjectNativeS3.get_large`）读取，零 S3FS，零 Doris SQL。
     """
+    t2_pref = str(track2_s3_prefix).rstrip("/")
     w_days = sorted({validate_iso_date(str(d)[:10]) for d in warmup_dates})
     if not w_days:
         raise ValueError("warmup_dates 不能为空")
@@ -431,7 +452,7 @@ def mount_and_screen_wenjie_track2_warmup(
         w4_d_by_day, w4_d_actual = _load_daily_parquet_dict(
             s3_get_large,
             daily_summary_catalog,
-            f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet",
+            f"{t2_pref}/daily_priors_w4_{mkt_l}.parquet",
             W4_DAILY_COLS,
             w_day_set,
             max_retained_date=warmup_cutoff_date,
@@ -501,7 +522,7 @@ def mount_and_screen_wenjie_track2_warmup(
         }
 
         def _fetch_day_blobs(ds: str) -> tuple[str, bytes | None, bytes | None, bytes | None, bytes | None]:
-            b_w4m = s3_get_large(f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{ds}.parquet")
+            b_w4m = s3_get_large(f"{t2_pref}/minute_features_w4_{mkt_l}/{ds}.parquet")
             b_w3m = s3_get_large(f"{S3_W3_TRACK_A}/minute_features_w3_{mkt_l}/{ds}.parquet") if w3_m_cols else None
             b_sse = None
             b_sser = None
@@ -526,7 +547,7 @@ def mount_and_screen_wenjie_track2_warmup(
                         b_w4m,
                         columns=list(dict.fromkeys(["code", "bar_end_ns", "fut_avail_ns", *W4_MINUTE_COLS])),
                         partition_date=ds,
-                        source_label=f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{ds}.parquet",
+                        source_label=f"{t2_pref}/minute_features_w4_{mkt_l}/{ds}.parquet",
                     )
                     del b_w4m
                     w4_m_df = w4_m_tbl.to_pandas()
@@ -867,6 +888,11 @@ def attach_wave4_track2_features_to_panel(
     prefetch_workers: int = 8,
     x_shm_spec: tuple[str, tuple[int, ...], str] | None = None,
     x_shm_view: np.ndarray | None = None,
+    track2_s3_prefix: str = S3_W4_TRACK2,
+    enforce_same_half_day: bool = True,
+    max_staleness_ns: int | None = DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
+    apply_morning_static_decay: bool = True,
+    morning_static_halflife_min: float = 45.0,
 ) -> dict[str, Any]:
     """将 Wave 4 卖侧 10 因子、Barra17 风格（<=T-1 PIT）与沪市去重后 SSE340（09:35:05 门禁）原地挂载到 float32 面板包。
 
@@ -1089,7 +1115,8 @@ def attach_wave4_track2_features_to_panel(
                 "rows_matched": int(barra_matched),
             }
 
-        # 5. 挂载 Wave 4 卖侧 10 因子（日频解锁时钟 + 分钟因果对齐）
+        # 5. 挂载 Wave 4 卖侧 10 因子（日频解锁时钟 + 分钟因果对齐 + 新鲜度/午休防火墙 + R-clock 拥堵门禁）
+        t2_prefix = str(track2_s3_prefix).rstrip("/")
         w4_daily_needed = [c for c in W4_DAILY_COLS if c in w4_cols_to_attach]
         w4_min_needed = [c for c in W4_MINUTE_COLS if c in w4_cols_to_attach]
         daily_summary_catalog = DevSealedCatalog(max_date=DEV_MAX_DATE)
@@ -1097,7 +1124,7 @@ def attach_wave4_track2_features_to_panel(
             _CompactDailyLookup(
                 s3,
                 daily_summary_catalog,
-                f"{S3_W4_TRACK2}/daily_priors_w4_{mkt_l}.parquet",
+                f"{t2_prefix}/daily_priors_w4_{mkt_l}.parquet",
                 W4_DAILY_COLS,
                 date_to_idx,
             )
@@ -1109,9 +1136,13 @@ def attach_wave4_track2_features_to_panel(
             "w4_s6_limit_streak_prev_limit_gap_state": UNLOCK_093000_NS,
             "w4_s8_t1_gain_overhang_x_gap_exhaustion": UNLOCK_NS_OPEN5M_0935_PLUS5S,
         }
+        has_rclock_timely_flag = bool(getattr(bundle, "has_open5m_rclock_timely_flag", False))
         min_hits = 0
         min_misses = 0
+        min_lunch_blocked = 0
+        min_stale_blocked = 0
         unlock_masked = 0
+        rclock0935_masked_values = 0
         sse_days_verified = 0
         sse_pre_unlock_masked = 0
         sse_matched_rows = 0
@@ -1130,7 +1161,7 @@ def attach_wave4_track2_features_to_panel(
             if cli is None:
                 cli = LargeObjectNativeS3(bucket=s3.bucket, max_bytes=s3.max_bytes) if use_prefetch else s3
                 tls_s3.cli = cli
-            b_w4m = cli.get_large(f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{d_str}.parquet", missing=False) if w4_min_needed else None
+            b_w4m = cli.get_large(f"{t2_prefix}/minute_features_w4_{mkt_l}/{d_str}.parquet", missing=False) if w4_min_needed else None
             b_sse = None
             b_sser = None
             if sse_cols_to_attach and filtered_sse_coll is not None:
@@ -1143,13 +1174,25 @@ def attach_wave4_track2_features_to_panel(
             return d_str, b_w4m, b_sse, b_sser
 
         def _process_day(di: int, d_str: str, b_w4m: bytes | None, b_sse: bytes | None, b_sser: bytes | None) -> None:
-            nonlocal min_hits, min_misses, unlock_masked, sse_days_verified, sse_pre_unlock_masked, sse_matched_rows
+            nonlocal min_hits, min_misses, min_lunch_blocked, min_stale_blocked
+            nonlocal unlock_masked, rclock0935_masked_values, sse_days_verified, sse_pre_unlock_masked, sse_matched_rows
             rows_d = rows_by_day[di]
             if len(rows_d) == 0:
                 return
             codes_d = codes_vocab_arr[bundle.code_id[rows_d]]
             dec_d = bundle.decision_at_ns[rows_d]
             is_grid_d = bundle.trigger_kind[rows_d] == 0
+            not_timely_d = (
+                (bundle.state_flags[rows_d] & np.uint8(FLAG_OPEN5M_RCLOCK_TIMELY)) == 0
+                if has_rclock_timely_flag
+                else np.zeros(len(rows_d), dtype=bool)
+            )
+            decay_w_d: np.ndarray | None = None
+            if apply_morning_static_decay and float(morning_static_halflife_min) > 0.0:
+                cont_min_d = _continuous_minutes_since_0930(dec_d).astype(np.float64)
+                decay_w_d = np.exp(
+                    -math.log(2.0) * np.maximum(0.0, cont_min_d - 5.0) / float(morning_static_halflife_min)
+                ).astype(np.float32)
 
             if lut_w4_d is not None and w4_daily_needed:
                 d_mat = lut_w4_d.lookup_day(di, codes_d)
@@ -1162,6 +1205,9 @@ def attach_wave4_track2_features_to_panel(
                         blk = dec_d < u_ns
                         unlock_masked += int(np.count_nonzero(blk & np.isfinite(vals)))
                         vals[blk] = np.nan
+                    if has_rclock_timely_flag and _is_eclock_0935_gated_col(c_nm, u_ns) and np.any(not_timely_d):
+                        rclock0935_masked_values += int(np.count_nonzero(not_timely_d & np.isfinite(vals)))
+                        vals[not_timely_d] = np.nan
                     new_X[rows_d, col_pos[c_nm]] = vals
 
             if w4_min_needed:
@@ -1171,7 +1217,7 @@ def attach_wave4_track2_features_to_panel(
                     b_w4m,
                     columns=list(dict.fromkeys(["code", "bar_end_ns", "fut_avail_ns", *w4_min_needed])),
                     partition_date=d_str,
-                    source_label=f"{S3_W4_TRACK2}/minute_features_w4_{mkt_l}/{d_str}.parquet",
+                    source_label=f"{t2_prefix}/minute_features_w4_{mkt_l}/{d_str}.parquet",
                 )
                 m_mat, _, _, st_m = _vectorized_align_minute_table(
                     dec_codes=codes_d,
@@ -1181,10 +1227,14 @@ def attach_wave4_track2_features_to_panel(
                     feat_cols=w4_min_needed,
                     day_str=d_str,
                     spot_check_fn_enabled=False,
+                    enforce_same_half_day=enforce_same_half_day,
+                    max_staleness_ns=max_staleness_ns,
                 )
                 del m_tbl
                 min_hits += int(st_m["hit_rows"])
                 min_misses += int(st_m["miss_rows"])
+                min_lunch_blocked += int(st_m.get("lunch_blocked_rows", 0))
+                min_stale_blocked += int(st_m.get("stale_blocked_rows", 0))
                 for col_i, c_nm in enumerate(w4_min_needed):
                     new_X[rows_d, col_pos[c_nm]] = m_mat[:, col_i]
 
@@ -1232,17 +1282,32 @@ def attach_wave4_track2_features_to_panel(
                         dec_d[unlocked],
                         is_cross_market_futures=False,
                     )
-                ok_unlk = (hit_pos >= 0) & unlocked
+                # R1-P0-7: Snap v4 下 FLAG_OPEN5M_RCLOCK_TIMELY == 0 强制屏蔽全部 SSE340 列
+                timely_ok = (~not_timely_d) if has_rclock_timely_flag else np.ones(len(rows_d), dtype=bool)
+                ok_unlk = (hit_pos >= 0) & unlocked & timely_ok
                 ok_pre = (hit_pos >= 0) & (~unlocked)
+                ok_cong = (hit_pos >= 0) & unlocked & (~timely_ok)
                 sse_pre_unlock_masked += int(np.count_nonzero(ok_pre)) * len(sse_cols_to_attach)
+                rclock0935_masked_values += int(np.count_nonzero(ok_cong)) * len(sse_cols_to_attach)
                 if np.any(ok_unlk):
                     r_ok = rows_d[ok_unlk]
                     p_ok = hit_pos[ok_unlk]
+                    w_ok = decay_w_d[ok_unlk] if decay_w_d is not None else None
                     for k_j, dst_j in enumerate(sse_dst_positions):
-                        new_X[r_ok, dst_j] = s_mat[p_ok, k_j]
+                        col_vals = s_mat[p_ok, k_j]
+                        if w_ok is not None:
+                            col_vals = (col_vals * w_ok).astype(np.float32, copy=False)
+                        new_X[r_ok, dst_j] = col_vals
                     sse_matched_rows += int(np.count_nonzero(ok_unlk))
                 del s_mat, code_to_sse_row
                 sse_days_verified += 1
+
+            # 同步对既有 retained_orig 中受 09:35:05 拥堵门禁约束的静态列（如 morning_szse344 / *_0935）补一次屏蔽
+            if has_rclock_timely_flag and np.any(not_timely_d):
+                r_nt = rows_d[not_timely_d]
+                for c_nm in retained_orig:
+                    if _is_eclock_0935_gated_col(c_nm, 0):
+                        new_X[r_nt, col_pos[c_nm]] = np.nan
 
         if use_prefetch:
             eff_pf = min(8, max(1, int(prefetch_workers)))
@@ -1309,7 +1374,15 @@ def attach_wave4_track2_features_to_panel(
         "minute_cols": w4_min_needed,
         "minute_hit_rows": int(min_hits),
         "minute_miss_rows": int(min_misses),
+        "minute_lunch_blocked_rows": int(min_lunch_blocked),
+        "minute_stale_blocked_rows": int(min_stale_blocked),
         "daily_unlock_masked_values": int(unlock_masked),
+        "rclock0935_congestion_masked_values": int(rclock0935_masked_values),
+        "track2_s3_prefix": str(track2_s3_prefix).rstrip("/"),
+        "enforce_same_half_day": bool(enforce_same_half_day),
+        "max_staleness_ns": (int(max_staleness_ns) if max_staleness_ns is not None else None),
+        "apply_morning_static_decay": bool(apply_morning_static_decay),
+        "morning_static_halflife_min": float(morning_static_halflife_min),
         "barra17_audit": barra_audit_summary,
         "sse340_preopen_filter_audit": sse_filter_audit,
         "sse340_days_receipt_verified": int(sse_days_verified),

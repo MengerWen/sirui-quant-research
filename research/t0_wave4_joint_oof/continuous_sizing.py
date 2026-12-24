@@ -595,6 +595,42 @@ def extract_book_impact_curve(
     return xs, ys
 
 
+def build_stock_ex_ante_sweep_curve(
+    pre_sweep_25k_bp: float | None,
+    pre_sweep_100k_bp: float | None,
+    pre_d10_rmb: float | None,
+    *,
+    base_half_spread_bp: float = 0.0,
+    fallback_book_curve: tuple[np.ndarray, np.ndarray] | None = None,
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """R1-P0-2: 由 Snap v4 个股级事前 (<= t0) 扫单阶梯构造单调冲击曲线，缺失时回退 book.json。"""
+    s25_ok = (
+        pre_sweep_25k_bp is not None
+        and math.isfinite(float(pre_sweep_25k_bp))
+        and float(pre_sweep_25k_bp) >= 0.0
+    )
+    s100_ok = (
+        pre_sweep_100k_bp is not None
+        and math.isfinite(float(pre_sweep_100k_bp))
+        and float(pre_sweep_100k_bp) >= 0.0
+    )
+    if not (s25_ok and s100_ok):
+        return fallback_book_curve
+    hs = max(0.0, float(base_half_spread_bp))
+    s25 = max(0.0, float(pre_sweep_25k_bp))  # type: ignore[arg-type]
+    s100 = max(s25, float(pre_sweep_100k_bp))  # type: ignore[arg-type]
+    if pre_d10_rmb is not None and math.isfinite(float(pre_d10_rmb)) and float(pre_d10_rmb) > 100_000.0:
+        d10 = float(pre_d10_rmb)
+        slope = max((s100 - s25) / 75_000.0, 0.0)
+        s_d10 = max(s100, s100 + slope * (d10 - 100_000.0))
+        xs = np.array([0.0, 25_000.0, 100_000.0, d10], dtype=np.float64)
+        ys = np.array([hs, hs + s25, hs + s100, hs + s_d10], dtype=np.float64)
+    else:
+        xs = np.array([0.0, 25_000.0, 100_000.0], dtype=np.float64)
+        ys = np.array([hs, hs + s25, hs + s100], dtype=np.float64)
+    return xs, ys
+
+
 def _estimate_l10_sweep_impact_rmb(
     qty: int,
     ref_price: float,
@@ -879,6 +915,7 @@ def _evaluate_q_grid_vectorized(
     lambda_cash_rmb_per_rmb: float = 0.0,
     use_realized_entry_sweep: bool | None = None,
     use_realized_exit_sweep: bool | None = None,
+    realized_entry_d10_rmb: float | None = None,
 ) -> dict[str, np.ndarray | float]:
     """向量化共享成交/目标计价内核（供 single q*、water-filling 及 evaluate_q_execution_and_objective 共用）。"""
     b = _norm_board_code(spec.board)
@@ -1043,6 +1080,22 @@ def _evaluate_q_grid_vectorized(
     if spec.clip_exec_prices_to_limits:
         entry_px_arr = np.minimum(lu, np.maximum(ld, entry_px_arr))
         exit_px_arr = np.minimum(lu, np.maximum(ld, exit_px_arr))
+
+    # R1-P0-2: 事后 t0+3s 实际十档深度截断（仅成交阶段生效，<=t0 估值阶段不读事后深度）
+    eff_d10_real = (
+        realized_entry_d10_rmb
+        if realized_entry_d10_rmb is not None
+        else getattr(spec, "realized_entry_d10_rmb", None)
+    )
+    if (
+        eff_use_real_entry
+        and eff_d10_real is not None
+        and math.isfinite(float(eff_d10_real))
+        and float(eff_d10_real) > 0.0
+    ):
+        d10_lim = float(eff_d10_real)
+        d10_ratio = np.where(qf > 0.0, np.clip(d10_lim / np.maximum(not_arr, 1e-12), 0.0, 1.0), 1.0)
+        fill_ratio_arr = np.minimum(fill_ratio_arr, d10_ratio)
 
     entry_fee = qf * entry_px_arr * entry_fr
     exit_fee = qf * exit_px_arr * exit_fr
@@ -1494,6 +1547,305 @@ def solve_optimal_order_shares_q_star(
     )
 
 
+def _solve_batch_waterfilling_multi_horizon(
+    candidates: Sequence[Mapping[str, Any]],
+    *,
+    avail_purchasing_power_rmb: float,
+    buy_fee_rate: float,
+    sell_fee_rate: float,
+    sell_first_mode: str,
+    uncommitted_by_code: Mapping[str, int] | None,
+    bisect_iters: int,
+    h_ref_minutes: float = 15.0,
+) -> dict[str, Any]:
+    """R1-P0-4: 多期限联合实时水线分配 (h*(lambda_t), q*(lambda_t))。
+
+    目标：max_{h, q} [pi_{i,h}(q) - lam_rate * (h_min / h_ref) * C_{i,h}(q)]。
+    - 资金充裕 (lam_rate = 0) 时选全局无约束最大人民币利润 (h*(0), q*(0))；
+    - 资金紧张 (lam_rate > 0) 时按资金占用时长惩罚自动缩短至高周转 3m/5m/15m 并缩量，严守 sum C <= avail_bp。
+    """
+    avail_bp = max(0.0, float(avail_purchasing_power_rmb))
+    n_c = len(candidates)
+    h_ref = max(1.0, float(h_ref_minutes))
+
+    # 每个候选展开全部可选 (h, q) 点并保存各 h 网格
+    prepped_mh: list[dict[str, Any]] = []
+    for item in candidates:
+        base_spec: W4ConcaveSizingSpec = item["spec"]
+        h_specs_raw = item.get("horizon_specs")
+        if h_specs_raw:
+            h_map: dict[str, W4ConcaveSizingSpec] = {str(k): v for k, v in h_specs_raw.items()}
+        else:
+            h_tag0 = str(item.get("horizon_tag") or getattr(base_spec, "horizon_tag", "") or "")
+            h_map = {h_tag0: base_spec}
+        code = str(item.get("code", ""))
+        b = _norm_board_code(base_spec.board)
+        order_cap = _single_order_share_cap(b, order_type=base_spec.order_type)
+        uncomm = max(0, int(item.get("uncommitted_sellable_shares", order_cap)))
+
+        # 扁平化选项列表：第 0 项恒为 (q=0, h=None, pi=0, c=0, w_time=0)
+        opt_h: list[str | None] = [None]
+        opt_q: list[int] = [0]
+        opt_pi: list[float] = [0.0]
+        opt_c: list[float] = [0.0]
+        opt_wt: list[float] = [0.0]
+        opt_hmin: list[float] = [0.0]
+        opt_spec: dict[str, W4ConcaveSizingSpec] = {}
+        err_any: str | None = None
+
+        for h_k, sp_h in sorted(
+            h_map.items(),
+            key=lambda kv: (float(kv[1].horizon_minutes), str(kv[0])),
+        ):
+            opt_spec[h_k] = sp_h
+            px = float(sp_h.ref_price)
+            eff_phi = max(0.05, min(1.0, float(sp_h.phi)))
+            caps_notional = [
+                OPP_L10_DEPTH_CAP_RATIO * max(0.0, float(sp_h.d10_opp_rmb)) * eff_phi,
+                ADV_3M_TURNOVER_CAP_RATIO * max(0.0, float(sp_h.prior_20d_3m_turnover_med_rmb)),
+                max(0.0, float(sp_h.max_entry_notional_rmb)),
+                float(order_cap) * px,
+                float(uncomm) * px,
+            ]
+            max_q_no_cash = min(order_cap, uncomm, int(math.floor(min(caps_notional) / max(px, 1e-6))))
+            q_pos_arr, _min_lot, _step, lot_err = _build_legal_share_grid(b, max_q_no_cash)
+            if lot_err is not None or len(q_pos_arr) == 0:
+                err_any = err_any or lot_err or "below_min_lot"
+                continue
+            ev = _evaluate_q_grid_vectorized(
+                spec=sp_h,
+                q_arr=q_pos_arr,
+                exit_base_px=None,
+                buy_fee_rate=buy_fee_rate,
+                sell_fee_rate=sell_fee_rate,
+                sell_first_mode=sell_first_mode,
+                lambda_cash_rmb_per_rmb=0.0,
+                use_realized_entry_sweep=False,
+                use_realized_exit_sweep=False,
+            )
+            pi_pos = np.asarray(ev["expected_net_pnl_rmb"], dtype=np.float64) - np.asarray(
+                ev["shadow_time_penalty_rmb"], dtype=np.float64
+            )
+            fill_ok = np.asarray(ev["entry_filled_ratio"], dtype=np.float64) >= (1.0 - 1e-12)
+            pi_pos = np.where(fill_ok, pi_pos, -np.inf)
+            c_pos = np.asarray(ev["encumbered_capital_rmb"], dtype=np.float64)
+            h_min = max(1e-3, float(sp_h.horizon_minutes))
+            wt = h_min / h_ref
+            keep_pos = np.isfinite(pi_pos) & (pi_pos > 0.0)
+            if np.any(keep_pos):
+                for qv, piv, cv in zip(q_pos_arr[keep_pos].tolist(), pi_pos[keep_pos].tolist(), c_pos[keep_pos].tolist()):
+                    opt_h.append(h_k)
+                    opt_q.append(int(qv))
+                    opt_pi.append(float(piv))
+                    opt_c.append(float(cv))
+                    opt_wt.append(float(wt))
+                    opt_hmin.append(float(h_min))
+            else:
+                err_any = err_any or "nonpositive_total_rmb_profit"
+
+        pi_a = np.asarray(opt_pi, dtype=np.float64)
+        c_a = np.asarray(opt_c, dtype=np.float64)
+        wt_a = np.asarray(opt_wt, dtype=np.float64)
+        uncon_idx = int(np.argmax(pi_a)) if len(pi_a) > 1 else 0
+        if pi_a[uncon_idx] <= 0.0:
+            uncon_idx = 0
+        prepped_mh.append({
+            "code": code,
+            "base_spec": base_spec,
+            "opt_spec": opt_spec,
+            "opt_h": opt_h,
+            "opt_q": np.asarray(opt_q, dtype=np.int64),
+            "opt_pi": pi_a,
+            "opt_c": c_a,
+            "opt_wt": wt_a,
+            "opt_hmin": np.asarray(opt_hmin, dtype=np.float64),
+            "uncon_idx": uncon_idx,
+            "err": (err_any if uncon_idx == 0 else None),
+        })
+
+    def _solve_mh_at_lambda(lam_rate: float) -> tuple[list[int], float]:
+        idxs: list[int] = []
+        tot_c = 0.0
+        lr = max(0.0, float(lam_rate))
+        for p in prepped_mh:
+            if p["uncon_idx"] == 0:
+                idxs.append(0)
+                continue
+            vals = p["opt_pi"] - lr * p["opt_wt"] * p["opt_c"]
+            # tie-break: 最高 score；若相等优先更小占用，再更短期限
+            max_v = float(np.max(vals))
+            if max_v <= 0.0:
+                idxs.append(0)
+                continue
+            ties = np.flatnonzero(vals >= max_v - 1e-12)
+            if len(ties) == 1:
+                k = int(ties[0])
+            else:
+                k = int(min(ties, key=lambda idx: (float(p["opt_c"][idx]), float(p["opt_hmin"][idx]), -int(idx))))
+            idxs.append(k)
+            tot_c += float(p["opt_c"][k])
+        return idxs, tot_c
+
+    idxs_0, tot_c_0 = _solve_mh_at_lambda(0.0)
+    lam_star = 0.0
+    cash_constrained = False
+    if tot_c_0 <= avail_bp:
+        chosen = idxs_0
+    else:
+        cash_constrained = True
+        lam_hi = 0.0
+        for p in prepped_mh:
+            if p["uncon_idx"] == 0:
+                continue
+            denom = p["opt_wt"][1:] * p["opt_c"][1:]
+            pg = p["opt_pi"][1:]
+            pos_d = denom > 0.0
+            if np.any(pos_d):
+                lam_hi = max(lam_hi, float(np.max(pg[pos_d] / denom[pos_d])))
+        lam_hi = max(lam_hi * 1.10 + 1e-6, 1e-5)
+        lo, hi = 0.0, lam_hi
+        for _ in range(max(int(bisect_iters), 64)):
+            mid = 0.5 * (lo + hi)
+            _im, cm = _solve_mh_at_lambda(mid)
+            if cm > avail_bp:
+                lo = mid
+            else:
+                hi = mid
+        lam_star = hi
+        chosen, _ = _solve_mh_at_lambda(lam_star)
+
+    # 同票共享库存保护
+    if uncommitted_by_code:
+        by_code: dict[str, list[int]] = {}
+        for i_k, p in enumerate(prepped_mh):
+            if int(p["opt_q"][chosen[i_k]]) > 0:
+                by_code.setdefault(p["code"], []).append(i_k)
+        for c_k, members in by_code.items():
+            if len(members) <= 1 or c_k not in uncommitted_by_code:
+                continue
+            inv_lim = max(0, int(uncommitted_by_code[c_k]))
+            while sum(int(prepped_mh[m]["opt_q"][chosen[m]]) for m in members) > inv_lim:
+                worst_m = -1
+                worst_score = math.inf
+                for m in members:
+                    km = chosen[m]
+                    if km == 0:
+                        continue
+                    pm = prepped_mh[m]
+                    eff_den = max(float(pm["opt_q"][km]), 1.0)
+                    sc = float(pm["opt_pi"][km]) / eff_den
+                    if sc < worst_score:
+                        worst_score = sc
+                        worst_m = m
+                if worst_m < 0:
+                    break
+                chosen[worst_m] = 0
+
+    used_cash = sum(float(prepped_mh[i]["opt_c"][chosen[i]]) for i in range(n_c))
+    used_by_code: dict[str, int] = {}
+    for i, p in enumerate(prepped_mh):
+        qi = int(p["opt_q"][chosen[i]])
+        if qi > 0:
+            used_by_code[p["code"]] = used_by_code.get(p["code"], 0) + qi
+
+    # 贪心余量抛光：在剩余现金内优先升级到更高净利/占用时长边际的 (h, q)
+    for _ in range(n_c * 8):
+        rem_cash = avail_bp - used_cash
+        if rem_cash <= 0.0:
+            break
+        best_move: tuple[float, int, int, float, int] | None = None
+        for i, p in enumerate(prepped_mh):
+            ki = chosen[i]
+            cur_pi = float(p["opt_pi"][ki])
+            cur_c = float(p["opt_c"][ki])
+            cur_q = int(p["opt_q"][ki])
+            cur_wt = float(p["opt_wt"][ki])
+            cur_ct = cur_wt * cur_c
+            inv_lim = int(uncommitted_by_code[p["code"]]) if (uncommitted_by_code and p["code"] in uncommitted_by_code) else None
+            base_code_used = used_by_code.get(p["code"], 0) - cur_q
+            for cand_k in range(1, len(p["opt_q"])):
+                if cand_k == ki:
+                    continue
+                dpi = float(p["opt_pi"][cand_k]) - cur_pi
+                cand_c = float(p["opt_c"][cand_k])
+                dc = cand_c - cur_c
+                if dpi <= 0.0 or dc > rem_cash:
+                    continue
+                cand_q = int(p["opt_q"][cand_k])
+                if inv_lim is not None and (base_code_used + cand_q) > inv_lim:
+                    continue
+                wt_c = float(p["opt_wt"][cand_k])
+                d_ct = wt_c * cand_c - cur_ct
+                # 资金受限时严格按增量资金占用时长 d_ct 评估（禁止 dc==0 但期限拉长时误取 inf 升级为慢期限）
+                if cash_constrained and (dpi - lam_star * d_ct) <= 0.0:
+                    continue
+                ratio = (dpi / d_ct) if d_ct > 1e-12 else (dpi / max(dc, 1e-12) if dc > 1e-12 else math.inf)
+                if best_move is None or ratio > best_move[0]:
+                    best_move = (ratio, i, cand_k, dc, cand_q - cur_q)
+        if best_move is None:
+            break
+        _, bi, bk, bdc, bdq = best_move
+        chosen[bi] = bk
+        used_cash += bdc
+        pc = prepped_mh[bi]["code"]
+        used_by_code[pc] = used_by_code.get(pc, 0) + bdq
+
+    lam_bp_per_min = float(lam_star / h_ref * 1e4)
+    allocations: list[dict[str, Any]] = []
+    for i, p in enumerate(prepped_mh):
+        ki = chosen[i]
+        q_sel = int(p["opt_q"][ki])
+        h_sel = p["opt_h"][ki]
+        q_unc = int(p["opt_q"][p["uncon_idx"]])
+        h_unc = p["opt_h"][p["uncon_idx"]]
+        if q_sel > 0 and h_sel is not None:
+            sp_sel = p["opt_spec"][h_sel]
+            ev_sel = evaluate_q_execution_and_objective(
+                spec=sp_sel,
+                qty=q_sel,
+                exit_base_px=sp_sel.realized_exit_base_px,
+                buy_fee_rate=buy_fee_rate,
+                sell_fee_rate=sell_fee_rate,
+                sell_first_mode=sell_first_mode,
+                lambda_cash_rmb_per_rmb=lam_star * float(p["opt_wt"][ki]),
+            )
+            c_sel = float(p["opt_c"][ki])
+            marg_net = float(p["opt_pi"][ki]) / max(c_sel, 1e-6)
+            allocations.append({
+                "q_star": q_sel,
+                "selected_horizon": str(h_sel),
+                "unconstrained_q_star": q_unc,
+                "unconstrained_horizon": (str(h_unc) if h_unc is not None else None),
+                "encumbered_rmb": c_sel,
+                "marginal_net_per_rmb": marg_net,
+                "reason": "ok",
+                "eval_result": ev_sel,
+            })
+        else:
+            rsn = p["err"] or ("cash_constrained_waterfill_zero" if (cash_constrained and q_unc > 0) else "nonpositive_total_rmb_profit")
+            allocations.append({
+                "q_star": 0,
+                "selected_horizon": None,
+                "unconstrained_q_star": q_unc,
+                "unconstrained_horizon": (str(h_unc) if h_unc is not None else None),
+                "encumbered_rmb": 0.0,
+                "marginal_net_per_rmb": 0.0,
+                "reason": rsn,
+                "eval_result": None,
+            })
+
+    return {
+        "lambda_t_rmb_per_rmb": float(lam_star),
+        "lambda_t_bp_per_min": float(lam_bp_per_min),
+        "total_encumbered_rmb": float(used_cash),
+        "avail_purchasing_power_rmb": avail_bp,
+        "cash_constrained": bool(cash_constrained),
+        "joint_multi_horizon": True,
+        "h_ref_minutes": float(h_ref),
+        "allocations": allocations,
+    }
+
+
 def solve_batch_waterfilling_q_star(
     candidates: Sequence[Mapping[str, Any]],
     *,
@@ -1504,22 +1856,32 @@ def solve_batch_waterfilling_q_star(
     uncommitted_by_code: Mapping[str, int] | None = None,
     bisect_iters: int = 56,
 ) -> dict[str, Any]:
-    """P0-2：同刻纳秒批次实时注水分配 q*(Λ_t)，二分求解统一资金影子价格 Λ_t >= 0。
+    """P0-2 / R1-P0-4：同刻纳秒批次实时注水分配，二分求解统一资金影子价格 Λ_t >= 0。
 
-    - 资金充裕时 Λ_t = 0，各票取单票凹最优 q_i*(0)；
-    - 资金受限时 Λ_t > 0，使入选票边际人民币净收益一致（KKT 等边际）且 sum C_i(q_i*) <= avail_bp；
-    - 离散整手后执行余量 KKT 抛光（按最高边际人民币回报/元依次补手），严守同票 T+1 共享库存硬顶。
+    - 若任意候选传入 `horizon_specs`，自动启用多期限联合 `(h*(λ_t), q*(λ_t))` 分配（缺钱自动缩短至高周转 3m/5m/15m）；
+    - 未传 `horizon_specs` 时保持原单期限 KKT 分配路径零漂移。
     """
     avail_bp = max(0.0, float(avail_purchasing_power_rmb))
     n_c = len(candidates)
     if n_c == 0:
         return {
             "lambda_t_rmb_per_rmb": 0.0,
+            "lambda_t_bp_per_min": 0.0,
             "total_encumbered_rmb": 0.0,
             "avail_purchasing_power_rmb": avail_bp,
             "cash_constrained": False,
             "allocations": [],
         }
+    if any(bool(item.get("horizon_specs")) for item in candidates):
+        return _solve_batch_waterfilling_multi_horizon(
+            candidates,
+            avail_purchasing_power_rmb=avail_bp,
+            buy_fee_rate=buy_fee_rate,
+            sell_fee_rate=sell_fee_rate,
+            sell_first_mode=sell_first_mode,
+            uncommitted_by_code=uncommitted_by_code,
+            bisect_iters=bisect_iters,
+        )
 
     prepped: list[dict[str, Any]] = []
     for item in candidates:
@@ -1783,6 +2145,7 @@ def solve_batch_waterfilling_q_star(
 
     return {
         "lambda_t_rmb_per_rmb": float(lam_star),
+        "lambda_t_bp_per_min": float(lam_star / 15.0 * 1e4),
         "total_encumbered_rmb": float(used_cash),
         "avail_purchasing_power_rmb": avail_bp,
         "cash_constrained": bool(cash_constrained),

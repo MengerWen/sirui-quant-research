@@ -488,14 +488,24 @@ def calibrate_post_selection_horizon_d_val(
         h_fallback = bool(cal_model.is_fallback)
         if h_fallback:
             used_sidak = True
+        bias_v = float(np.mean(y_m - p_m))
+        resid_m = y_m - (p_m + bias_v)
+        n_eff = max(1.0, float(len(np.unique(d_m))))
+        se_pred_v = float(np.std(resid_m, ddof=1) / math.sqrt(n_eff)) if len(resid_m) >= 2 else float(se_f)
+        if not math.isfinite(se_pred_v) or se_pred_v < 0.0:
+            se_pred_v = float(se_f)
+        shrink_w = float(n_obs) / (float(n_obs) + 30.0) if n_obs > 0 else 0.0
         per_h[h] = {
             "n_obs": n_obs,
             "calibration_mode": ("sidak_z_2_44_fallback" if h_fallback else "purged_out_of_core_d_val"),
             "sidak_z": float(sidak_z),
             "mean_true_bp": float(np.mean(y_m)),
+            "mu_prior_bp": float(np.mean(y_m)),
+            "shrinkage_w": shrink_w,
             "se_bp": se_f,
+            "se_pred_bp": se_pred_v,
             "lcb_floor_bp": lcb_f,
-            "bias_offset_bp": float(np.mean(y_m - p_m)),
+            "bias_offset_bp": bias_v,
             "n_pava_blocks": int(len(cal_model.block_mu)),
             "is_fallback": h_fallback,
         }
@@ -567,15 +577,40 @@ def _standardize_core_keep_nan(
     return _tr(X_core), _tr(X_val), _tr(X_test), med, sd
 
 
+def _is_morning_static_cluster_col(name: str) -> bool:
+    """识别纯 09:30-09:35 静态 E-clock 快照列，用于 R1-P0-7 代表上限控制。"""
+    n_low = str(name).lower()
+    if n_low.startswith("rclock_5m_") or n_low == "open_gap_rclock_bp":
+        return False
+    if n_low.startswith("l2_pre60s_"):
+        return False
+    if n_low.startswith("w4_s") and n_low != "w4_s8_t1_gain_overhang_x_gap_exhaustion":
+        return False
+    if n_low in ("is_wakeup", "trig_wake_turnover", "trig_wake_price_pulse", "trig_wake_l10_imb", "minutes_since_0930"):
+        return False
+    if "__win_0930_0935" in n_low or n_low.endswith("_0935") or n_low.startswith("sse340_") or n_low == "morning_szse344_prior_score_decayed":
+        return True
+    return False
+
+
 def _select_clusters_no_clone(
     Z_core: np.ndarray,
     feature_names: Sequence[str],
-    y_ref: np.ndarray,
+    y_ref: np.ndarray | None = None,
     *,
+    y_targets_by_h: Mapping[str, np.ndarray] | None = None,
+    hazard_targets_by_h: Mapping[str, np.ndarray] | None = None,
     clone_threshold: float = 0.95,
     max_corr_sample_rows: int = 8000,
+    max_morning_static_reps: int | None = 24,
 ) -> tuple[list[int], dict[str, Any]]:
-    """同 worker 内跨期限复用的轻量化去克隆簇准入（按核心折相关性连通簇保留簇内信号最强代表）。"""
+    """同 worker 内跨期限复用的轻量化去克隆簇准入。
+
+    - R1-P0-1: 用 max_{h in avail_hs} max(|corr(X_j, y_entry[h])|, |corr(X_j, y_hazard[h])|)
+      选取簇代表，避免硬编码长期限误删 3m/5m 短期限敏感特征；
+    - R1-P0-7: 可选限制纯 09:30-09:35 静态 E-clock 列簇代表上限（默认 <= 24），
+      防止早盘静态列在午后 colsample_bytree 中淹没实时盘口特征。
+    """
     p = Z_core.shape[1]
     if p == 0:
         return [], {"input_features": 0, "admitted_count": 0, "cluster_count": 0}
@@ -611,38 +646,82 @@ def _select_clusters_no_clone(
     for i_u in range(m_alive):
         cl_map.setdefault(_uf_find(i_u), []).append(i_u)
     clusters = list(cl_map.values())
-    fin_y = np.isfinite(y_ref)
+
+    targets_list: list[tuple[np.ndarray, np.ndarray]] = []
+    if y_targets_by_h:
+        for arr in y_targets_by_h.values():
+            ya = np.asarray(arr, dtype=np.float64)
+            if len(ya) == n_c:
+                fin_y = np.isfinite(ya)
+                if int(np.count_nonzero(fin_y)) >= 20 and float(np.std(ya[fin_y])) > 1e-8:
+                    targets_list.append((ya, fin_y))
+    if hazard_targets_by_h:
+        for arr in hazard_targets_by_h.values():
+            ya = np.asarray(arr, dtype=np.float64)
+            if len(ya) == n_c:
+                fin_y = np.isfinite(ya)
+                if int(np.count_nonzero(fin_y)) >= 20 and float(np.std(ya[fin_y])) > 1e-8:
+                    targets_list.append((ya, fin_y))
+    if not targets_list and y_ref is not None:
+        ya = np.asarray(y_ref, dtype=np.float64)
+        fin_y = np.isfinite(ya)
+        if int(np.count_nonzero(fin_y)) >= 20 and float(np.std(ya[fin_y])) > 1e-8:
+            targets_list.append((ya, fin_y))
+
+    score_by_col: dict[int, float] = {}
+
+    def _feature_max_corr_score(j_col: int) -> float:
+        if j_col in score_by_col:
+            return score_by_col[j_col]
+        xj = Z_core[:, j_col]
+        fin_x = np.isfinite(xj)
+        best_sc = 0.0
+        for ya, fin_y in targets_list:
+            m = fin_y & fin_x
+            if int(np.count_nonzero(m)) >= 20:
+                sx = float(np.std(xj[m]))
+                sy = float(np.std(ya[m]))
+                if sx > 1e-8 and sy > 1e-8:
+                    sc = abs(float(np.corrcoef(xj[m], ya[m])[0, 1]))
+                    if math.isfinite(sc) and sc > best_sc:
+                        best_sc = sc
+        score_by_col[j_col] = best_sc
+        return best_sc
+
     admitted: list[int] = []
     for cl in clusters:
         members = [alive[k] for k in cl]
         if len(members) == 1:
             admitted.append(members[0])
             continue
-        best_j = members[0]
-        best_sc = -1.0
-        for j in members:
-            xj = Z_core[:, j]
-            m = fin_y & np.isfinite(xj)
-            if int(np.count_nonzero(m)) >= 20:
-                sx = float(np.std(xj[m]))
-                sy = float(np.std(y_ref[m]))
-                if sx > 1e-8 and sy > 1e-8:
-                    sc = abs(float(np.corrcoef(xj[m], y_ref[m])[0, 1]))
-                else:
-                    sc = 0.0
-            else:
-                sc = 0.0
-            if sc > best_sc:
-                best_sc = sc
-                best_j = j
+        best_j = max(members, key=lambda j: (_feature_max_corr_score(j), -j))
         admitted.append(best_j)
     admitted = sorted(set(admitted))
+
+    # R1-P0-7: 对纯 09:30-09:35 静态 E-clock 簇代表施加上限，防止淹没实时盘口特征
+    morning_reps = [j for j in admitted if _is_morning_static_cluster_col(str(feature_names[j]))]
+    morning_capped_count = 0
+    if max_morning_static_reps is not None and len(morning_reps) > int(max_morning_static_reps):
+        cap_k = max(0, int(max_morning_static_reps))
+        ranked_m = sorted(morning_reps, key=lambda j: (_feature_max_corr_score(j), -j), reverse=True)
+        keep_m = set(ranked_m[:cap_k])
+        drop_m = set(ranked_m[cap_k:])
+        admitted = [j for j in admitted if j not in drop_m]
+        morning_capped_count = len(drop_m)
+        morning_kept = len(keep_m)
+    else:
+        morning_kept = len(morning_reps)
+
     return admitted, {
         "input_features": p,
         "alive_features": len(alive),
         "admitted_count": len(admitted),
         "cluster_count": len(clusters),
         "clone_threshold": float(clone_threshold),
+        "scoring_mode": ("multi_horizon_entry_and_hazard_max_abs_corr" if (y_targets_by_h or hazard_targets_by_h) else "single_y_ref"),
+        "morning_static_candidates": len(morning_reps),
+        "morning_static_kept": morning_kept,
+        "morning_static_capped_count": morning_capped_count,
         "admitted_names": [str(feature_names[j]) for j in admitted],
     }
 
@@ -660,12 +739,19 @@ def _apply_lcb_calibration(
     if model is not None and not bool(getattr(model, "is_fallback", True)):
         lcb = np.where(np.isfinite(raw), np.asarray(model.predict_lcb(raw), dtype=np.float64), np.nan)
     else:
-        # 稀疏箱保守退回：叠加 D_val 偏置修正与 Šidák z=2.44 * se，并与样本均值下界取较小值
-        floor_v = float(h_meta.get("lcb_floor_bp", 0.0))
-        se_v = float(h_meta.get("se_bp", 0.0))
+        # R1-P0-6: 收缩兜底公式 (1 - w) * mu_prior + w * (raw + bias_v) - sz * se_pred
+        # 避免 np.minimum(floor_v, ...) 将强正信号硬压成负值，同时保持相对恒等预测的保守收缩
+        mu_prior = float(h_meta.get("mu_prior_bp", h_meta.get("mean_true_bp", 0.0)))
+        n_obs = int(h_meta.get("n_obs", 0))
+        if "shrinkage_w" in h_meta:
+            w = float(np.clip(float(h_meta["shrinkage_w"]), 0.0, 1.0))
+        else:
+            w = (float(n_obs) / (float(n_obs) + 30.0)) if n_obs > 0 else 0.5
+        se_pred = float(h_meta.get("se_pred_bp", h_meta.get("se_bp", 0.0)))
         sz = float(h_meta.get("sidak_z", SIDAK_Z_K7))
         bias_v = float(h_meta.get("bias_offset_bp", 0.0))
-        lcb = np.where(np.isfinite(raw), np.minimum(floor_v, raw + bias_v - sz * se_v), np.nan)
+        shrunk = (1.0 - w) * mu_prior + w * (raw + bias_v) - sz * se_pred
+        lcb = np.where(np.isfinite(raw), shrunk, np.nan)
     if post_selection_model is not None and not bool(getattr(post_selection_model, "is_fallback", True)):
         ps_lcb = np.asarray(post_selection_model.predict_lcb(raw), dtype=np.float64)
         lcb = np.where(np.isfinite(raw), np.minimum(lcb, ps_lcb), np.nan)
@@ -697,18 +783,19 @@ def fit_predict_wave4_asymmetric_fold(
     idx_test: np.ndarray | None = None,
     test_chunk_rows: int = 65_536,
 ) -> dict[str, Any]:
-    """物理分拆 `{market} × {grid18, confirmed_wakeup} × {buy, sell}` 并在单 worker 内复用 Dataset 直方图。
+    """统一盘中单树 (`unified_intraday`) 与兼容分拆模式 (`grid18`/`confirmed_wakeup`) 训练预测器。
 
-    - `confirmed_wakeup` 物理剔除全部 `l2_pre60s_*` 列；
-    - 支持 AC4 3-seed 集成（默认 `DEFAULT_ENSEMBLE_SPECS`）与 `max_bin=255`；
-    - 跨期限、跨锚点、跨 seed 复用原地标准化 `Zc_a`/`Zv_a`、簇准入与单个预分箱 LightGBM `Dataset`；
-    - 若传入 `X_test_src` 与 `idx_test`，按 `test_chunk_rows` 流式分块提取并原地标准化推理（零全量 `X_test/Z_test` 拷贝）；
-    - W4-P14：空准入或样本不足折显式写出 `skipped: True`、`pava_calibration_source: "skipped_empty_admitted"`、`pava_uses_insample_tr_pred: False`。
+    - `unified_intraday` 完整保留 `l2_pre60s_*`、`l2_pre60s_valid_mask`、`rclock_5m_*`、`open_gap_rclock_bp`
+      及 `is_wakeup` / `trig_wake_*` / `minutes_since_0930`；
+    - 仅在 legacy `confirmed_wakeup` 分拆模式下物理剔除 `l2_pre60s_*`；
+    - R1-P0-6：仅当去重后 `len(uniq_val_days) >= 18`（确保 `D_val_cal >= 10` 日）时执行 40%/1d/60% 切分早停；
+      更短早期折跳过早停复用，改用保守固定轮数 `min(num_boost_round, 80)` 并把全部 `val_days` 用于校准；
+    - W4-P14：空准入或样本不足折显式写出 `skipped: True`、`pava_calibration_source: "skipped_empty_admitted"`。
     """
     mkt = str(market).strip().upper()
     reg = str(regime).strip().lower()
     sd = str(side).strip().lower()
-    if reg not in ("grid18", "confirmed_wakeup"):
+    if reg not in ("unified_intraday", "grid18", "confirmed_wakeup"):
         raise ValueError(f"未知机制 regime={regime!r}")
     if sd not in ("buy", "sell"):
         raise ValueError(f"非法方向 side={side!r}")
@@ -789,14 +876,21 @@ def fit_predict_wave4_asymmetric_fold(
             Zt = np.zeros((0, Zc.shape[1]), dtype=np.float32)
         del Xt
 
-    # 2. 同 worker 复用去克隆簇准入
+    # 2. 同 worker 复用去克隆簇准入（R1-P0-1: 跨全部 avail_hs entry + hazard 取最大相关；R1-P0-7: 早盘静态代表 <= 24）
     ref_h = avail_hs[-1]
     if admitted_col_indices is not None:
         adm_idx = [int(i) for i in admitted_col_indices if 0 <= int(i) < Zc.shape[1]]
         adm_audit = {"input_features": Zc.shape[1], "admitted_count": len(adm_idx), "source": "external"}
     else:
+        y_ent_map = {h: targets_core["entry_targets"][h] for h in avail_hs}
+        y_haz_map = {h: targets_core["hazard_targets"][h] for h in avail_hs if h in targets_core.get("hazard_targets", {})}
         adm_idx, adm_audit = _select_clusters_no_clone(
-            Zc, names, targets_core["entry_targets"][ref_h], clone_threshold=clone_threshold
+            Zc,
+            names,
+            y_targets_by_h=y_ent_map,
+            hazard_targets_by_h=y_haz_map,
+            clone_threshold=clone_threshold,
+            max_morning_static_reps=24,
         )
 
     if not adm_idx:
@@ -832,35 +926,39 @@ def fit_predict_wave4_asymmetric_fold(
     w_core_base = np.asarray(targets_core["cost_weights"], dtype=np.float64)
     w_val_base = np.asarray(targets_val["cost_weights"], dtype=np.float64)
 
-    # P0-16(b)：按时间顺序切分 D_val -> D_val_es (前 40%) + 1 日 purge + D_val_cal (后 60%)
+    # R1-P0-6：早期折 D_val 饥荒保护——仅当去重后 >= 18 交易日（确保 D_val_cal >= 10 日）才执行 40%/1d/60% 切分早停
     val_dates_arr = np.asarray([str(d)[:10] for d in val_dates], dtype=object)
     uniq_val_days = sorted(set(val_dates_arr.tolist()))
     use_purged_split = False
-    d_val_split_mode = "shared_fallback_lt6_days"
-    es_days: list[str] = list(uniq_val_days)
+    use_early_stopping = False
+    eff_num_boost_round = min(int(num_boost_round), 80)
+    d_val_split_mode = "fixed_80_rounds_full_dval_cal_lt18_days"
+    es_days: list[str] = []
     cal_days: list[str] = list(uniq_val_days)
-    es_mask = np.ones(n_val, dtype=bool)
+    es_mask = np.zeros(n_val, dtype=bool)
     cal_mask = np.ones(n_val, dtype=bool)
-    if len(uniq_val_days) >= 6:
+    if len(uniq_val_days) >= 18:
         n_es_days = max(1, min(len(uniq_val_days) - 2, int(math.floor(0.40 * len(uniq_val_days)))))
         cand_es_days = uniq_val_days[:n_es_days]
         cand_cal_days = uniq_val_days[n_es_days + 1 :]
         cand_es_mask = np.isin(val_dates_arr, cand_es_days)
         cand_cal_mask = np.isin(val_dates_arr, cand_cal_days)
-        if int(np.count_nonzero(cand_es_mask)) >= 5 and int(np.count_nonzero(cand_cal_mask)) >= 10:
+        if len(cand_cal_days) >= 10 and int(np.count_nonzero(cand_es_mask)) >= 5 and int(np.count_nonzero(cand_cal_mask)) >= 10:
             use_purged_split = True
+            use_early_stopping = True
+            eff_num_boost_round = int(num_boost_round)
             d_val_split_mode = "purged_40_1d_60"
             es_days = cand_es_days
             cal_days = cand_cal_days
             es_mask = cand_es_mask
             cal_mask = cand_cal_mask
         else:
-            d_val_split_mode = "shared_fallback_sparse_rows"
+            d_val_split_mode = "fixed_80_rounds_full_dval_cal_sparse_rows"
 
     n_val_cal = int(np.count_nonzero(cal_mask))
-    Zv_es = Zv_a if not use_purged_split else np.ascontiguousarray(Zv_a[es_mask], dtype=np.float32)
+    Zv_es = np.ascontiguousarray(Zv_a[es_mask], dtype=np.float32) if use_early_stopping else None
     Zv_cal = Zv_a if not use_purged_split else np.ascontiguousarray(Zv_a[cal_mask], dtype=np.float32)
-    w_val_es = w_val_base if not use_purged_split else w_val_base[es_mask]
+    w_val_es = w_val_base[es_mask] if use_early_stopping else None
     val_dates_cal = val_dates_arr if not use_purged_split else val_dates_arr[cal_mask]
 
     # 3. 预构建唯一可复用直方图 Dataset（max_bin=255, free_raw_data=False），跨期限/锚点/seed 共享
@@ -878,10 +976,19 @@ def fit_predict_wave4_asymmetric_fold(
     ds_params["feature_pre_filter"] = False
 
     y_init = np.nan_to_num(np.asarray(targets_core["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
-    yv_init = np.nan_to_num(np.asarray(targets_val["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
-    yv_init_es = yv_init if not use_purged_split else yv_init[es_mask]
     ds_core = lgb.Dataset(Zc_a, label=y_init, weight=w_core_base, params=ds_params, free_raw_data=False).construct()
-    ds_val = lgb.Dataset(Zv_es, label=yv_init_es, weight=w_val_es, reference=ds_core, params=ds_params, free_raw_data=False).construct()
+    if use_early_stopping and Zv_es is not None and w_val_es is not None:
+        yv_init = np.nan_to_num(np.asarray(targets_val["entry_targets"][ref_h], dtype=np.float64), nan=0.0)
+        ds_val: Any | None = lgb.Dataset(
+            Zv_es,
+            label=yv_init[es_mask],
+            weight=w_val_es,
+            reference=ds_core,
+            params=ds_params,
+            free_raw_data=False,
+        ).construct()
+    else:
+        ds_val = None
 
     pred_entry_val: dict[str, np.ndarray] = {}
     pred_entry_test: dict[str, np.ndarray] = {}
@@ -898,11 +1005,17 @@ def fit_predict_wave4_asymmetric_fold(
         is_binary: bool,
     ) -> tuple[np.ndarray, np.ndarray]:
         nonlocal ds_reuse_cnt
-        y_v_es = y_v if not use_purged_split else y_v[es_mask]
         fin_c = np.isfinite(y_c)
-        fin_v_es = np.isfinite(y_v_es)
-        if int(np.count_nonzero(fin_c)) < min_train_rows or int(np.count_nonzero(fin_v_es)) < 5:
+        if int(np.count_nonzero(fin_c)) < min_train_rows:
             return np.full(n_val_cal, np.nan, dtype=np.float64), np.full(n_test, np.nan, dtype=np.float64)
+        y_v_es: np.ndarray | None = None
+        if use_early_stopping:
+            y_v_es = y_v[es_mask]
+            fin_v_es = np.isfinite(y_v_es)
+            if int(np.count_nonzero(fin_v_es)) < 5:
+                return np.full(n_val_cal, np.nan, dtype=np.float64), np.full(n_test, np.nan, dtype=np.float64)
+        else:
+            fin_v_es = None
         if is_binary:
             u_c = np.unique(y_c[fin_c])
             if len(u_c) < 2:
@@ -916,18 +1029,20 @@ def fit_predict_wave4_asymmetric_fold(
             d_tr = ds_core.subset(np.flatnonzero(fin_c)).construct()
             d_tr.set_label(y_c[fin_c])
             d_tr.set_weight(w_core_base[fin_c])
-        if np.all(fin_v_es):
-            d_va = ds_val
-            d_va.set_label(y_v_es)
-            d_va.set_weight(w_val_es)
-        else:
-            d_va = ds_val.subset(np.flatnonzero(fin_v_es)).construct()
-            d_va.set_label(y_v_es[fin_v_es])
-            d_va.set_weight(w_val_es[fin_v_es])
+        d_va: Any | None = None
+        if use_early_stopping and ds_val is not None and y_v_es is not None and fin_v_es is not None and w_val_es is not None:
+            if np.all(fin_v_es):
+                d_va = ds_val
+                d_va.set_label(y_v_es)
+                d_va.set_weight(w_val_es)
+            else:
+                d_va = ds_val.subset(np.flatnonzero(fin_v_es)).construct()
+                d_va.set_label(y_v_es[fin_v_es])
+                d_va.set_weight(w_val_es[fin_v_es])
 
         pv_sum = np.zeros(n_val_cal, dtype=np.float64)
         pt_sum = np.zeros(n_test, dtype=np.float64)
-        trained: list[tuple[Any, int]] = []
+        trained: list[tuple[Any, int | None]] = []
         for s_seed, s_leaves, s_depth in ensemble_specs:
             p_run = _make_lgb_params(
                 num_threads=threads_per_worker,
@@ -945,21 +1060,29 @@ def fit_predict_wave4_asymmetric_fold(
                 p_run["objective"] = "binary"
                 p_run["metric"] = "binary_logloss"
             ds_reuse_cnt += 1
-            booster = lgb.train(
-                p_run,
-                d_tr,
-                num_boost_round=int(num_boost_round),
-                valid_sets=[d_va],
-                callbacks=[lgb.early_stopping(int(early_stopping_rounds), verbose=False)],
-            )
-            bi = booster.best_iteration
+            if use_early_stopping and d_va is not None:
+                booster = lgb.train(
+                    p_run,
+                    d_tr,
+                    num_boost_round=int(eff_num_boost_round),
+                    valid_sets=[d_va],
+                    callbacks=[lgb.early_stopping(int(early_stopping_rounds), verbose=False)],
+                )
+                bi: int | None = int(booster.best_iteration) if booster.best_iteration else None
+            else:
+                booster = lgb.train(
+                    p_run,
+                    d_tr,
+                    num_boost_round=int(eff_num_boost_round),
+                )
+                bi = None
             if n_val_cal > 0:
                 pv_sum += np.asarray(booster.predict(Zv_cal, num_iteration=bi), dtype=np.float64)
             trained.append((booster, bi))
 
         if d_tr is not ds_core:
             del d_tr
-        if d_va is not ds_val:
+        if d_va is not None and d_va is not ds_val:
             del d_va
 
         if n_test > 0:
@@ -1064,11 +1187,14 @@ def fit_predict_wave4_asymmetric_fold(
         "ensemble_size": len(ensemble_specs),
         "max_bin": int(max_bin),
         "l2_pre60s_physically_dropped": (reg == "confirmed_wakeup"),
+        "unified_intraday_mode": (reg == "unified_intraday"),
         "admission_audit": adm_audit,
         "pava_calibration_source": str(cal_entry["pava_calibration_source"]),
         "pava_uses_insample_tr_pred": False,
         "sidak_z": float(SIDAK_Z_K7),
         "d_val_split_mode": d_val_split_mode,
+        "early_stopping_enabled": bool(use_early_stopping),
+        "eff_num_boost_round": int(eff_num_boost_round),
         "d_val_unique_days": len(uniq_val_days),
         "d_val_es_days": len(es_days),
         "d_val_purge_days": (1 if use_purged_split else 0),
