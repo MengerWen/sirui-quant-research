@@ -212,7 +212,7 @@ Json collect_day_l2_v3(const doris::ResearchGateway& gateway, const std::string&
     // using each chunk's merged union-interval coverage against a calibrated 64 MiB safe budget.
     constexpr double cont_day_s = 13800.0;
     constexpr double order_full_day_trade_budget = 380'000.0;
-    constexpr std::size_t max_chunk_stocks_selective = 48;
+    constexpr std::size_t max_chunk_stocks_selective = 16;
     constexpr std::size_t max_chunk_stocks_dense = 96;
 
     std::vector<std::pair<std::size_t, std::size_t>> chunks;

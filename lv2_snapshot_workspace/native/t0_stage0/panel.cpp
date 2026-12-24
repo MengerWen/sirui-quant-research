@@ -17,12 +17,13 @@ constexpr I def_urgent_cooldown_ns = 15 * sec;
 constexpr std::size_t v4_max_wakeups_per_stock_day = 64;
 constexpr std::size_t v4_max_def_wakeups_per_stock_day = 32;
 constexpr I v4_debounce_ns = 15 * sec;
+constexpr I v4_turnover_debounce_ns = 30 * sec;
 constexpr I v4_pm_wake_max_ns = 895 * minute; // 14:55:00
 constexpr I v3_pm_wake_max_ns = 894 * minute; // 14:54:00 (legacy v2/v3)
-constexpr double v4_wake_rate_mult = 8.0;
+constexpr double v4_wake_rate_mult = 15.0;
 constexpr double v4_wake_base_floor_rmb = 5'000.0;
-constexpr double v4_wake_abs_floor_rmb = 30'000.0;
-constexpr double v4_wake_prior_t3m_frac = 0.25;
+constexpr double v4_wake_abs_floor_rmb = 100'000.0;
+constexpr double v4_wake_prior_t3m_frac = 1.00;
 constexpr double v4_price_pulse_10pct_bp = 65.0;
 constexpr double v4_price_pulse_20pct_bp = 95.0;
 constexpr double v4_sweep_25k_rmb = 25'000.0;
@@ -881,6 +882,7 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
             r_stream.begin();
 
         I last_wake_eff = missing;
+        [[maybe_unused]] I last_turn_wake_eff = missing;
         std::size_t wake_count = 0;
         [[maybe_unused]] I last_def_wake_eff = missing;
         [[maybe_unused]] std::size_t def_wake_count = 0;
@@ -902,66 +904,86 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
             bool c_turn = false;
             bool c_pulse = false;
             bool c_imb = false;
-            if (wake_count < eff_max_off_wakes && cp.two_sided &&
-                (last_wake_eff == missing || eff_k - last_wake_eff >= eff_off_cd_ns)) {
+            if (wake_count < eff_max_off_wakes && cp.two_sided) {
                 const I sess_open_ns = in_am ? am_open_ns : pm_open_ns;
-                const auto k_3s = last_causal_le(r_stream, eff_k - 3 * sec);
-                const auto k_300s = last_causal_le(r_stream, eff_k - 300 * sec);
                 if constexpr (IsV4) {
-                    if (k_3s >= 0 && r_stream[static_cast<std::size_t>(k_3s)].eff >= sess_open_ns) {
-                        const double dt_turn_3s =
-                            std::max(0.0, pref_ut[k] - pref_ut[static_cast<std::size_t>(k_3s)]);
-                        double base_turn_3s = 0.0;
-                        if (k_300s >= 0 && k_3s > k_300s &&
-                            r_stream[static_cast<std::size_t>(k_300s)].eff >= sess_open_ns) {
-                            base_turn_3s =
-                                (pref_ut[static_cast<std::size_t>(k_3s)] -
-                                 pref_ut[static_cast<std::size_t>(k_300s)]) / 99.0;
-                        } else {
-                            const auto k_sess = in_am ? k_am_sess : k_pm_sess;
-                            if (k_sess >= 0 && k_3s > k_sess) {
-                                const double span_ticks = std::max(
-                                    1.0,
-                                    static_cast<double>(r_stream[static_cast<std::size_t>(k_3s)].eff -
-                                                        r_stream[static_cast<std::size_t>(k_sess)].eff) /
-                                        (3.0 * sec));
-                                base_turn_3s =
-                                    (pref_ut[static_cast<std::size_t>(k_3s)] -
-                                     pref_ut[static_cast<std::size_t>(k_sess)]) / span_ticks;
+                    const bool turn_cd_ok =
+                        (last_turn_wake_eff == missing || eff_k - last_turn_wake_eff >= v4_turnover_debounce_ns);
+                    const bool fast_off_cd_ok =
+                        (last_wake_eff == missing || eff_k - last_wake_eff >= eff_off_cd_ns);
+                    if (turn_cd_ok || fast_off_cd_ok) {
+                        const auto k_3s = last_causal_le(r_stream, eff_k - 3 * sec);
+                        if (k_3s >= 0 && r_stream[static_cast<std::size_t>(k_3s)].eff >= sess_open_ns) {
+                            const auto& cp_3s = r_stream[static_cast<std::size_t>(k_3s)];
+                            if (turn_cd_ok) {
+                                const auto k_300s = last_causal_le(r_stream, eff_k - 300 * sec);
+                                const double dt_s = std::max(
+                                    3.0,
+                                    static_cast<double>(eff_k - cp_3s.eff) / static_cast<double>(sec));
+                                const double dt_turn_3s_equiv =
+                                    std::max(0.0, pref_ut[k] - pref_ut[static_cast<std::size_t>(k_3s)]) *
+                                    (3.0 / dt_s);
+                                double base_turn_3s = 0.0;
+                                if (k_300s >= 0 && k_3s > k_300s &&
+                                    r_stream[static_cast<std::size_t>(k_300s)].eff >= sess_open_ns) {
+                                    base_turn_3s =
+                                        (pref_ut[static_cast<std::size_t>(k_3s)] -
+                                         pref_ut[static_cast<std::size_t>(k_300s)]) / 99.0;
+                                } else {
+                                    const auto k_sess = in_am ? k_am_sess : k_pm_sess;
+                                    if (k_sess >= 0 && k_3s > k_sess) {
+                                        const double span_ticks = std::max(
+                                            1.0,
+                                            static_cast<double>(cp_3s.eff -
+                                                                r_stream[static_cast<std::size_t>(k_sess)].eff) /
+                                                (3.0 * sec));
+                                        base_turn_3s =
+                                            (pref_ut[static_cast<std::size_t>(k_3s)] -
+                                             pref_ut[static_cast<std::size_t>(k_sess)]) / span_ticks;
+                                    }
+                                }
+                                const double rate_floor =
+                                    std::max({prior_t3m_rmb / 60.0, base_turn_3s, v4_wake_base_floor_rmb});
+                                const double abs_floor =
+                                    std::max(v4_wake_abs_floor_rmb, v4_wake_prior_t3m_frac * prior_t3m_rmb);
+                                c_turn = (dt_turn_3s_equiv >= v4_wake_rate_mult * rate_floor) &&
+                                         (dt_turn_3s_equiv >= abs_floor);
                             }
+                            if (fast_off_cd_ok) {
+                                const bool is_20pct_board = (board_id == 1 || board_id == 3);
+                                const double pulse_thresh =
+                                    is_20pct_board ? v4_price_pulse_20pct_bp : v4_price_pulse_10pct_bp;
+                                c_pulse = cp.mid > 0.0 && cp_3s.two_sided && cp_3s.mid > 0.0 &&
+                                          (std::abs((cp.mid / cp_3s.mid - 1.0) * 1e4) >= pulse_thresh);
+                                c_imb = cp.book_valid && cp_3s.book_valid &&
+                                        (std::abs(cp.l10_imb - cp_3s.l10_imb) >= 0.55f) &&
+                                        (std::abs(cp.l10_imb) >= 0.75f);
+                            }
+
+                            if (c_turn) off_mask |= trig_wake_turnover;
+                            if (c_pulse) off_mask |= trig_wake_price_pulse;
+                            if (c_imb) off_mask |= trig_wake_l10_imb;
                         }
-                        const double rate_floor = std::max({prior_t3m_rmb / 60.0, base_turn_3s, v4_wake_base_floor_rmb});
-                        const double abs_floor = std::max(v4_wake_abs_floor_rmb, v4_wake_prior_t3m_frac * prior_t3m_rmb);
-                        c_turn = (dt_turn_3s >= v4_wake_rate_mult * rate_floor) && (dt_turn_3s >= abs_floor);
-
-                        const auto& cp_3s = r_stream[static_cast<std::size_t>(k_3s)];
-                        const bool is_20pct_board = (board_id == 1 || board_id == 3);
-                        const double pulse_thresh = is_20pct_board ? v4_price_pulse_20pct_bp : v4_price_pulse_10pct_bp;
-                        c_pulse = cp.mid > 0.0 && cp_3s.two_sided && cp_3s.mid > 0.0 &&
-                                  (std::abs((cp.mid / cp_3s.mid - 1.0) * 1e4) >= pulse_thresh);
-                        c_imb = cp.book_valid && cp_3s.book_valid &&
-                                (std::abs(cp.l10_imb - cp_3s.l10_imb) >= 0.55f) &&
-                                (std::abs(cp.l10_imb) >= 0.75f);
-
-                        if (c_turn) off_mask |= trig_wake_turnover;
-                        if (c_pulse) off_mask |= trig_wake_price_pulse;
-                        if (c_imb) off_mask |= trig_wake_l10_imb;
                     }
                 } else {
-                    if (k_3s >= 0 && k_300s >= 0 && k_3s > k_300s) {
-                        const double dt_turn_3s = pref_ut[k] - pref_ut[static_cast<std::size_t>(k_3s)];
-                        const double base_turn_3s =
-                            (pref_ut[static_cast<std::size_t>(k_3s)] - pref_ut[static_cast<std::size_t>(k_300s)]) / 99.0;
-                        c_turn = (dt_turn_3s >= wake_money_floor_rmb) &&
-                                 (dt_turn_3s >= wake_rate_mult * std::max(base_turn_3s, wake_base_floor_rmb));
+                    if (last_wake_eff == missing || eff_k - last_wake_eff >= eff_off_cd_ns) {
+                        const auto k_3s = last_causal_le(r_stream, eff_k - 3 * sec);
+                        const auto k_300s = last_causal_le(r_stream, eff_k - 300 * sec);
+                        if (k_3s >= 0 && k_300s >= 0 && k_3s > k_300s) {
+                            const double dt_turn_3s = pref_ut[k] - pref_ut[static_cast<std::size_t>(k_3s)];
+                            const double base_turn_3s =
+                                (pref_ut[static_cast<std::size_t>(k_3s)] - pref_ut[static_cast<std::size_t>(k_300s)]) / 99.0;
+                            c_turn = (dt_turn_3s >= wake_money_floor_rmb) &&
+                                     (dt_turn_3s >= wake_rate_mult * std::max(base_turn_3s, wake_base_floor_rmb));
 
-                        const auto& cp_3s = r_stream[static_cast<std::size_t>(k_3s)];
-                        c_imb = cp.book_valid && cp_3s.book_valid &&
-                                (std::abs(cp.l10_imb - cp_3s.l10_imb) >= 0.55f) &&
-                                (std::abs(cp.l10_imb) >= 0.75f);
+                            const auto& cp_3s = r_stream[static_cast<std::size_t>(k_3s)];
+                            c_imb = cp.book_valid && cp_3s.book_valid &&
+                                    (std::abs(cp.l10_imb - cp_3s.l10_imb) >= 0.55f) &&
+                                    (std::abs(cp.l10_imb) >= 0.75f);
 
-                        if (c_turn) off_mask |= trig_wake_turnover;
-                        if (c_imb) off_mask |= trig_wake_l10_imb;
+                            if (c_turn) off_mask |= trig_wake_turnover;
+                            if (c_imb) off_mask |= trig_wake_l10_imb;
+                        }
                     }
                 }
             }
@@ -1054,7 +1076,12 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
             if (combined_mask != 0) {
                 targets.push_back(DecisionTarget{eff_k, combined_mask, nearest_diurnal_slot(eff_k)});
                 if (off_mask != 0) {
-                    last_wake_eff = eff_k;
+                    if constexpr (IsV4) {
+                        if (c_turn) last_turn_wake_eff = eff_k;
+                        if (c_pulse || c_imb) last_wake_eff = eff_k;
+                    } else {
+                        last_wake_eff = eff_k;
+                    }
                     ++wake_count;
                     ++diag.wakeup_off_rows;
                     if (c_turn) ++diag.wakeup_turnover;

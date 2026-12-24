@@ -1133,6 +1133,7 @@ void panel_v4_contract() {
     static_assert(offsetof(PanelRowV4, rclock_5m_upper_wick_ratio) == 436);
     static_assert(offsetof(PanelRowV4, rclock_5m_lower_wick_ratio) == 440);
     static_assert(offsetof(PanelRowV4, rclock_5m_turn_surge_ratio) == 444);
+    require(encode_market_board("302132") == 3, "302xxx ChiNext maps to board 3");
     require(flag_open5m_rclock_timely == 128u && trig_wake_price_pulse == 2u &&
             trig_offensive_mask == 0x07u && trig_defensive_mask == 0x38u &&
             pm_wake_max_ns == 53'700'000'000'000LL, "v4 ABI constants mismatch");
@@ -1266,54 +1267,91 @@ void panel_v4_contract() {
                 "v4 halted/unopened emits NaN for gap and 5m metrics");
     }
 
-    // 3. R1-CPP-2: 14:55:00 PM bound, scale-neutral prior_t3m_rmb turnover surge, 65bp/95bp price pulse, 15s debounce, 64/32 caps.
+    // 3. R1-CPP-2 v1.1: 14:55:00 PM bound, 3s-normalized (15.0, 1.00, 100k, 30s) turnover, 65/95bp pulse, isolated cooldowns, 64/32 caps.
     {
-        auto make_flat = [](I e, I r, double mid, double ct, double cv) {
+        auto make_flat = [](I e, I r, double mid, double ct, double cv,
+                            double ask_q = 1000.0, double bid_q = 1000.0) {
             PanelSnapshot s{};
             s.e = e; s.r = r; s.open = 100 * scale;
             s.last = static_cast<I>(std::llround(mid * scale));
             s.turnover = static_cast<I>(std::llround(ct * scale));
             s.volume = static_cast<I>(std::llround(cv * scale));
             for (int k = 0; k < 10; ++k) {
-                s.levels[0][k] = {static_cast<I>(std::llround((mid + 0.05 + k * 0.01) * scale)), 1000 * scale};
-                s.levels[1][k] = {static_cast<I>(std::llround((mid - 0.05 - k * 0.01) * scale)), 1000 * scale};
+                s.levels[0][k] = {static_cast<I>(std::llround((mid + 0.05 + k * 0.01) * scale)),
+                                  static_cast<I>(std::llround(ask_q * scale))};
+                s.levels[1][k] = {static_cast<I>(std::llround((mid - 0.05 - k * 0.01) * scale)),
+                                  static_cast<I>(std::llround(bid_q * scale))};
             }
-            s.total_qty = {10000 * scale, 10000 * scale};
+            s.total_qty = {static_cast<I>(std::llround(10.0 * ask_q * scale)),
+                           static_cast<I>(std::llround(10.0 * bid_q * scale))};
             return s;
         };
 
-        // 3a. Small-cap prior_t3m=120k -> 45k in 3s wakes up (>=8*5000=40k && >=max(30k, 30k)=30k)!
-        //     Large-cap prior_t3m=5M -> 650k in 3s does NOT wake up (needs >=max(30k, 1.25M)=1.25M)!
+        // 3a. Tightened (15.0, 1.00, 100k, 30s) boundaries + 14:55:00 PM upper bound + large-cap quiet.
         const Stock s_small{"000001", "XSHE.main", 1000, 110 * scale, 90 * scale, false};
         const Stock s_large{"600001", "XSHG.main", 5000, 110 * scale, 90 * scale, false};
-        const PanelV4StockPriors p_small{100.0, 120'000.0};
+        const PanelV4StockPriors p_80k{100.0, 80'000.0};
+        const PanelV4StockPriors p_120k{100.0, 120'000.0};
+        const PanelV4StockPriors p_600k{100.0, 600'000.0};
+        const PanelV4StockPriors p_small{100.0, 100'000.0};
         const PanelV4StockPriors p_large{100.0, 5'000'000.0};
-        std::vector<PanelSnapshot> sm_stream, lg_stream;
-        double ct = 0.0, cv = 0.0;
-        for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
-            ct += 2000.0; cv += 20.0;
-            sm_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
-            lg_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
-        }
-        sm_stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms, 100.0, ct + 45'000.0, cv + 450.0));
-        lg_stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms, 100.0, ct + 650'000.0, cv + 6500.0));
-        // Also add a 14:55:00 wake trigger on sm_stream to confirm PM upper bound expanded to 14:55:00!
-        sm_stream.push_back(make_flat(895 * minute - 3 * sec - 10 * ms, 895 * minute - 3 * sec, 100.0, ct + 50'000.0, cv + 500.0));
-        sm_stream.push_back(make_flat(895 * minute, 895 * minute, 100.0, ct + 100'000.0, cv + 1000.0));
 
-        std::vector<PanelRowV4> sm_rows, lg_rows;
-        PanelDiag sm_dg{}, lg_dg{};
-        extract_stock_panel_v4(s_small, 0, false, sm_stream, sm_rows, sm_dg, nullptr, {}, &p_small);
-        extract_stock_panel_v4(s_large, 0, false, lg_stream, lg_rows, lg_dg, nullptr, {}, &p_large);
-        require(sm_dg.wakeup_turnover == 2 && sm_dg.wakeup_off_rows == 2,
-                "v4 small-cap 45k wakes up AND 14:55:00 PM bound fires");
-        require(lg_dg.wakeup_turnover == 0,
-                "v4 large-cap 650k stays quiet under scale-neutral prior_t3m=5M");
+        auto run_turn_spike = [&](const Stock& st, const PanelV4StockPriors& pr,
+                                  double step_ct, double spike_ct) {
+            std::vector<PanelSnapshot> stream;
+            double ct = 0.0, cv = 0.0;
+            for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
+                ct += step_ct; cv += step_ct / 100.0;
+                stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
+            }
+            stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms,
+                                       100.0, ct + spike_ct, cv + spike_ct / 100.0));
+            std::vector<PanelRowV4> rows;
+            PanelDiag dg{};
+            extract_stock_panel_v4(st, 0, false, stream, rows, dg, nullptr, {}, &pr);
+            return dg;
+        };
+
+        // prior_t3m=80k (<100k floor): 99k blocked, 100.1k fires.
+        require(run_turn_spike(s_small, p_80k, 2'000.0, 99'000.0).wakeup_turnover == 0 &&
+                run_turn_spike(s_small, p_80k, 2'000.0, 100'100.0).wakeup_turnover == 1,
+                "v4 abs_floor=100k boundary exact");
+        // prior_t3m=600k (1.00 * prior_t3m dominates): 599k blocked, 601k fires.
+        require(run_turn_spike(s_small, p_600k, 2'000.0, 599'000.0).wakeup_turnover == 0 &&
+                run_turn_spike(s_small, p_600k, 2'000.0, 601'000.0).wakeup_turnover == 1,
+                "v4 prior_t3m_frac=1.00 boundary exact");
+        // base_turn_3s=20k (15.0 * 20k = 300k dominates 100k): 290k blocked, 305k fires.
+        require(run_turn_spike(s_small, p_small, 20'000.0, 290'000.0).wakeup_turnover == 0 &&
+                run_turn_spike(s_small, p_small, 20'000.0, 305'000.0).wakeup_turnover == 1,
+                "v4 rate_mult=15.0 boundary exact");
+        // Large-cap prior_t3m=5M stays quiet at 650k.
+        require(run_turn_spike(s_large, p_large, 2'000.0, 650'000.0).wakeup_turnover == 0,
+                "v4 large-cap 650k stays quiet under prior_t3m=5M");
+        // PM 14:55:00 upper bound fires with spike >= 120k (for prior_t3m=120k).
+        {
+            std::vector<PanelSnapshot> sm_stream;
+            double ct = 0.0, cv = 0.0;
+            for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
+                ct += 2000.0; cv += 20.0;
+                sm_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
+            }
+            sm_stream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 10 * ms,
+                                          100.0, ct + 125'000.0, cv + 1250.0));
+            sm_stream.push_back(make_flat(895 * minute - 3 * sec - 10 * ms, 895 * minute - 3 * sec,
+                                          100.0, ct + 130'000.0, cv + 1300.0));
+            sm_stream.push_back(make_flat(895 * minute, 895 * minute,
+                                          100.0, ct + 255'000.0, cv + 2550.0));
+            std::vector<PanelRowV4> sm_rows;
+            PanelDiag sm_dg{};
+            extract_stock_panel_v4(s_small, 0, false, sm_stream, sm_rows, sm_dg, nullptr, {}, &p_120k);
+            require(sm_dg.wakeup_turnover == 2 && sm_dg.wakeup_off_rows == 2,
+                    "v4 125k spike wakes up AND 14:55:00 PM bound fires");
+        }
 
         // 3b. Board-stratified 3s price pulse: +75bp fires on 10% board (65bp) and NOT on 20% board (95bp); +100bp fires on 20%.
         const Stock s_20{"688001", "XSHG.star", 1000, 120 * scale, 80 * scale, false};
         std::vector<PanelSnapshot> p_stream;
-        ct = 0.0; cv = 0.0;
+        double ct = 0.0, cv = 0.0;
         for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
             ct += 1000.0; cv += 10.0;
             p_stream.push_back(make_flat(t, t + 10 * ms, 100.0, ct, cv));
@@ -1352,6 +1390,79 @@ void panel_v4_contract() {
         extract_stock_panel_v4(s_small, 0, false, cap_stream, cap_rows, cap_dg, nullptr, {}, &p_small);
         require(cap_dg.wakeup_off_rows == 64 && cap_dg.wakeup_price_pulse == 64 && cap_dg.wakeup_turnover == 0,
                 "v4 offensive wakeup cap == 64 with 15s debounce");
+
+        // 3d. 6s r-jitter window normalization: 150k / 5.995s -> 75.06k (<100k, quiet); 210k / 5.995s -> 105.09k (>=100k, fires).
+        auto run_jitter = [&](double step1_rmb, double step2_rmb) {
+            std::vector<PanelSnapshot> jstream;
+            double jct = 0.0, jcv = 0.0;
+            for (I t = 570 * minute; t <= 575 * minute + 57 * sec; t += 3 * sec) {
+                jct += 2000.0; jcv += 20.0;
+                jstream.push_back(make_flat(t, t + 10 * ms, 100.0, jct, jcv));
+            }
+            jct += step1_rmb; jcv += step1_rmb / 100.0;
+            jstream.push_back(make_flat(576 * minute, 576 * minute + 10 * ms, 100.0, jct, jcv));
+            // 5ms earlier receipt pushes eff_k - eff_{k-1} to 2.995s -> k_3s falls back to 09:35:57.010 (dt_s = 5.995s).
+            jct += step2_rmb; jcv += step2_rmb / 100.0;
+            jstream.push_back(make_flat(576 * minute + 3 * sec, 576 * minute + 3 * sec + 5 * ms, 100.0, jct, jcv));
+            std::vector<PanelRowV4> jrows;
+            PanelDiag jdg{};
+            extract_stock_panel_v4(s_small, 0, false, jstream, jrows, jdg, nullptr, {}, &p_small);
+            return jdg;
+        };
+        require(run_jitter(75'000.0, 75'000.0).wakeup_turnover == 0,
+                "v4 6s r-jitter window normalizes 150k/5.995s to 75.1k and stays quiet");
+        require(run_jitter(90'000.0, 120'000.0).wakeup_turnover == 1,
+                "v4 6s r-jitter window normalizes 210k/5.995s to 105.1k and fires");
+
+        // 3e. Independent per-channel cooldown: turnover=30s isolated from price_pulse/l10_imb=15s.
+        {
+            std::vector<PanelSnapshot> iso;
+            double ict = 0.0, icv = 0.0;
+            for (I t = 570 * minute; t <= 576 * minute; t += 3 * sec) {
+                ict += 1000.0; icv += 10.0;
+                iso.push_back(make_flat(t, t + 10 * ms, 100.0, ict, icv));
+            }
+            const I t0 = 576 * minute + 3 * sec;
+            // t0: turnover spike -> fires turnover ONLY.
+            ict += 150'000.0; icv += 1500.0;
+            iso.push_back(make_flat(t0, t0 + 10 * ms, 100.0, ict, icv));
+            // t0 + 18s (<30s): turnover spike + +75bp pulse -> fires price_pulse ONLY (turnover suppressed).
+            ict += 150'000.0; icv += 1500.0;
+            iso.push_back(make_flat(t0 + 18 * sec, t0 + 18 * sec + 10 * ms, 100.75, ict, icv));
+            // t0 + 21s: revert mid to 100.0 inside 15s pulse cooldown so 30s adverse move stays < 110bp.
+            ict += 1000.0; icv += 10.0;
+            iso.push_back(make_flat(t0 + 21 * sec, t0 + 21 * sec + 10 * ms, 100.0, ict, icv));
+            // t0 + 27s (27s < 30s turn, 9s < 15s pulse): BOTH blocked.
+            ict += 150'000.0; icv += 1500.0;
+            iso.push_back(make_flat(t0 + 27 * sec, t0 + 27 * sec + 10 * ms, 100.75, ict, icv));
+            // t0 + 30s (30s >= 30s turn, 12s < 15s pulse): turnover fires independently!
+            ict += 150'000.0; icv += 1500.0;
+            iso.push_back(make_flat(t0 + 30 * sec, t0 + 30 * sec + 10 * ms, 100.0, ict, icv));
+            // t0 + 36s (18s >= 15s pulse, 6s < 30s turn): l10_imb (+0.90) fires independently while turnover blocked!
+            ict += 150'000.0; icv += 1500.0;
+            iso.push_back(make_flat(t0 + 36 * sec, t0 + 36 * sec + 10 * ms, 100.0, ict, icv, 100.0, 1900.0));
+
+            std::vector<PanelRowV4> irows;
+            PanelDiag idg{};
+            extract_stock_panel_v4(s_small, 0, false, iso, irows, idg, nullptr, {}, &p_small);
+            auto find_at = [&](I t) {
+                return std::find_if(irows.begin(), irows.end(),
+                                    [t](const PanelRowV4& r) { return r.decision_at_ns == t; });
+            };
+            const auto r_t0 = find_at(t0 + 10 * ms);
+            const auto r_t18 = find_at(t0 + 18 * sec + 10 * ms);
+            const auto r_t27 = find_at(t0 + 27 * sec + 10 * ms);
+            const auto r_t30 = find_at(t0 + 30 * sec + 10 * ms);
+            const auto r_t36 = find_at(t0 + 36 * sec + 10 * ms);
+            require(r_t0 != irows.end() && r_t0->trigger_kind == trig_wake_turnover &&
+                    r_t18 != irows.end() && r_t18->trigger_kind == trig_wake_price_pulse &&
+                    r_t27 == irows.end() &&
+                    r_t30 != irows.end() && r_t30->trigger_kind == trig_wake_turnover &&
+                    r_t36 != irows.end() && r_t36->trigger_kind == trig_wake_l10_imb &&
+                    idg.wakeup_turnover == 2 && idg.wakeup_price_pulse == 1 && idg.wakeup_l10_imb == 1 &&
+                    idg.wakeup_off_rows == 4,
+                    "v4 per-channel cooldown isolates 30s turnover from 15s pulse/l10_imb");
+        }
     }
 }
 

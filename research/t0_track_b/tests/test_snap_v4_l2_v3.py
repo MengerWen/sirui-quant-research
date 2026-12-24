@@ -194,3 +194,177 @@ def test_causal_prior_t3m_strictly_t_minus_1_and_etf_v4_overlay() -> None:
 
     # AST zero raw parquet scan inside research/t0_track_b
     assert scan_ast_raw_parquet_violations("research/t0_track_b") == []
+
+
+def test_xshe_302_prefix_accepted_and_invalid_rejected() -> None:
+    l1_rows = [
+        {"code": "000001", "trades": 1000, "halted": False, "up": "11.0", "down": "9.0", "st": False},
+        {"code": "300750", "trades": 1000, "halted": False, "up": "220.0", "down": "180.0", "st": False},
+        {"code": "301001", "trades": 1000, "halted": False, "up": "24.0", "down": "16.0", "st": False},
+        {"code": "302132", "trades": 1500, "halted": False, "up": "36.0", "down": "24.0", "st": False},
+    ]
+    prev_close_map = {("2024-01-02", "XSHE", "302132"): "30.000000"}
+    prior_t3m_map = r1_runner.compute_causal_prior_t3m_map(
+        [("2023-12-29", "XSHE", "302132", 8_000_000.0), ("2024-01-02", "XSHE", "302132", 99_999_999.0)],
+        ["2024-01-02"],
+    )
+    assert abs(prior_t3m_map[("2024-01-02", "XSHE", "302132")] - 100_000.0) < 1e-6
+
+    req_bytes, codes_sorted = r1_runner.build_snap_v4_day_request(
+        "2024-01-02", "XSHE", l1_rows, prev_close_map, prior_t3m_map, include_reference_etfs=False
+    )
+    assert codes_sorted == ["000001", "300750", "301001", "302132"]
+    assert b'"302132"' in req_bytes and b'"30.000000"' in req_bytes and b"100000.0" in req_bytes
+
+    for bad_code in ("600001", "30213", "688001"):
+        with pytest.raises(ValueError, match="非法证券前缀"):
+            r1_runner.build_snap_v4_day_request(
+                "2024-01-02", "XSHE",
+                [{"code": bad_code, "trades": 100, "halted": False, "up": "11.0", "down": "9.0", "st": False}],
+                {}, {}, include_reference_etfs=False,
+            )
+
+
+def test_v1_1_two_tier_pilot_budget_gate_positive_and_negative() -> None:
+    import copy
+
+    assert r1_runner.CONTRACT_SCHEMA_ROUTE1 == "t0fp.wave4.route1_three_track_interface_contract.v1_1"
+    assert r1_runner.ROUTE1_STRATIFIED_WEIGHTS == (0.45, 0.45, 0.10)
+    assert r1_runner.ROUTE1_COMBINED_MAX_BYTES == 18_000_000_000
+    assert r1_runner.ROUTE1_DUAL_SNAP_MAX_WALL_S == 12_600.0
+    assert r1_runner.ROUTE1_COMBINED_STRATIFIED_MAX_WALL_S == 23_400.0
+    assert r1_runner.ROUTE1_COMBINED_UNWEIGHTED_MAX_WALL_S == 27_000.0
+
+    # Verify exact stratified [0.45, 0.45, 0.10] vs unweighted [1/3, 1/3, 1/3] math.
+    probes = [
+        {"wall_s": 20.0, "parquet_bytes": 20_000_000},
+        {"wall_s": 20.0, "parquet_bytes": 20_000_000},
+        {"wall_s": 50.0, "parquet_bytes": 50_000_000},
+    ]
+    sg = r1_runner.project_route1_stage_v1_1(
+        probes, setup_s=1.0, batch_wall_s=60.0, ceiling_s=12_600.0, max_bytes=18_000_000_000, day_lanes=2
+    )
+    assert abs(sg["weighted_day_wall_s"] - 23.0) < 1e-9
+    assert abs(sg["graham_stratified_425d_s"] - ((23.0 / 2.0) * 425.0 + 25.0 + 1.0)) < 1e-9
+    assert abs(sg["graham_unweighted_425d_s"] - ((30.0 / 2.0) * 425.0 + 25.0 + 1.0)) < 1e-9
+    assert sg["projected_stratified_bytes"] == int(round(23_000_000 * 425))
+    assert sg["projected_unweighted_bytes"] == int(round(30_000_000 * 425))
+    with pytest.raises(ValueError, match="sum to 1.0"):
+        r1_runner.project_route1_stage_v1_1(
+            probes, setup_s=0.0, batch_wall_s=1.0, ceiling_s=1.0, max_bytes=1, weights=(0.5, 0.5, 0.5)
+        )
+
+    def _base_stages() -> dict[str, dict]:
+        def _sg(strat_s: float, unw_s: float, strat_b: int, unw_b: int) -> dict:
+            return {
+                "graham_stratified_425d_s": strat_s,
+                "graham_unweighted_425d_s": unw_s,
+                "projected_stratified_bytes": strat_b,
+                "projected_unweighted_bytes": unw_b,
+                "projected_max_bytes": max(strat_b, unw_b),
+            }
+
+        return {
+            "XSHG_SNAP_V4": {
+                "prepared_vs_text_verified": True,
+                "etf_cache_parity_verified": True,
+                "thin_book_and_flag_ok": True,
+                "etf_queries_during_pilot": 0,
+                "duplicate_decision_code_rows": 0,
+                "max_roundtrip_abs_diff": 0.0,
+                "diagnostics_summary": {"total_splits": 0},
+                "probe_days": [{"column_count": 112} for _ in range(3)],
+                "speed_gate": _sg(4500.0, 4800.0, 6_000_000_000, 6_200_000_000),
+            },
+            "XSHE_SNAP_V4": {
+                "prepared_vs_text_verified": True,
+                "etf_cache_parity_verified": True,
+                "thin_book_and_flag_ok": True,
+                "etf_queries_during_pilot": 0,
+                "duplicate_decision_code_rows": 0,
+                "max_roundtrip_abs_diff": 0.0,
+                "diagnostics_summary": {"total_splits": 0},
+                "probe_days": [{"column_count": 112} for _ in range(3)],
+                "speed_gate": _sg(5500.0, 6000.0, 7_000_000_000, 7_200_000_000),
+            },
+            "XSHG_L2_V3": {
+                "prepared_vs_text_verified": True,
+                "duplicate_decision_code_rows": 0,
+                "max_roundtrip_abs_diff": 0.0,
+                "diagnostics_summary": {"total_splits": 0},
+                "speed_gate": _sg(5500.0, 6500.0, 1_500_000_000, 1_600_000_000),
+            },
+            "XSHE_L2_V3": {
+                "prepared_vs_text_verified": True,
+                "duplicate_decision_code_rows": 0,
+                "max_roundtrip_abs_diff": 0.0,
+                "diagnostics_summary": {"total_splits": 0},
+                "speed_gate": _sg(5500.0, 6500.0, 1_500_000_000, 1_600_000_000),
+            },
+        }
+
+    prior_ok = {"all_verified_unchanged": True, "prefix_count": 4}
+    ok_res = r1_runner.evaluate_route1_pilot_v1_1_gate(_base_stages(), prior_before=prior_ok, prior_after=copy.deepcopy(prior_ok))
+    assert ok_res["passed"] is True and ok_res["budget_ok"] is True
+    assert all(ok_res["budget_checks"].values())
+    assert_zero_security_codes(ok_res)
+
+    # Budget failure: stratified bytes >= 18 GB
+    s = _base_stages()
+    s["XSHE_SNAP_V4"]["speed_gate"]["projected_stratified_bytes"] = 9_000_000_000
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+    assert r["passed"] is False and r["budget_ok"] is False and r["budget_checks"]["bytes_stratified_ok"] is False
+    assert r["budget_checks"]["bytes_unweighted_ok"] is True
+
+    # Budget failure: unweighted bytes >= 18 GB while stratified < 18 GB
+    s = _base_stages()
+    s["XSHE_SNAP_V4"]["speed_gate"]["projected_unweighted_bytes"] = 8_600_000_000
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+    assert r["passed"] is False and r["budget_ok"] is False and r["budget_checks"]["bytes_unweighted_ok"] is False
+    assert r["budget_checks"]["bytes_stratified_ok"] is True
+
+    # Budget failure: dual Snap v4 unweighted wall >= 3.5h while 4-stage < 6.5h
+    s = _base_stages()
+    s["XSHG_SNAP_V4"]["speed_gate"]["graham_unweighted_425d_s"] = 6700.0
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+    assert r["passed"] is False and r["budget_checks"]["dual_snap_wall_unweighted_ok"] is False
+    assert r["budget_checks"]["dual_snap_wall_stratified_ok"] is True
+
+    # Budget failure: dual Snap v4 stratified wall >= 3.5h
+    s = _base_stages()
+    s["XSHG_SNAP_V4"]["speed_gate"]["graham_stratified_425d_s"] = 7200.0
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+    assert r["passed"] is False and r["budget_checks"]["dual_snap_wall_stratified_ok"] is False
+
+    # Budget failure: 4-stage stratified >= 6.5h while unweighted < 7.5h
+    s = _base_stages()
+    s["XSHG_L2_V3"]["speed_gate"]["graham_stratified_425d_s"] = 8000.0
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+    assert r["passed"] is False and r["budget_checks"]["combined_wall_stratified_ok"] is False
+    assert r["budget_checks"]["combined_wall_unweighted_ok"] is True
+
+    # Budget failure: 4-stage unweighted >= 7.5h while stratified < 6.5h
+    s = _base_stages()
+    s["XSHG_L2_V3"]["speed_gate"]["graham_unweighted_425d_s"] = 9800.0
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+    assert r["passed"] is False and r["budget_checks"]["combined_wall_unweighted_ok"] is False
+    assert r["budget_checks"]["combined_wall_stratified_ok"] is True
+
+    # Non-budget invariant failures
+    for mut in (
+        lambda st: st["XSHG_L2_V3"]["diagnostics_summary"].__setitem__("total_splits", 1),
+        lambda st: st["XSHG_SNAP_V4"].__setitem__("etf_queries_during_pilot", 1),
+        lambda st: st["XSHE_L2_V3"].__setitem__("duplicate_decision_code_rows", 1),
+        lambda st: st["XSHE_SNAP_V4"].__setitem__("max_roundtrip_abs_diff", 1e-6),
+        lambda st: st["XSHG_SNAP_V4"].__setitem__("thin_book_and_flag_ok", False),
+        lambda st: st["XSHE_L2_V3"].__setitem__("prepared_vs_text_verified", False),
+    ):
+        s = _base_stages()
+        mut(s)
+        r = r1_runner.evaluate_route1_pilot_v1_1_gate(s, prior_before=prior_ok, prior_after=prior_ok)
+        assert r["budget_ok"] is True and r["passed"] is False
+
+    # Prior sealed prefix drift failure
+    prior_drifted = {"all_verified_unchanged": True, "prefix_count": 3}
+    r = r1_runner.evaluate_route1_pilot_v1_1_gate(_base_stages(), prior_before=prior_ok, prior_after=prior_drifted)
+    assert r["prior_prefixes_immutable_ok"] is False and r["passed"] is False

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import threading
@@ -71,33 +72,37 @@ from .snap_v3_runner import (
     verify_all_four_prior_sealed_prefixes_immutable,
 )
 from .xshe_panel_runner import (
+    INDUSTRY_TO_SECTOR_ETF_159,
     SealedDayPartition,
     TEXT_PARITY_MAX_STOCKS,
     XSHE_REFERENCE_ETFS,
     _encode_json,
     _fmt_opt_price,
+    _list_parquet_keys_recursive,
     _sha256,
     check_track_b_capacity,
-    preload_xshe_l1_from_s3,
     project_graham_425d,
     select_xshg_parity_subset,
 )
 
-CONTRACT_SCHEMA_ROUTE1 = "t0fp.wave4.route1_three_track_interface_contract.v1"
+CONTRACT_SCHEMA_ROUTE1 = "t0fp.wave4.route1_three_track_interface_contract.v1_1"
 ROUTE1_PROBES: tuple[str, ...] = ("2024-01-02", "2024-06-24", "2024-10-08")
+ROUTE1_STRATIFIED_WEIGHTS: tuple[float, ...] = (0.45, 0.45, 0.10)
 
 XSHG_SNAP_V4_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshg-snap-v4-20261224/"
 XSHE_SNAP_V4_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v4-20261224/"
 XSHG_L2_V3_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshg-l2-v3-20261224/"
 XSHE_L2_V3_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshe-l2-v3-20261224/"
 
-# Individual generous ceilings; binding Route 1 pilot gate is combined < 18 GB and < 3.5h (12,600 s).
+# Individual generous ceilings; binding Route 1 v1_1 pilot gates live in evaluate_route1_pilot_v1_1_gate.
 XSHG_SNAP_V4_MAX_BYTES = 7_500_000_000
 XSHE_SNAP_V4_MAX_BYTES = 9_500_000_000
 XSHG_L2_V3_MAX_BYTES = 3_000_000_000
 XSHE_L2_V3_MAX_BYTES = 4_000_000_000
 ROUTE1_COMBINED_MAX_BYTES = 18_000_000_000
-ROUTE1_COMBINED_MAX_WALL_S = 12_600.0  # 3.5 hours
+ROUTE1_DUAL_SNAP_MAX_WALL_S = 12_600.0              # 3.5 hours
+ROUTE1_COMBINED_STRATIFIED_MAX_WALL_S = 23_400.0    # 6.5 hours
+ROUTE1_COMBINED_UNWEIGHTED_MAX_WALL_S = 27_000.0    # 7.5 hours
 
 STAGE_MAX_BYTES: dict[str, int] = {
     "XSHG_SNAP_V4": XSHG_SNAP_V4_MAX_BYTES,
@@ -202,7 +207,7 @@ def preload_daily_ref_priors_from_s3(
                 continue
             if mk == "XSHG" and not (cs.startswith("60") or cs.startswith("688")):
                 continue
-            if mk == "XSHE" and not (cs.startswith("00") or cs.startswith("300") or cs.startswith("301")):
+            if mk == "XSHE" and not (cs.startswith("00") or cs.startswith("30")):
                 continue
             tt_f = np.nan if tt_v is None else float(tt_v)
             if ds in wanted_set:
@@ -213,6 +218,133 @@ def preload_daily_ref_priors_from_s3(
 
     prior_t3m_map = compute_causal_prior_t3m_map(turnover_records, days_sorted)
     return prev_close_map, prior_t3m_map
+
+
+def preload_xshe_l1_v4_from_s3(
+    store: PayloadNativeS3,
+    days: Sequence[str],
+) -> dict[str, list[dict[str, Any]]]:
+    """Zero-SQL preload of XSHE (00 + 30x including 302xxx ChiNext) L1 universe via DevSealedCatalog."""
+    wanted_days = sorted({str(d) for d in days})
+    wanted_set = set(wanted_days)
+    months = sorted({d[:7] for d in wanted_days})
+    cat = DevSealedCatalog(max_date=DEV_MAX_DATE)
+
+    dp_all = _list_parquet_keys_recursive(store, "outputs/sirui/algobench/anchors/raw/reference/daily_price/")
+    st_all = _list_parquet_keys_recursive(store, "outputs/sirui/algobench/anchors/raw/reference/st_status/")
+    dp_by_ym: dict[str, str] = {}
+    for k in dp_all:
+        if "xshe" not in k:
+            continue
+        m = re.search(r"year=(\d{4})/month=(\d{2})/", k)
+        if m:
+            dp_by_ym[f"{m.group(1)}-{m.group(2)}"] = k
+    st_by_ym: dict[str, str] = {}
+    for k in st_all:
+        if "xshe" not in k:
+            continue
+        m = re.search(r"year=(\d{4})/month=(\d{2})/", k)
+        if m:
+            st_by_ym[f"{m.group(1)}-{m.group(2)}"] = k
+
+    by_day: dict[str, list[dict[str, Any]]] = {}
+    for ym in months:
+        if ym > DEV_MAX_DATE[:7]:
+            raise ValueError(f"深市 L1 预载月份越界: {ym}")
+        ref_key = f"outputs/sirui/published/barra-pit-rescued-20261207/daily_ref/stock/{ym}.parquet"
+        ref_raw = store.get(ref_key)
+        if ref_raw is None:
+            raise FileNotFoundError(f"缺少深市 daily_ref 月表: {ref_key}")
+        t_ref = cat.read_parquet_bytes(
+            ref_raw,
+            columns=["date", "code", "market", "limit_up", "limit_down", "is_suspended", "industry"],
+            has_verified_partition_bound=False,
+            source_label=ref_key,
+            date_col="date",
+        ).to_pydict()
+
+        dp_key = dp_by_ym.get(ym)
+        st_key = st_by_ym.get(ym)
+        if not dp_key or not st_key:
+            raise FileNotFoundError(f"缺少 {ym} 深市 daily_price 或 st_status 缓存")
+        t_dp = cat.read_parquet_bytes(
+            store.get(dp_key),
+            columns=["date", "code", "num_trades", "is_suspended"],
+            has_verified_partition_bound=False,
+            source_label=dp_key,
+            date_col="date",
+        ).to_pydict()
+        t_st = cat.read_parquet_bytes(
+            store.get(st_key),
+            columns=["date", "code", "is_st"],
+            has_verified_partition_bound=False,
+            source_label=st_key,
+            date_col="date",
+        ).to_pydict()
+
+        dp_map: dict[tuple[str, str], tuple[int, bool]] = {}
+        for d_v, c_v, tr_v, susp_v in zip(t_dp["date"], t_dp["code"], t_dp["num_trades"], t_dp["is_suspended"]):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set:
+                continue
+            cs = str(c_v)[:6]
+            if not (cs.startswith("00") or cs.startswith("30")):
+                continue
+            tr_i = 0 if tr_v is None or (isinstance(tr_v, float) and np.isnan(tr_v)) else int(tr_v)
+            dp_map[(ds, cs)] = (max(0, tr_i), bool(susp_v))
+
+        st_map: dict[tuple[str, str], bool] = {}
+        for d_v, c_v, is_st_v in zip(t_st["date"], t_st["code"], t_st["is_st"]):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set:
+                continue
+            cs = str(c_v)[:6]
+            if not (cs.startswith("00") or cs.startswith("30")):
+                continue
+            st_map[(ds, cs)] = bool(is_st_v)
+
+        day_buckets: dict[str, dict[str, dict[str, Any]]] = {}
+        for d_v, c_v, mk_v, lu_v, ld_v, susp_v, ind_v in zip(
+            t_ref["date"],
+            t_ref["code"],
+            t_ref["market"],
+            t_ref["limit_up"],
+            t_ref["limit_down"],
+            t_ref["is_suspended"],
+            t_ref["industry"],
+        ):
+            ds = str(d_v)[:10]
+            if ds not in wanted_set or str(mk_v) != "XSHE":
+                continue
+            cs = str(c_v)[:6]
+            if not (cs.startswith("00") or cs.startswith("30")) or len(cs) != 6 or not cs.isdigit():
+                continue
+            tr_i, dp_susp = dp_map.get((ds, cs), (0, True))
+            halted = bool(susp_v) or bool(dp_susp) or (tr_i == 0)
+            up_s = "NULL" if lu_v is None or not np.isfinite(float(lu_v)) or float(lu_v) <= 0.0 else f"{float(lu_v):.6f}"
+            dn_s = "NULL" if ld_v is None or not np.isfinite(float(ld_v)) or float(ld_v) <= 0.0 else f"{float(ld_v):.6f}"
+            ind_s = "" if ind_v is None else str(ind_v)
+            sec_etf = INDUSTRY_TO_SECTOR_ETF_159.get(ind_s, "159915" if cs.startswith("30") else "159922")
+            day_buckets.setdefault(ds, {})[cs] = {
+                "code": cs,
+                "trades": int(tr_i),
+                "halted": halted,
+                "up": up_s,
+                "down": dn_s,
+                "st": bool(st_map.get((ds, cs), False)),
+                "sector_etf": sec_etf,
+            }
+
+        for ds, stock_dict in day_buckets.items():
+            rows = [stock_dict[c] for c in sorted(stock_dict)]
+            if len(rows) < 2500:
+                raise RuntimeError(f"{ds} 深市 XSHE L1 证券池数量异常偏低: {len(rows)}")
+            by_day[ds] = rows
+
+    missing = [d for d in wanted_days if d not in by_day]
+    if missing:
+        raise RuntimeError(f"深市 S3 L1 缓存缺失交易日: {missing[:5]} (共 {len(missing)} 天)")
+    return by_day
 
 
 def apply_cached_etf_features_to_raw_v4_buffer(
@@ -324,7 +456,7 @@ def build_snap_v4_day_request(
         c = str(r["code"])
         if mkt == "XSHG" and not (len(c) == 6 and c.isdigit() and (c.startswith("60") or c.startswith("688"))):
             raise ValueError(f"{day} 沪市请求含非法证券前缀")
-        if mkt == "XSHE" and not (len(c) == 6 and c.isdigit() and (c.startswith("00") or c.startswith("300") or c.startswith("301"))):
+        if mkt == "XSHE" and not (len(c) == 6 and c.isdigit() and (c.startswith("00") or c.startswith("30"))):
             raise ValueError(f"{day} 深市请求含非法证券前缀")
         if codes_sorted and codes_sorted[-1] >= c:
             raise ValueError(f"{mkt} {day} 证券代码未严格升序或存在重复")
@@ -831,15 +963,158 @@ def _aggregate_l2_v3(metrics_list: Sequence[dict[str, Any]]) -> dict[str, Any]:
     return res
 
 
+def project_route1_stage_v1_1(
+    probe_metrics: Sequence[dict[str, Any]],
+    *,
+    setup_s: float,
+    batch_wall_s: float,
+    ceiling_s: float,
+    max_bytes: int,
+    day_lanes: int = FIXED_DAY_LANES,
+    weights: Sequence[float] = ROUTE1_STRATIFIED_WEIGHTS,
+) -> dict[str, Any]:
+    """Compute both unweighted Graham and stratified [0.45, 0.45, 0.10] 425-day projections."""
+    metrics_list = list(probe_metrics)
+    weights_list = [float(w) for w in weights]
+    if len(weights_list) != len(metrics_list) or not metrics_list:
+        raise ValueError("stratified weights length must match probe_metrics")
+    if abs(sum(weights_list) - 1.0) >= 1e-9:
+        raise ValueError(f"stratified weights must sum to 1.0, got {sum(weights_list)}")
+
+    base = project_graham_425d(
+        metrics_list,
+        setup_s=setup_s,
+        batch_wall_s=batch_wall_s,
+        ceiling_s=ceiling_s,
+        max_bytes=max_bytes,
+        day_lanes=day_lanes,
+    )
+    weighted_day_wall_s = sum(w * float(m["wall_s"]) for w, m in zip(weights_list, metrics_list))
+    max_wall_s = max(float(m["wall_s"]) for m in metrics_list)
+    tail_drain = (1.0 - 1.0 / float(day_lanes)) * max_wall_s
+    graham_stratified_s = (weighted_day_wall_s / float(day_lanes)) * float(PANEL_DAYS) + tail_drain + setup_s
+    projected_stratified_bytes = int(
+        round(sum(w * int(m["parquet_bytes"]) for w, m in zip(weights_list, metrics_list)) * PANEL_DAYS)
+    )
+    base.update({
+        "stratified_weights": weights_list,
+        "weighted_day_wall_s": weighted_day_wall_s,
+        "graham_stratified_425d_s": graham_stratified_s,
+        "graham_unweighted_425d_s": float(base["graham_projected_425d_s"]),
+        "projected_stratified_bytes": projected_stratified_bytes,
+        "projected_unweighted_bytes": int(base["projected_mean_bytes"]),
+    })
+    return base
+
+
+def evaluate_route1_pilot_v1_1_gate(
+    stages: Mapping[str, Mapping[str, Any]],
+    *,
+    prior_before: Mapping[str, Any],
+    prior_after: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Evaluate binding Route 1 contract v1_1 two-tier pilot admission gates."""
+    xshg_snap = stages["XSHG_SNAP_V4"]
+    xshe_snap = stages["XSHE_SNAP_V4"]
+    xshg_l2 = stages["XSHG_L2_V3"]
+    xshe_l2 = stages["XSHE_L2_V3"]
+
+    def _sg(stage_doc: Mapping[str, Any], key: str) -> float:
+        sg = stage_doc["speed_gate"]
+        return float(sg[key])
+
+    dual_snap_unweighted_s = _sg(xshg_snap, "graham_unweighted_425d_s") + _sg(xshe_snap, "graham_unweighted_425d_s")
+    dual_snap_stratified_s = _sg(xshg_snap, "graham_stratified_425d_s") + _sg(xshe_snap, "graham_stratified_425d_s")
+    combined_stratified_wall_s = sum(_sg(d, "graham_stratified_425d_s") for d in stages.values())
+    combined_unweighted_wall_s = sum(_sg(d, "graham_unweighted_425d_s") for d in stages.values())
+    combined_stratified_bytes = sum(int(d["speed_gate"]["projected_stratified_bytes"]) for d in stages.values())
+    combined_unweighted_bytes = sum(int(d["speed_gate"]["projected_unweighted_bytes"]) for d in stages.values())
+    combined_max_bytes = sum(int(d["speed_gate"]["projected_max_bytes"]) for d in stages.values())
+
+    total_etf_q = int(xshg_snap["etf_queries_during_pilot"]) + int(xshe_snap["etf_queries_during_pilot"])
+    total_splits = sum(int(d.get("diagnostics_summary", {}).get("total_splits", 0)) for d in stages.values())
+    dup_rows = sum(int(d.get("duplicate_decision_code_rows", 0)) for d in stages.values())
+    max_rt_diff = max(float(d.get("max_roundtrip_abs_diff", 0.0)) for d in stages.values())
+
+    thin_ok = bool(xshg_snap["thin_book_and_flag_ok"] and xshe_snap["thin_book_and_flag_ok"])
+    snap_cols_ok = all(
+        int(pd.get("column_count", -1)) == 112
+        for snap_doc in (xshg_snap, xshe_snap)
+        for pd in snap_doc.get("probe_days", ())
+    )
+    snap_ok = bool(
+        xshg_snap["prepared_vs_text_verified"]
+        and xshg_snap["etf_cache_parity_verified"]
+        and xshg_snap["thin_book_and_flag_ok"]
+        and xshe_snap["prepared_vs_text_verified"]
+        and xshe_snap["etf_cache_parity_verified"]
+        and xshe_snap["thin_book_and_flag_ok"]
+        and snap_cols_ok
+        and total_etf_q == 0
+    )
+    l2_ok = bool(xshg_l2["prepared_vs_text_verified"] and xshe_l2["prepared_vs_text_verified"])
+    prior_ok = bool(
+        prior_before.get("all_verified_unchanged")
+        and prior_after.get("all_verified_unchanged")
+        and dict(prior_before) == dict(prior_after)
+    )
+
+    budget_checks = {
+        "bytes_stratified_ok": combined_stratified_bytes < ROUTE1_COMBINED_MAX_BYTES,
+        "bytes_unweighted_ok": combined_unweighted_bytes < ROUTE1_COMBINED_MAX_BYTES,
+        "dual_snap_wall_unweighted_ok": dual_snap_unweighted_s < ROUTE1_DUAL_SNAP_MAX_WALL_S,
+        "dual_snap_wall_stratified_ok": dual_snap_stratified_s < ROUTE1_DUAL_SNAP_MAX_WALL_S,
+        "combined_wall_stratified_ok": combined_stratified_wall_s < ROUTE1_COMBINED_STRATIFIED_MAX_WALL_S,
+        "combined_wall_unweighted_ok": combined_unweighted_wall_s < ROUTE1_COMBINED_UNWEIGHTED_MAX_WALL_S,
+    }
+    budget_ok = all(budget_checks.values())
+    passed = bool(
+        budget_ok
+        and snap_ok
+        and l2_ok
+        and thin_ok
+        and total_etf_q == 0
+        and dup_rows == 0
+        and total_splits == 0
+        and max_rt_diff == 0.0
+        and prior_ok
+    )
+    return {
+        "dual_snap_graham_unweighted_425d_s": dual_snap_unweighted_s,
+        "dual_snap_graham_unweighted_425d_hours": dual_snap_unweighted_s / 3600.0,
+        "dual_snap_graham_stratified_425d_s": dual_snap_stratified_s,
+        "dual_snap_graham_stratified_425d_hours": dual_snap_stratified_s / 3600.0,
+        "combined_graham_stratified_425d_s": combined_stratified_wall_s,
+        "combined_graham_stratified_425d_hours": combined_stratified_wall_s / 3600.0,
+        "combined_graham_unweighted_425d_s": combined_unweighted_wall_s,
+        "combined_graham_unweighted_425d_hours": combined_unweighted_wall_s / 3600.0,
+        "combined_projected_stratified_bytes": combined_stratified_bytes,
+        "combined_projected_unweighted_bytes": combined_unweighted_bytes,
+        "combined_projected_max_bytes": combined_max_bytes,
+        "total_etf_queries_during_pilot": total_etf_q,
+        "total_splits": total_splits,
+        "duplicate_decision_code_rows": dup_rows,
+        "max_roundtrip_abs_diff": max_rt_diff,
+        "thin_book_and_flag_ok": thin_ok,
+        "prior_prefixes_immutable_ok": prior_ok,
+        "budget_checks": budget_checks,
+        "budget_ok": budget_ok,
+        "snap_ok": snap_ok,
+        "l2_ok": l2_ok,
+        "passed": passed,
+    }
+
+
 def _snap_v4_identity(bin_dir: Path, market: str) -> tuple[str, str, str]:
     exe_sha = _sha256((bin_dir / "collect_fullday_snapshot_panel").read_bytes())
     prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
-    boards = ["60", "688"] if market == "XSHG" else ["00", "300"]
+    boards = ["60", "688"] if market == "XSHG" else ["00", "30"]
     ident = _sha256(_encode_json({
-        "protocol": f"t0fp-wave4-route1-{market.lower()}-snap-v4-448b-68col-bss-zstd3",
+        "protocol": f"t0fp-wave4-route1-{market.lower()}-snap-v4-448b-112col-bss-zstd3",
         "market": market,
         "boards": boards,
         "row_bytes": 448,
+        "column_count": 112,
         "pm_wake_max_ns": PM_WAKE_MAX_V4_NS,
         "storage_codec": "lossless_f32_zstd3",
         "collector_sha256": exe_sha,
@@ -852,7 +1127,7 @@ def _snap_v4_identity(bin_dir: Path, market: str) -> tuple[str, str, str]:
 def _l2_v3_identity(bin_dir: Path, market: str, snap_ident: str) -> tuple[str, str, str]:
     exe_sha = _sha256((bin_dir / "collect_cutoff_l2_features").read_bytes())
     prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
-    boards = ["60", "688"] if market == "XSHG" else ["00", "300"]
+    boards = ["60", "688"] if market == "XSHG" else ["00", "30"]
     ident = _sha256(_encode_json({
         "protocol": f"t0fp-wave4-route1-{market.lower()}-l2-v3-48b-75s-sliding-bss-zstd3",
         "market": market,
@@ -964,9 +1239,9 @@ def _run_snap_v4_pilot(
         raise RuntimeError(f"{market} Snap v4 etf_cache 叠加 vs C++ 原生 ETF 48股二进制不一致")
 
     ordered = [pilot_blobs[d][1] for d in ROUTE1_PROBES]
-    speed_gate = project_graham_425d(
+    speed_gate = project_route1_stage_v1_1(
         ordered, setup_s=setup_s, batch_wall_s=batch_wall_s,
-        ceiling_s=ROUTE1_COMBINED_MAX_WALL_S,
+        ceiling_s=ROUTE1_DUAL_SNAP_MAX_WALL_S,
         max_bytes=STAGE_MAX_BYTES[f"{market}_SNAP_V4"],
         day_lanes=FIXED_DAY_LANES,
     )
@@ -1066,9 +1341,9 @@ def _run_l2_v3_pilot(
         raise RuntimeError(f"{market} L2 v3 prepared vs text 48股二进制不一致")
 
     ordered = [pilot_blobs[d][1] for d in ROUTE1_PROBES]
-    speed_gate = project_graham_425d(
+    speed_gate = project_route1_stage_v1_1(
         ordered, setup_s=setup_s, batch_wall_s=batch_wall_s,
-        ceiling_s=ROUTE1_COMBINED_MAX_WALL_S,
+        ceiling_s=ROUTE1_COMBINED_UNWEIGHTED_MAX_WALL_S,
         max_bytes=STAGE_MAX_BYTES[f"{market}_L2_V3"],
         day_lanes=FIXED_DAY_LANES,
     )
@@ -1116,7 +1391,7 @@ def run_route1_pilot(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_
 
     prev_close_map, prior_t3m_map = preload_daily_ref_priors_from_s3(store, list(ROUTE1_PROBES))
     xshg_l1 = preload_xshg_l1_v3_from_s3(store, list(ROUTE1_PROBES))
-    xshe_l1 = preload_xshe_l1_from_s3(store, list(ROUTE1_PROBES))
+    xshe_l1 = preload_xshe_l1_v4_from_s3(store, list(ROUTE1_PROBES))
 
     xshg_snap_doc, xshg_dec, xshg_sub, xshg_snap_blobs = _run_snap_v4_pilot(
         store=store, bin_dir=bin_dir, work_dir=work_dir, days=days, market="XSHG",
@@ -1145,25 +1420,9 @@ def run_route1_pilot(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_
         "XSHG_L2_V3": xshg_l2_doc,
         "XSHE_L2_V3": xshe_l2_doc,
     }
-    combined_wall_s = sum(float(d["speed_gate"]["graham_projected_425d_s"]) for d in stages.values())
-    combined_mean_bytes = sum(int(d["speed_gate"]["projected_mean_bytes"]) for d in stages.values())
-    combined_max_bytes = sum(int(d["speed_gate"]["projected_max_bytes"]) for d in stages.values())
-    total_etf_q = int(xshg_snap_doc["etf_queries_during_pilot"]) + int(xshe_snap_doc["etf_queries_during_pilot"])
+    pre_gate = evaluate_route1_pilot_v1_1_gate(stages, prior_before=prior_before, prior_after=prior_before)
 
-    budget_ok = (combined_mean_bytes < ROUTE1_COMBINED_MAX_BYTES) and (combined_wall_s < ROUTE1_COMBINED_MAX_WALL_S)
-    snap_ok = bool(
-        xshg_snap_doc["prepared_vs_text_verified"]
-        and xshg_snap_doc["etf_cache_parity_verified"]
-        and xshg_snap_doc["thin_book_and_flag_ok"]
-        and xshe_snap_doc["prepared_vs_text_verified"]
-        and xshe_snap_doc["etf_cache_parity_verified"]
-        and xshe_snap_doc["thin_book_and_flag_ok"]
-        and total_etf_q == 0
-    )
-    l2_ok = bool(xshg_l2_doc["prepared_vs_text_verified"] and xshe_l2_doc["prepared_vs_text_verified"])
-    passed = bool(budget_ok and snap_ok and l2_ok)
-
-    if passed:
+    if pre_gate["passed"]:
         for prefix, ident, max_b, rdir, blobs in (
             (XSHG_SNAP_V4_S3_PREFIX, xshg_snap_doc["identity"], XSHG_SNAP_V4_MAX_BYTES, "xshg_snap_v4_day_receipts", xshg_snap_blobs),
             (XSHE_SNAP_V4_S3_PREFIX, xshe_snap_doc["identity"], XSHE_SNAP_V4_MAX_BYTES, "xshe_snap_v4_day_receipts", xshe_snap_blobs),
@@ -1184,13 +1443,14 @@ def run_route1_pilot(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_
                         part.commit_day(d, pq_b, m)
 
     prior_after = verify_all_four_prior_sealed_prefixes_immutable(store)
+    gate = evaluate_route1_pilot_v1_1_gate(stages, prior_before=prior_before, prior_after=prior_after)
     mem_end = check_cgroup_zero_swap()
     cap_after = check_track_b_capacity(store, 0)
     if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"pilot 结束后 account_sql_limit 漂移: {account_sql_limit()}")
 
     admit_doc = {
-        "schema": "t0fp.wave4.route1_pilot_admit_receipt.v1",
+        "schema": "t0fp.wave4.route1_pilot_admit_receipt.v2",
         "contract_schema": CONTRACT_SCHEMA_ROUTE1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_revision": git_revision,
@@ -1198,26 +1458,25 @@ def run_route1_pilot(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_
         "day_lanes": FIXED_DAY_LANES,
         "sql_workers": FIXED_SQL_WORKERS,
         "threads_per_lane": FIXED_THREADS_PER_LANE,
+        "column_count": 112,
         "probes": list(ROUTE1_PROBES),
+        "stratified_weights": list(ROUTE1_STRATIFIED_WEIGHTS),
         "oof_days_touched": 0,
         "etf_cache_dir": str(etf_cache_dir),
-        "total_etf_queries_during_pilot": total_etf_q,
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
         "budget": {
-            "max_combined_bytes_425d": ROUTE1_COMBINED_MAX_BYTES,
-            "max_combined_wall_s_425d": ROUTE1_COMBINED_MAX_WALL_S,
-            "max_combined_wall_hours_425d": ROUTE1_COMBINED_MAX_WALL_S / 3600.0,
+            "combined_4prefix_max_bytes_425d": ROUTE1_COMBINED_MAX_BYTES,
+            "dual_snap_v4_max_wall_s_425d": ROUTE1_DUAL_SNAP_MAX_WALL_S,
+            "dual_snap_v4_max_wall_hours_425d": ROUTE1_DUAL_SNAP_MAX_WALL_S / 3600.0,
+            "combined_4stage_stratified_max_wall_s_425d": ROUTE1_COMBINED_STRATIFIED_MAX_WALL_S,
+            "combined_4stage_stratified_max_wall_hours_425d": ROUTE1_COMBINED_STRATIFIED_MAX_WALL_S / 3600.0,
+            "combined_4stage_unweighted_max_wall_s_425d": ROUTE1_COMBINED_UNWEIGHTED_MAX_WALL_S,
+            "combined_4stage_unweighted_max_wall_hours_425d": ROUTE1_COMBINED_UNWEIGHTED_MAX_WALL_S / 3600.0,
         },
-        "combined_graham_projected_425d_s": combined_wall_s,
-        "combined_graham_projected_425d_hours": combined_wall_s / 3600.0,
-        "combined_projected_mean_bytes": combined_mean_bytes,
-        "combined_projected_max_bytes": combined_max_bytes,
-        "budget_ok": budget_ok,
-        "snap_ok": snap_ok,
-        "l2_ok": l2_ok,
-        "passed": passed,
-        "duplicate_decision_code_rows": 0,
-        "max_roundtrip_abs_diff": 0.0,
+        "combined_graham_projected_425d_s": gate["combined_graham_unweighted_425d_s"],
+        "combined_graham_projected_425d_hours": gate["combined_graham_unweighted_425d_hours"],
+        "combined_projected_mean_bytes": gate["combined_projected_unweighted_bytes"],
+        **gate,
         "metrics": {
             "swap_peak_bytes": int(mem_end["swap_max"]),
             "peak_memory_gib": float(mem_end["peak"]) / float(1024 ** 3),
@@ -1234,11 +1493,16 @@ def run_route1_pilot(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_
     # Always write receipt BEFORE raising so failed pilot leaves full diagnostics.
     (export_dir / "route1_pilot_admit_receipt.json").write_bytes(_encode_json(admit_doc) + b"\n")
     _write_sha256sums(export_dir)
-    if not passed:
+    if not gate["passed"]:
         raise RuntimeError(
-            f"Route 1 3日探针未过线: bytes={combined_mean_bytes}/{ROUTE1_COMBINED_MAX_BYTES}, "
-            f"wall_h={combined_wall_s/3600.0:.3f}/{ROUTE1_COMBINED_MAX_WALL_S/3600.0:.2f}, "
-            f"budget_ok={budget_ok}, snap_ok={snap_ok}, l2_ok={l2_ok}, etf_q={total_etf_q}"
+            f"Route 1 v2 3日探针未过线: strat_b={gate['combined_projected_stratified_bytes']}, "
+            f"unw_b={gate['combined_projected_unweighted_bytes']}, "
+            f"snap_h={gate['dual_snap_graham_unweighted_425d_hours']:.3f}, "
+            f"strat_h={gate['combined_graham_stratified_425d_hours']:.3f}, "
+            f"unw_h={gate['combined_graham_unweighted_425d_hours']:.3f}, "
+            f"budget_ok={gate['budget_ok']}, snap_ok={gate['snap_ok']}, l2_ok={gate['l2_ok']}, "
+            f"thin_ok={gate['thin_book_and_flag_ok']}, splits={gate['total_splits']}, "
+            f"etf_q={gate['total_etf_queries_during_pilot']}, prior_ok={gate['prior_prefixes_immutable_ok']}"
         )
     return admit_doc
 
@@ -1344,7 +1608,7 @@ def _run_snap_v4_full(
         "schema": f"t0fp.wave4.{market.lower()}_snap_v4_ledger.v1",
         "prefix": prefix,
         "market": market,
-        "boards": (["60", "688"] if market == "XSHG" else ["00", "300"]),
+        "boards": (["60", "688"] if market == "XSHG" else ["00", "30"]),
         "row_bytes": 448,
         "column_count": 112,
         "identity": ident,
@@ -1482,7 +1746,7 @@ def _run_l2_v3_full(
         "schema": f"t0fp.wave4.{market.lower()}_l2_v3_ledger.v1",
         "prefix": prefix,
         "market": market,
-        "boards": (["60", "688"] if market == "XSHG" else ["00", "300"]),
+        "boards": (["60", "688"] if market == "XSHG" else ["00", "30"]),
         "row_bytes": 48,
         "identity": ident,
         "git_revision": git_revision,
@@ -1533,7 +1797,7 @@ def run_route1_full(*, bin_dir: Path, work_dir: Path, etf_cache_dir: Path, git_r
 
     prev_close_map, prior_t3m_map = preload_daily_ref_priors_from_s3(store, days)
     xshg_l1 = preload_xshg_l1_v3_from_s3(store, days)
-    xshe_l1 = preload_xshe_l1_from_s3(store, days)
+    xshe_l1 = preload_xshe_l1_v4_from_s3(store, days)
 
     xshg_snap = _run_snap_v4_full(
         store=store, bin_dir=bin_dir, work_dir=work_dir, export_dir=export_dir, days=days,
