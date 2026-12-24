@@ -889,8 +889,8 @@ void panel_v3_contract() {
         // 09:43:03 (+180s from t_ring2) -> mid=107.20 (d_up=261.19bp, NOT <= 185.19-60, but reset worked!) -> FIRES lim | adv
         const I t_ring3 = 583 * minute + 3 * sec + 10 * ms;
         stream.push_back(make_flat_snap(583 * minute + 3 * sec, t_ring3, 107.15, 107.25, 50.0, 50.0, ct + 5000.0, cv + 50.0));
-        // Calm approach to mid=108.40 (d_up=147.60bp) from 09:46:30..09:49:00
-        for (I t = 586 * minute + 30 * sec; t <= 589 * minute; t += 30 * sec) {
+        // 09:43:33 (+30s inside 180s normal cooldown, d_up=147.60 >= 120) moves to 108.40, then stays flat through 09:49:15.
+        for (I t = 583 * minute + 33 * sec; t <= 589 * minute; t += 30 * sec) {
             ct += 1'000.0;
             cv += 10.0;
             stream.push_back(make_flat_snap(t, t + 10 * ms, 108.35, 108.45, 50.0, 50.0, ct + 6000.0, cv + 60.0));
