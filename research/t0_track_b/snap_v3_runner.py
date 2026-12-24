@@ -94,7 +94,11 @@ XSHE_SNAP_V3_MAX_BYTES = 9_000_000_000
 XSHG_SNAP_V3_SPEED_GATE_S = 7800.0
 XSHE_SNAP_V3_SPEED_GATE_S = 8400.0
 DEFENSIVE_ROW_DELTA_MAX_PCT = 5.0
-DEFENSIVE_SINGLE_DAY_MAX_PCT = 10.0
+PILOT_NORMAL_DAY_DEFENSIVE_MAX_PCT = 3.0
+PILOT_EXTREME_STRESS_DAY_DEFENSIVE_MAX_PCT = 15.0
+PILOT_3PROBE_UNWEIGHTED_DEFENSIVE_MAX_PCT = 6.0
+PILOT_EXTREME_STRESS_PROBE_DAYS: frozenset[str] = frozenset({"2024-10-08"})
+CONTRACT_SCHEMA_V1_2 = "t0fp.wave4.route_a_p0_p1_interface_contract.v1_2"
 DEFAULT_ETF_CACHE_DIR_NAME = "etf_cache"
 ETF_CACHE_FETCH_START_S = 9 * 3600 + 25 * 60
 ETF_CACHE_FETCH_END_S = 14 * 3600 + 57 * 60
@@ -1089,6 +1093,105 @@ def aggregate_snap_v3_diagnostics(metrics_list: Sequence[dict[str, Any]]) -> dic
     }
 
 
+def evaluate_pilot_defensive_gate(
+    probe_metrics: Sequence[dict[str, Any]],
+    aggregate_def_delta_pct: float,
+) -> dict[str, Any]:
+    """Evaluate v1.2 regime-stratified defensive-only row delta gates on pilot probe days."""
+    normal_pcts: list[float] = []
+    stress_pcts: list[float] = []
+    per_day: list[dict[str, Any]] = []
+    for m in probe_metrics:
+        day = str(m["date"])
+        pct = float(m["defensive_only_row_delta_pct"])
+        if day in PILOT_EXTREME_STRESS_PROBE_DAYS:
+            threshold = PILOT_EXTREME_STRESS_DAY_DEFENSIVE_MAX_PCT
+            day_ok = pct <= threshold
+            comparator = "<="
+            regime = "extreme_stress"
+            stress_pcts.append(pct)
+        else:
+            threshold = PILOT_NORMAL_DAY_DEFENSIVE_MAX_PCT
+            day_ok = pct < threshold
+            comparator = "<"
+            regime = "normal"
+            normal_pcts.append(pct)
+        per_day.append({
+            "date": day,
+            "regime": regime,
+            "defensive_only_row_delta_pct": pct,
+            "threshold_pct": threshold,
+            "comparator": comparator,
+            "passed": bool(day_ok),
+        })
+
+    normal_days_ok = bool(normal_pcts) and all(p < PILOT_NORMAL_DAY_DEFENSIVE_MAX_PCT for p in normal_pcts)
+    stress_days_ok = all(p <= PILOT_EXTREME_STRESS_DAY_DEFENSIVE_MAX_PCT for p in stress_pcts)
+    agg_pct = float(aggregate_def_delta_pct)
+    mean_day_pct = (
+        float(sum(float(m["defensive_only_row_delta_pct"]) for m in probe_metrics) / len(probe_metrics))
+        if probe_metrics
+        else 0.0
+    )
+    unweighted_3probe_ok = agg_pct <= PILOT_3PROBE_UNWEIGHTED_DEFENSIVE_MAX_PCT
+    passed = bool(normal_days_ok and stress_days_ok and unweighted_3probe_ok)
+    return {
+        "contract_schema": CONTRACT_SCHEMA_V1_2,
+        "pilot_normal_day_row_count_delta_lt_pct": PILOT_NORMAL_DAY_DEFENSIVE_MAX_PCT,
+        "pilot_extreme_stress_day_row_count_delta_le_pct": PILOT_EXTREME_STRESS_DAY_DEFENSIVE_MAX_PCT,
+        "pilot_3probe_unweighted_row_count_delta_le_pct": PILOT_3PROBE_UNWEIGHTED_DEFENSIVE_MAX_PCT,
+        "normal_day_max_pct": max(normal_pcts) if normal_pcts else None,
+        "extreme_stress_day_max_pct": max(stress_pcts) if stress_pcts else None,
+        "unweighted_3probe_aggregate_pct": agg_pct,
+        "unweighted_3probe_mean_day_pct": mean_day_pct,
+        "normal_days_lt_3pct": normal_days_ok,
+        "extreme_stress_days_le_15pct": stress_days_ok,
+        "unweighted_3probe_le_6pct": unweighted_3probe_ok,
+        "per_day": per_day,
+        "passed": passed,
+    }
+
+
+def evaluate_full_425d_defensive_gate(
+    market_results: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Evaluate v1.2 full-425d <5% aggregate defensive-only row delta gate without deleting sealed objects."""
+    per_market: dict[str, dict[str, Any]] = {}
+    tot_def_only = 0
+    tot_non_def = 0
+    for mk, doc in market_results.items():
+        diag = doc.get("diagnostics_summary") or {}
+        def_pct = diag.get("defensive_only_row_delta_pct")
+        non_def = int(diag.get("non_defensive_rows", 0))
+        tot_rows = int(diag.get("total_panel_rows", 0))
+        def_only = max(0, tot_rows - non_def)
+        mk_ok = (def_pct is not None) and (float(def_pct) < DEFENSIVE_ROW_DELTA_MAX_PCT)
+        per_market[mk] = {
+            "defensive_only_row_delta_pct": None if def_pct is None else float(def_pct),
+            "defensive_only_rows": def_only,
+            "non_defensive_rows": non_def,
+            "defensive_delta_lt_5pct": bool(mk_ok),
+        }
+        tot_def_only += def_only
+        tot_non_def += non_def
+
+    combined_pct = (100.0 * tot_def_only / tot_non_def) if tot_non_def > 0 else None
+    combined_ok = (combined_pct is not None) and (float(combined_pct) < DEFENSIVE_ROW_DELTA_MAX_PCT)
+    all_markets_ok = bool(per_market) and all(v["defensive_delta_lt_5pct"] for v in per_market.values())
+    passed = bool(all_markets_ok and combined_ok)
+    return {
+        "contract_schema": CONTRACT_SCHEMA_V1_2,
+        "full_425d_aggregate_row_count_delta_lt_pct": DEFENSIVE_ROW_DELTA_MAX_PCT,
+        "combined_defensive_only_row_delta_pct": combined_pct,
+        "combined_defensive_delta_lt_5pct": combined_ok,
+        "all_markets_defensive_delta_lt_5pct": all_markets_ok,
+        "per_market": per_market,
+        "passed": passed,
+        "requires_coordinator_review": not passed,
+        "review_reason": None if passed else "full_425d_defensive_only_row_delta_ge_5pct_preserved_immutable_seal",
+    }
+
+
 def _science_identity(bin_dir: Path, market: str) -> tuple[str, str, str]:
     exe_sha = _sha256((bin_dir / "collect_fullday_snapshot_panel").read_bytes())
     prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
@@ -1213,11 +1316,11 @@ def _run_single_market_pilot(
     )
     diag_agg = aggregate_snap_v3_diagnostics(ordered)
     def_delta_pct = float(diag_agg["defensive_only_row_delta_pct"])
-    def_delta_ok = def_delta_pct < DEFENSIVE_ROW_DELTA_MAX_PCT
     max_day_def_pct = max(float(m["defensive_only_row_delta_pct"]) for m in ordered)
-    max_day_def_ok = max_day_def_pct < DEFENSIVE_SINGLE_DAY_MAX_PCT
+    def_gate = evaluate_pilot_defensive_gate(ordered, def_delta_pct)
+    def_gate_ok = bool(def_gate["passed"])
 
-    if not part.sealed and speed_gate["passed"] and def_delta_ok and max_day_def_ok:
+    if not part.sealed and speed_gate["passed"] and def_gate_ok:
         for d in PROBES:
             pq_b, m = pilot_res[d]
             if part.verify_existing_day(d, m["input_sha256"]) is None:
@@ -1237,13 +1340,12 @@ def _run_single_market_pilot(
         "speed_gate": speed_gate,
         "defensive_only_row_delta_pct": def_delta_pct,
         "max_day_defensive_only_row_delta_pct": max_day_def_pct,
-        "defensive_delta_lt_5pct": def_delta_ok,
-        "max_day_defensive_delta_lt_10pct": max_day_def_ok,
+        "pilot_defensive_gate_v1_2": def_gate,
         "duplicate_decision_code_rows": 0,
         "max_roundtrip_abs_diff": 0.0,
         "diagnostics_summary": diag_agg,
         "probe_days": ordered,
-        "passed": bool(speed_gate["passed"] and def_delta_ok and max_day_def_ok and parity_ok and etf_cache_parity_ok),
+        "passed": bool(speed_gate["passed"] and def_gate_ok and parity_ok and etf_cache_parity_ok),
     }
     assert_zero_security_codes(market_doc)
     return market_doc
@@ -1320,7 +1422,15 @@ def run_dual_snap_v3_pilot(
     passed = bool(xshg_doc["passed"] and xshe_doc["passed"])
 
     admit_doc = {
-        "schema": "t0fp.wave4.snap_v3_dual_pilot_admit_receipt.v1_1",
+        "schema": "t0fp.wave4.snap_v3_dual_pilot_admit_receipt.v1_2",
+        "contract_schema": CONTRACT_SCHEMA_V1_2,
+        "v1_2_defensive_gate_thresholds": {
+            "pilot_normal_day_row_count_delta_lt_pct": PILOT_NORMAL_DAY_DEFENSIVE_MAX_PCT,
+            "pilot_extreme_stress_day_row_count_delta_le_pct": PILOT_EXTREME_STRESS_DAY_DEFENSIVE_MAX_PCT,
+            "pilot_3probe_unweighted_row_count_delta_le_pct": PILOT_3PROBE_UNWEIGHTED_DEFENSIVE_MAX_PCT,
+            "full_425d_aggregate_row_count_delta_lt_pct": DEFENSIVE_ROW_DELTA_MAX_PCT,
+            "extreme_stress_probe_days": sorted(PILOT_EXTREME_STRESS_PROBE_DAYS),
+        },
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_revision": git_revision,
         "account_sql_limit": account_sql_limit(),
@@ -1355,11 +1465,14 @@ def run_dual_snap_v3_pilot(
     (export_dir / "snap_v3_dual_pilot_admit_receipt.json").write_bytes(_encode_json(admit_doc) + b"\n")
     _write_sha256sums(export_dir)
     if not passed:
+        xshg_g = xshg_doc["pilot_defensive_gate_v1_2"]
+        xshe_g = xshe_doc["pilot_defensive_gate_v1_2"]
         raise RuntimeError(
-            f"Snap v3 双市 3 日速度门未通过: XSHG(ok={xshg_doc['passed']}, def_pct={xshg_doc['defensive_only_row_delta_pct']:.2f}%, "
-            f"max_day={xshg_doc['max_day_defensive_only_row_delta_pct']:.2f}%), "
+            f"Snap v3 双市 3 日速度门未通过: "
+            f"XSHG(ok={xshg_doc['passed']}, def_pct={xshg_doc['defensive_only_row_delta_pct']:.2f}%, "
+            f"normal_max={xshg_g['normal_day_max_pct']}, stress_max={xshg_g['extreme_stress_day_max_pct']}), "
             f"XSHE(ok={xshe_doc['passed']}, def_pct={xshe_doc['defensive_only_row_delta_pct']:.2f}%, "
-            f"max_day={xshe_doc['max_day_defensive_only_row_delta_pct']:.2f}%)"
+            f"normal_max={xshe_g['normal_day_max_pct']}, stress_max={xshe_g['extreme_stress_day_max_pct']})"
         )
     return admit_doc
 
@@ -1501,6 +1614,13 @@ def _run_single_market_full(
         "ledger_sha256": seal_res["ledger_sha256"],
         "keys_sha256": seal_res["keys_sha256"],
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
+        "diagnostics_day_count": len(all_day_metrics),
+        "defensive_only_row_delta_pct": diag_agg.get("defensive_only_row_delta_pct"),
+        "full_425d_aggregate_row_count_delta_lt_pct": DEFENSIVE_ROW_DELTA_MAX_PCT,
+        "full_425d_defensive_delta_passed": (
+            diag_agg.get("defensive_only_row_delta_pct") is not None
+            and float(diag_agg["defensive_only_row_delta_pct"]) < DEFENSIVE_ROW_DELTA_MAX_PCT
+        ),
         "diagnostics_summary": diag_agg,
         "memory": check_cgroup_zero_swap(),
     }
@@ -1580,23 +1700,38 @@ def run_dual_snap_v3_full(
         raise RuntimeError(f"Snap v3 全期结束后 account_sql_limit 漂移: {account_sql_limit()}")
     mem_end = check_cgroup_zero_swap()
     cap_after = check_track_b_capacity(store, 0)
+    full_gate = evaluate_full_425d_defensive_gate(results)
 
     summary = {
-        "schema": "t0fp.wave4.snap_v3_dual_full_summary.v1",
+        "schema": "t0fp.wave4.snap_v3_dual_full_summary.v1_2",
+        "contract_schema": CONTRACT_SCHEMA_V1_2,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_revision": git_revision,
         "markets": list(markets),
         "account_sql_limit": account_sql_limit(),
         "total_wall_s": time.monotonic() - t0,
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
+        "full_425d_aggregate_row_count_delta_lt_pct": DEFENSIVE_ROW_DELTA_MAX_PCT,
+        "combined_defensive_only_row_delta_pct": full_gate["combined_defensive_only_row_delta_pct"],
+        "full_425d_defensive_delta_passed": full_gate["passed"],
+        "requires_coordinator_review": full_gate["requires_coordinator_review"],
+        "review_reason": full_gate["review_reason"],
+        "full_425d_defensive_gate": full_gate,
+        "duplicate_decision_code_rows": 0,
+        "max_roundtrip_abs_diff": 0.0,
         "market_ledgers": {
             mk: {
                 "prefix": doc["prefix"],
+                "date_count": doc["date_count"],
+                "diagnostics_day_count": doc["diagnostics_day_count"],
                 "object_count": doc["object_count"],
                 "total_bytes": doc["total_bytes"],
                 "ledger_sha256": doc["ledger_sha256"],
                 "keys_sha256": doc["keys_sha256"],
-                "defensive_only_row_delta_pct": doc["diagnostics_summary"].get("defensive_only_row_delta_pct"),
+                "defensive_only_row_delta_pct": doc["defensive_only_row_delta_pct"],
+                "full_425d_defensive_delta_passed": doc["full_425d_defensive_delta_passed"],
+                "duplicate_decision_code_rows": doc["duplicate_decision_code_rows"],
+                "max_roundtrip_abs_diff": doc["max_roundtrip_abs_diff"],
             }
             for mk, doc in results.items()
         },

@@ -11,6 +11,7 @@ import pytest
 from research.t0_eval_fixture.dev_catalog import (
     DEV_MAX_DATE,
     DevSealedCatalog,
+    assert_zero_security_codes,
     scan_ast_raw_parquet_violations,
 )
 from research.t0_track_b import snap_v3_runner as v3_runner
@@ -147,13 +148,16 @@ def test_verify_four_prior_sealed_prefixes_and_ast_zero_raw_parquet(tmp_path: Pa
             )
 
 
-def test_v11_gates_compact_etf_ranges_and_cache_overlay(tmp_path: Path) -> None:
+def test_v12_gates_compact_etf_ranges_and_cache_overlay(tmp_path: Path) -> None:
     assert v3_runner.XSHG_SNAP_V3_MAX_BYTES == 7_500_000_000
     assert v3_runner.XSHE_SNAP_V3_MAX_BYTES == 9_000_000_000
     assert v3_runner.XSHG_SNAP_V3_SPEED_GATE_S == 7800.0
     assert v3_runner.XSHE_SNAP_V3_SPEED_GATE_S == 8400.0
     assert v3_runner.DEFENSIVE_ROW_DELTA_MAX_PCT == 5.0
-    assert v3_runner.DEFENSIVE_SINGLE_DAY_MAX_PCT == 10.0
+    assert v3_runner.PILOT_NORMAL_DAY_DEFENSIVE_MAX_PCT == 3.0
+    assert v3_runner.PILOT_EXTREME_STRESS_DAY_DEFENSIVE_MAX_PCT == 15.0
+    assert v3_runner.PILOT_3PROBE_UNWEIGHTED_DEFENSIVE_MAX_PCT == 6.0
+    assert "2024-10-08" in v3_runner.PILOT_EXTREME_STRESS_PROBE_DAYS
 
     ranges = v3_runner.build_compact_etf_code_ranges(max_gap=10)
     assert len(ranges) == 12
@@ -220,3 +224,107 @@ def test_v11_gates_compact_etf_ranges_and_cache_overlay(tmp_path: Path) -> None:
     assert np.isclose(out["etf_159_sector_rclock_lead_60s_bp"][2], 30.0, atol=1e-3)
     assert np.all(out["max_feature_available_at_ns"] == t_dec - 10 * SECOND_NS)
     assert np.all(out["max_feature_available_at_ns"] <= out["decision_at_ns"])
+
+
+def test_v12_pilot_stratified_defensive_gate_and_full_425d_gate() -> None:
+    xshg_ok = v3_runner.evaluate_pilot_defensive_gate(
+        [
+            {"date": "2024-06-03", "defensive_only_row_delta_pct": 1.17},
+            {"date": "2024-08-15", "defensive_only_row_delta_pct": 0.86},
+            {"date": "2024-10-08", "defensive_only_row_delta_pct": 12.47},
+        ],
+        aggregate_def_delta_pct=5.31,
+    )
+    assert xshg_ok["passed"] is True
+    assert xshg_ok["normal_days_lt_3pct"] is True
+    assert xshg_ok["extreme_stress_days_le_15pct"] is True
+    assert xshg_ok["unweighted_3probe_le_6pct"] is True
+    assert_zero_security_codes(xshg_ok)
+
+    xshe_ok = v3_runner.evaluate_pilot_defensive_gate(
+        [
+            {"date": "2024-06-03", "defensive_only_row_delta_pct": 1.53},
+            {"date": "2024-08-15", "defensive_only_row_delta_pct": 1.41},
+            {"date": "2024-10-08", "defensive_only_row_delta_pct": 12.37},
+        ],
+        aggregate_def_delta_pct=5.55,
+    )
+    assert xshe_ok["passed"] is True
+    assert xshe_ok["normal_days_lt_3pct"] is True
+    assert xshe_ok["extreme_stress_days_le_15pct"] is True
+    assert xshe_ok["unweighted_3probe_le_6pct"] is True
+    assert_zero_security_codes(xshe_ok)
+
+    normal_eq_3 = v3_runner.evaluate_pilot_defensive_gate(
+        [
+            {"date": "2024-06-03", "defensive_only_row_delta_pct": 3.0},
+            {"date": "2024-08-15", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-10-08", "defensive_only_row_delta_pct": 12.0},
+        ],
+        aggregate_def_delta_pct=5.0,
+    )
+    assert normal_eq_3["normal_days_lt_3pct"] is False
+    assert normal_eq_3["passed"] is False
+
+    stress_eq_15 = v3_runner.evaluate_pilot_defensive_gate(
+        [
+            {"date": "2024-06-03", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-08-15", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-10-08", "defensive_only_row_delta_pct": 15.0},
+        ],
+        aggregate_def_delta_pct=6.0,
+    )
+    assert stress_eq_15["extreme_stress_days_le_15pct"] is True
+    assert stress_eq_15["unweighted_3probe_le_6pct"] is True
+    assert stress_eq_15["passed"] is True
+
+    stress_gt_15 = v3_runner.evaluate_pilot_defensive_gate(
+        [
+            {"date": "2024-06-03", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-08-15", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-10-08", "defensive_only_row_delta_pct": 15.01},
+        ],
+        aggregate_def_delta_pct=5.5,
+    )
+    assert stress_gt_15["extreme_stress_days_le_15pct"] is False
+    assert stress_gt_15["passed"] is False
+
+    agg_gt_6 = v3_runner.evaluate_pilot_defensive_gate(
+        [
+            {"date": "2024-06-03", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-08-15", "defensive_only_row_delta_pct": 1.0},
+            {"date": "2024-10-08", "defensive_only_row_delta_pct": 14.0},
+        ],
+        aggregate_def_delta_pct=6.01,
+    )
+    assert agg_gt_6["unweighted_3probe_le_6pct"] is False
+    assert agg_gt_6["passed"] is False
+
+    full_ok = v3_runner.evaluate_full_425d_defensive_gate({
+        "XSHG": {"diagnostics_summary": {"total_panel_rows": 1019, "non_defensive_rows": 1000, "defensive_only_row_delta_pct": 1.9}},
+        "XSHE": {"diagnostics_summary": {"total_panel_rows": 1021, "non_defensive_rows": 1000, "defensive_only_row_delta_pct": 2.1}},
+    })
+    assert full_ok["passed"] is True
+    assert full_ok["requires_coordinator_review"] is False
+    assert full_ok["review_reason"] is None
+    assert_zero_security_codes(full_ok)
+
+    full_ge_5 = v3_runner.evaluate_full_425d_defensive_gate({
+        "XSHG": {"diagnostics_summary": {"total_panel_rows": 1050, "non_defensive_rows": 1000, "defensive_only_row_delta_pct": 5.0}},
+        "XSHE": {"diagnostics_summary": {"total_panel_rows": 1020, "non_defensive_rows": 1000, "defensive_only_row_delta_pct": 2.0}},
+    })
+    assert full_ge_5["passed"] is False
+    assert full_ge_5["all_markets_defensive_delta_lt_5pct"] is False
+    assert full_ge_5["requires_coordinator_review"] is True
+    assert bool(full_ge_5["review_reason"]) is True
+    assert_zero_security_codes(full_ge_5)
+
+    full_gt_5 = v3_runner.evaluate_full_425d_defensive_gate({
+        "XSHG": {"diagnostics_summary": {"total_panel_rows": 1054, "non_defensive_rows": 1000, "defensive_only_row_delta_pct": 5.4}},
+        "XSHE": {"diagnostics_summary": {"total_panel_rows": 1054, "non_defensive_rows": 1000, "defensive_only_row_delta_pct": 5.4}},
+    })
+    assert full_gt_5["passed"] is False
+    assert full_gt_5["combined_defensive_delta_lt_5pct"] is False
+    assert full_gt_5["requires_coordinator_review"] is True
+    assert bool(full_gt_5["review_reason"]) is True
+    assert_zero_security_codes(full_gt_5)
