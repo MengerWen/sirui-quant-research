@@ -939,10 +939,13 @@ void panel_v3_contract() {
         extract_stock_panel_v3(s_q, 3, false, stream, rows, dg);
         auto it_m = std::find_if(rows.begin(), rows.end(),
                                  [t_merge](const PanelRowV3& r) { return r.decision_at_ns == t_merge; });
-        require(it_m != rows.end() && it_m->trigger_kind == (trig_wake_turnover | trig_def_near_limit),
+        require(it_m != rows.end() &&
+                it_m->trigger_kind == (trig_wake_turnover | trig_def_near_limit | trig_def_adverse_30s),
                 "v3 same eff_k merges offensive + defensive bitmask via OR");
+        // i=0 (t_merge) merges off+def (1 row); i=1..9 fire def-only at tb-3s and off-only at tb; i=10..11 fire off-only.
         require(dg.wakeup_off_rows == 12 && dg.wakeup_def_rows == 10 &&
-                dg.wakeup_merged_off_def_rows == 10 && dg.wakeup_rows == 12,
+                dg.wakeup_merged_off_def_rows == 1 && dg.wakeup_def_only_rows == 9 &&
+                dg.wakeup_rows == 21,
                 "v3 independent quotas (12 off + 10 def) merged cleanly without crowding out");
         for (std::size_t i = 1; i < rows.size(); ++i) {
             require(rows[i].decision_at_ns > rows[i - 1].decision_at_ns,
