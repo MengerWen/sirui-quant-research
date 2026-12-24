@@ -145,3 +145,78 @@ def test_verify_four_prior_sealed_prefixes_and_ast_zero_raw_parquet(tmp_path: Pa
                 _MockStore({}), pfx, "id", ["2024-06-03"], tmp_path, 1_000_000,  # type: ignore[arg-type]
                 protected_prefixes=v3_runner.PROTECTED_PREFIX_TUPLE,
             )
+
+
+def test_v11_gates_compact_etf_ranges_and_cache_overlay(tmp_path: Path) -> None:
+    assert v3_runner.XSHG_SNAP_V3_MAX_BYTES == 7_500_000_000
+    assert v3_runner.XSHE_SNAP_V3_MAX_BYTES == 9_000_000_000
+    assert v3_runner.XSHG_SNAP_V3_SPEED_GATE_S == 7800.0
+    assert v3_runner.XSHE_SNAP_V3_SPEED_GATE_S == 8400.0
+    assert v3_runner.DEFENSIVE_ROW_DELTA_MAX_PCT == 5.0
+    assert v3_runner.DEFENSIVE_SINGLE_DAY_MAX_PCT == 10.0
+
+    ranges = v3_runner.build_compact_etf_code_ranges(max_gap=15)
+    assert len(ranges) == 9
+    total_span = sum(int(hi) - int(lo) + 1 for lo, hi in ranges)
+    assert total_span == 84
+    sql = v3_runner.build_etf_snapshot_range_sql(
+        "2024-06-03", ranges[0][0], ranges[0][1],
+        v3_runner.ETF_CACHE_FETCH_START_S, v3_runner.ETF_CACHE_FETCH_END_S,
+    )
+    assert "source_receive_time" in sql and "09:25:00" in sql and "14:57:00" in sql
+    with pytest.raises(ValueError):
+        v3_runner.build_etf_snapshot_range_sql(
+            "2025-10-01", "159611", "159611",
+            v3_runner.ETF_CACHE_FETCH_START_S, v3_runner.ETF_CACHE_FETCH_END_S,
+        )
+
+    # Mirror C++ build_etf_ref_series: drop out-of-order stale frame & conflicting same-(eff, e) quote
+    t0 = 573 * 60 * SECOND_NS + 55 * SECOND_NS
+    t1 = 574 * 60 * SECOND_NS + 55 * SECOND_NS
+    e_ns = np.asarray([t0, t0 + 100, t0 - 10, t1, t1], dtype=np.int64)
+    r_ns = np.asarray([t0 + 10, t0 + 200, t0 + 300, t1 + 10, t1 + 10], dtype=np.int64)
+    a1 = np.asarray([1_000_500, 1_000_500, 1_009_000, 1_002_500, 1_002_600], dtype=np.int64)
+    b1 = np.asarray([999_500, 999_500, 990_000, 1_001_500, 1_001_500], dtype=np.int64)
+    aq1 = np.asarray([1_000_000] * 5, dtype=np.int64)
+    bq1 = np.asarray([1_000_000] * 5, dtype=np.int64)
+    eff_s, mid_s = v3_runner.build_etf_ref_series_from_arrays(e_ns, r_ns, a1, b1, aq1, bq1)
+    assert eff_s.tolist() == [t0 + 10, t0 + 200]
+    assert np.allclose(mid_s, [1.0, 1.0])
+
+    # Build synthetic cached .npz series and test broad_main vs broad_chinext + sector fallback + causality
+    t_base = DECISION_CUTOFFS_NS_V2[1] - 60 * SECOND_NS
+    t_dec = DECISION_CUTOFFS_NS_V2[1]
+    eff_up = np.asarray([t_base, t_dec - 10 * SECOND_NS], dtype=np.int64)
+    mid_main = np.asarray([1.0, 1.002], dtype=np.float64)    # +20bp
+    mid_chi = np.asarray([1.0, 1.005], dtype=np.float64)     # +50bp
+    mid_sec = np.asarray([1.0, 1.003], dtype=np.float64)     # +30bp
+    series_map = {c: (np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64)) for c in v3_runner.ETF_REF_CODES_SORTED}
+    series_map["159922"] = (eff_up, mid_main)
+    series_map["159915"] = (eff_up, mid_chi)
+    series_map["159995"] = (eff_up, mid_sec)
+    cache_dir = tmp_path / "etf_cache"
+    v3_runner._save_etf_cache_npz(cache_dir / "2024-06-03.npz", series_map, raw_rows=100, retained_rows=90)
+    loaded_map, hit_tel = v3_runner.load_or_build_day_etf_cache("2024-06-03", cache_dir)
+    assert hit_tel["cache_hit"] is True and hit_tel["queries"] == 0 and hit_tel["retained"] == 90
+
+    rec = np.zeros(3, dtype=PANEL_V3_ROW_DTYPE)
+    rec["decision_at_ns"] = [t_dec, t_dec, t_dec]
+    rec["max_feature_available_at_ns"] = [t_dec - 50 * SECOND_NS] * 3
+    rec["code_idx"] = [0, 1, 2]
+    rec["market_board"] = [0, 1, 3]
+    out_bin = v3_runner.apply_cached_etf_features_to_raw_v3_buffer(
+        rec.tobytes(),
+        ["600001", "688001", "300001"],
+        {"600001": "159995", "688001": "159887", "300001": "159995"},
+        loaded_map,
+    )
+    out = np.frombuffer(out_bin, dtype=PANEL_V3_ROW_DTYPE)
+    assert np.isclose(out["etf_159_broad_rclock_lead_60s_bp"][0], 20.0, atol=1e-3)
+    assert np.isclose(out["etf_159_sector_rclock_lead_60s_bp"][0], 30.0, atol=1e-3)
+    # 688001 has empty sector ETF 159887 -> falls back to broad_main (20bp)
+    assert np.isclose(out["etf_159_sector_rclock_lead_60s_bp"][1], 20.0, atol=1e-3)
+    # 300001 (board 3) uses broad_chinext (50bp) and sector 159995 (30bp)
+    assert np.isclose(out["etf_159_broad_rclock_lead_60s_bp"][2], 50.0, atol=1e-3)
+    assert np.isclose(out["etf_159_sector_rclock_lead_60s_bp"][2], 30.0, atol=1e-3)
+    assert np.all(out["max_feature_available_at_ns"] == t_dec - 10 * SECOND_NS)
+    assert np.all(out["max_feature_available_at_ns"] <= out["decision_at_ns"])

@@ -10,14 +10,21 @@ constexpr float qnan_f() { return std::numeric_limits<float>::quiet_NaN(); }
 
 constexpr std::size_t max_wakeups_per_stock_day = 12;
 constexpr I wake_cooldown_ns = 180 * sec;
-constexpr std::size_t max_def_wakeups_per_stock_day = 10;
-constexpr I def_cooldown_ns = 60 * sec;
+constexpr std::size_t max_def_wakeups_per_stock_day = 5;
+constexpr I def_cooldown_ns = 180 * sec;
 constexpr I def_urgent_cooldown_ns = 15 * sec;
 constexpr double def_near_limit_bp = 300.0;
+constexpr double def_near_limit_reset_bp = 450.0;
+constexpr double def_near_limit_30s_worsen_bp = 20.0;
+constexpr double def_near_limit_ring_step_bp = 60.0;
 constexpr double def_urgent_limit_bp = 120.0;
-constexpr double def_adverse_30s_bp = 80.0;
-constexpr double def_depth_collapse_floor_rmb = 100'000.0;
-constexpr double def_depth_collapse_ratio = 0.50;
+constexpr double def_adverse_30s_bp_10pct = 110.0;
+constexpr double def_adverse_30s_bp_20pct = 160.0;
+constexpr double def_depth_collapse_floor_rmb = 300'000.0;
+constexpr double def_depth_collapse_ratio = 0.25;
+constexpr double def_depth_collapse_abs_ceiling_rmb = 120'000.0;
+constexpr double def_depth_collapse_ret_pressure_bp = 40.0;
+constexpr double def_depth_collapse_near_limit_bp = 350.0;
 constexpr double wake_money_floor_rmb = 600'000.0;
 constexpr double wake_rate_mult = 10.0;
 constexpr double wake_base_floor_rmb = 15'000.0;
@@ -805,6 +812,7 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
         std::size_t wake_count = 0;
         [[maybe_unused]] I last_def_wake_eff = missing;
         [[maybe_unused]] std::size_t def_wake_count = 0;
+        [[maybe_unused]] double best_min_limit_dist_triggered = def_near_limit_bp;
 
         for (std::size_t k = 1;
              k < m_len && (wake_count < max_wakeups_per_stock_day ||
@@ -846,41 +854,75 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
             bool c_def_lim = false;
             bool c_def_adv = false;
             bool c_def_dep = false;
+            [[maybe_unused]] double min_limit_dist = std::numeric_limits<double>::infinity();
             if constexpr (EnableDefensive) {
                 if (def_wake_count < max_def_wakeups_per_stock_day && !cp.r_conflict &&
                     (cp.two_sided || cp.bid1_ok || cp.ask1_ok)) {
                     const bool has_two_sided_limits = has_limits && cp.two_sided && (cp.mid > 0.0);
-                    double min_limit_dist = std::numeric_limits<double>::infinity();
+                    double d_up = std::numeric_limits<double>::infinity();
+                    double d_dn = std::numeric_limits<double>::infinity();
                     if (has_two_sided_limits) {
-                        const double d_up = (lim_up - cp.mid) / cp.mid * 1e4;
-                        const double d_dn = (cp.mid - lim_dn) / cp.mid * 1e4;
+                        d_up = (lim_up - cp.mid) / cp.mid * 1e4;
+                        d_dn = (cp.mid - lim_dn) / cp.mid * 1e4;
                         min_limit_dist = std::min(d_up, d_dn);
+                        // Reset danger-ring anchor whenever price exits > 450bp, even during cooldown.
+                        if (min_limit_dist > def_near_limit_reset_bp) {
+                            best_min_limit_dist_triggered = def_near_limit_bp;
+                        }
                     }
                     const I req_def_cd =
                         (has_two_sided_limits && min_limit_dist < def_urgent_limit_bp)
                             ? def_urgent_cooldown_ns
                             : def_cooldown_ns;
                     if (last_def_wake_eff == missing || eff_k - last_def_wake_eff >= req_def_cd) {
-                        c_def_lim = has_two_sided_limits && (min_limit_dist < def_near_limit_bp);
-
                         const I sess_open_ns = in_am ? am_open_ns : pm_open_ns;
                         const auto k_30s = last_causal_le(r_stream, eff_k - 30 * sec);
                         const bool valid_k30s =
                             (k_30s >= 0 && r_stream[static_cast<std::size_t>(k_30s)].eff >= sess_open_ns);
                         if (valid_k30s) {
                             const auto& cp_30s = r_stream[static_cast<std::size_t>(k_30s)];
-                            if (cp.two_sided && cp.mid > 0.0 && cp_30s.two_sided && cp_30s.mid > 0.0) {
-                                const double ret_30s_bp = (cp.mid / cp_30s.mid - 1.0) * 1e4;
-                                c_def_adv = (std::abs(ret_30s_bp) > def_adverse_30s_bp);
+                            const bool has_ret_30s =
+                                cp.two_sided && cp.mid > 0.0 && cp_30s.two_sided && cp_30s.mid > 0.0;
+                            const double ret_30s_bp =
+                                has_ret_30s ? ((cp.mid / cp_30s.mid - 1.0) * 1e4) : 0.0;
+
+                            // 1) Edge + worsening danger-ring near-limit trigger
+                            if (has_two_sided_limits && min_limit_dist < def_near_limit_bp &&
+                                cp_30s.two_sided && cp_30s.mid > 0.0) {
+                                const double prev_d_up = (lim_up - cp_30s.mid) / cp_30s.mid * 1e4;
+                                const double prev_d_dn = (cp_30s.mid - lim_dn) / cp_30s.mid * 1e4;
+                                const double prev_30s_min_limit_dist = std::min(prev_d_up, prev_d_dn);
+                                const bool worsening_30s =
+                                    (min_limit_dist <= prev_30s_min_limit_dist - def_near_limit_30s_worsen_bp);
+                                const bool ring_ok =
+                                    (best_min_limit_dist_triggered >= def_near_limit_bp) ||
+                                    (min_limit_dist <= best_min_limit_dist_triggered - def_near_limit_ring_step_bp);
+                                c_def_lim = worsening_30s && ring_ok;
                             }
+
+                            // 2) Board-heterogeneous 30s sharp move (10% boards: 110bp, 20% boards: 160bp)
+                            const bool is_20pct_board = (board_id == 1 || board_id == 3);
+                            const double adv_thresh =
+                                is_20pct_board ? def_adverse_30s_bp_20pct : def_adverse_30s_bp_10pct;
+                            c_def_adv = has_ret_30s && (std::abs(ret_30s_bp) > adv_thresh);
+
+                            // 3) Directional protective-cushion vacuum collapse
                             if (!cp_30s.r_conflict) {
                                 const bool ask_col =
                                     (cp_30s.d10_ask_rmb >= def_depth_collapse_floor_rmb) &&
-                                    (cp.d10_ask_rmb < def_depth_collapse_ratio * cp_30s.d10_ask_rmb);
+                                    (cp.d10_ask_rmb < def_depth_collapse_ratio * cp_30s.d10_ask_rmb) &&
+                                    (cp.d10_ask_rmb < def_depth_collapse_abs_ceiling_rmb);
                                 const bool bid_col =
                                     (cp_30s.d10_bid_rmb >= def_depth_collapse_floor_rmb) &&
-                                    (cp.d10_bid_rmb < def_depth_collapse_ratio * cp_30s.d10_bid_rmb);
-                                c_def_dep = ask_col || bid_col;
+                                    (cp.d10_bid_rmb < def_depth_collapse_ratio * cp_30s.d10_bid_rmb) &&
+                                    (cp.d10_bid_rmb < def_depth_collapse_abs_ceiling_rmb);
+                                const bool ask_pressure =
+                                    (has_ret_30s && ret_30s_bp >= def_depth_collapse_ret_pressure_bp) ||
+                                    (has_two_sided_limits && d_up < def_depth_collapse_near_limit_bp);
+                                const bool bid_pressure =
+                                    (has_ret_30s && ret_30s_bp <= -def_depth_collapse_ret_pressure_bp) ||
+                                    (has_two_sided_limits && d_dn < def_depth_collapse_near_limit_bp);
+                                c_def_dep = (ask_col && ask_pressure) || (bid_col && bid_pressure);
                             }
                         }
 
@@ -908,7 +950,11 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
                         ++diag.wakeup_def_rows;
                         if (off_mask == 0) ++diag.wakeup_def_only_rows;
                         else ++diag.wakeup_merged_off_def_rows;
-                        if (c_def_lim) ++diag.wakeup_def_near_limit;
+                        if (c_def_lim) {
+                            ++diag.wakeup_def_near_limit;
+                            best_min_limit_dist_triggered =
+                                std::min(best_min_limit_dist_triggered, min_limit_dist);
+                        }
                         if (c_def_adv) ++diag.wakeup_def_adverse_30s;
                         if (c_def_dep) ++diag.wakeup_def_depth_collapse;
                     }

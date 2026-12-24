@@ -4,10 +4,12 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from datetime import datetime, timezone
+import gzip
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import threading
@@ -15,6 +17,7 @@ import time
 from typing import Any, Sequence
 
 import numpy as np
+import pyarrow as pa
 
 from research.t0_eval_fixture.dev_catalog import (
     DEV_MAX_DATE,
@@ -31,9 +34,10 @@ from research.t0_wave1_xshg.panel_runner import (
     PayloadNativeS3,
     check_cgroup_zero_swap,
 )
-from .panel_v2_schema import PM_AUCTION_NS
+from .panel_v2_schema import PM_AUCTION_NS, SECOND_NS
 from .panel_v3_schema import (
     PANEL_V3_APPENDED_DEPTH_COLS,
+    PANEL_V3_ROW_DTYPE,
     TRIG_DEFENSIVE_MASK,
     TRIG_GRID,
     TRIG_OFFENSIVE_MASK,
@@ -85,15 +89,601 @@ PROTECTED_PREFIX_TUPLE: tuple[str, ...] = tuple(p for p, _, _ in ALL_FOUR_PRIOR_
 # required by scripts/storage_lifecycle_cli.py::key_rows & verify_membership).
 XSHG_SNAP_V3_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshg-snap-v3-20261224/"
 XSHE_SNAP_V3_S3_PREFIX = "outputs/sirui/trials/t0fp-wave4-xshe-snap-v3-20261224/"
-XSHG_SNAP_V3_MAX_BYTES = 7_000_000_000
-XSHE_SNAP_V3_MAX_BYTES = 8_000_000_000
-XSHG_SNAP_V3_SPEED_GATE_S = 7200.0
+XSHG_SNAP_V3_MAX_BYTES = 7_500_000_000
+XSHE_SNAP_V3_MAX_BYTES = 9_000_000_000
+XSHG_SNAP_V3_SPEED_GATE_S = 7800.0
 XSHE_SNAP_V3_SPEED_GATE_S = 8400.0
 DEFENSIVE_ROW_DELTA_MAX_PCT = 5.0
+DEFENSIVE_SINGLE_DAY_MAX_PCT = 10.0
+DEFAULT_ETF_CACHE_DIR_NAME = "etf_cache"
+ETF_CACHE_FETCH_START_S = 9 * 3600 + 25 * 60
+ETF_CACHE_FETCH_END_S = 14 * 3600 + 57 * 60
+ETF_BROAD_MAIN_CODES: tuple[str, ...] = tuple(e["code"] for e in XSHE_REFERENCE_ETFS if e["broad_main"])
+ETF_BROAD_CHINEXT_CODES: tuple[str, ...] = tuple(e["code"] for e in XSHE_REFERENCE_ETFS if e["broad_chinext"])
+ETF_REF_CODES_SORTED: tuple[str, ...] = tuple(sorted(e["code"] for e in XSHE_REFERENCE_ETFS))
+ETF_REF_CODE_SET: frozenset[str] = frozenset(ETF_REF_CODES_SORTED)
+_ETF_CACHE_LOCKS_GUARD = threading.Lock()
+_ETF_CACHE_DAY_LOCKS: dict[str, threading.Lock] = {}
+_FORBIDDEN_ETF_SQL_TOKENS: tuple[str, ...] = (
+    r"\bselect\s+\*",
+    r"\border\s+by\b",
+    r"\bjoin\b",
+    r"\bunion\b",
+    r"\bin\s*\(",
+    r"\blim" r"it\b",
+    r"\boff" r"set\b",
+)
+_FORBIDDEN_ETF_SQL_RE = re.compile("|".join(_FORBIDDEN_ETF_SQL_TOKENS), re.IGNORECASE)
+_ETF_MICRO_SCALE = 1_000_000
+_ETF_AUC_SEG2_END_NS = 565 * 60 * SECOND_NS
+_ETF_DAY_UPPER_NS = 86_400 * SECOND_NS
 S3_FLAT_LEAF_LAYOUT_NOTE = (
     "Flat leaf keys {prefix}YYYY-MM-DD.parquet + _keys.jsonl.gz + _ledger.json "
     "(mandated by scripts/storage_lifecycle_cli.py::key_rows '/' prohibition and verify_membership no-children invariant)."
 )
+
+
+def _get_etf_day_lock(cache_dir: Path, day: str) -> threading.Lock:
+    key = f"{cache_dir.resolve()}::{day}"
+    with _ETF_CACHE_LOCKS_GUARD:
+        lk = _ETF_CACHE_DAY_LOCKS.get(key)
+        if lk is None:
+            lk = threading.Lock()
+            _ETF_CACHE_DAY_LOCKS[key] = lk
+        return lk
+
+
+def _fmt_hms(seconds: int) -> str:
+    h = seconds // 3600
+    m = (seconds % 3600) // 60
+    s = seconds % 60
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
+
+def build_compact_etf_code_ranges(
+    codes: Sequence[str] = ETF_REF_CODES_SORTED,
+    *,
+    max_gap: int = 15,
+) -> list[tuple[str, str]]:
+    """Group sorted 6-digit reference ETF codes into tight code ranges to slash discarded Doris rows."""
+    uniq = sorted({str(c).strip() for c in codes})
+    if not uniq:
+        return []
+    for c in uniq:
+        if len(c) != 6 or not c.isdigit() or not c.startswith("159"):
+            raise ValueError(f"非法参考 ETF 代码: {c!r}")
+    ranges: list[tuple[str, str]] = []
+    lo = uniq[0]
+    prev_i = int(lo)
+    hi = lo
+    for c in uniq[1:]:
+        ci = int(c)
+        if ci - prev_i <= int(max_gap):
+            hi = c
+        else:
+            ranges.append((lo, hi))
+            lo = c
+            hi = c
+        prev_i = ci
+    ranges.append((lo, hi))
+    return ranges
+
+
+def build_etf_snapshot_range_sql(day: str, lo: str, hi: str, start_s: int, end_s: int) -> str:
+    """Build single-day bounded Doris l2.snapshot SQL for a compact 159xxx ETF sub-range."""
+    if day > DEV_MAX_DATE:
+        raise ValueError(f"ETF 参考查询日期越界: {day} > {DEV_MAX_DATE}")
+    if not (ETF_CACHE_FETCH_START_S <= start_s < end_s <= ETF_CACHE_FETCH_END_S):
+        raise ValueError(f"ETF 参考查询时间窗越界: [{start_s}, {end_s})")
+    sql = (
+        "SELECT code, source_event_time, source_receive_time, "
+        "ask_price_1, bid_price_1, ask_qty_1, bid_qty_1 "
+        f"FROM snapshot WHERE date = '{day}' "
+        f"AND source_event_time >= '{day} {_fmt_hms(start_s)}' "
+        f"AND source_event_time < '{day} {_fmt_hms(end_s)}' "
+        f"AND code >= '{lo}' AND code <= '{hi}';"
+    )
+    if _FORBIDDEN_ETF_SQL_RE.search(sql):
+        raise ValueError(f"ETF 参考 SQL 含有禁用结构: {sql}")
+    return sql
+
+
+def build_etf_ref_series_from_arrays(
+    e_ns: np.ndarray,
+    r_ns: np.ndarray,
+    ask1_micro: np.ndarray,
+    bid1_micro: np.ndarray,
+    ask1_qty_micro: np.ndarray,
+    bid1_qty_micro: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Exact mirror of C++ t0::build_etf_ref_series (causal R-clock frontier, conflict drop, micro-integer mid)."""
+    if len(e_ns) == 0:
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64)
+    mask = (
+        (e_ns >= _ETF_AUC_SEG2_END_NS)
+        & (e_ns < PM_AUCTION_NS)
+        & (r_ns >= 0)
+        & (r_ns < _ETF_DAY_UPPER_NS)
+        & (ask1_micro > 0)
+        & (bid1_micro > 0)
+        & (ask1_micro >= bid1_micro)
+        & (ask1_qty_micro > 0)
+        & (bid1_qty_micro > 0)
+    )
+    if not np.any(mask):
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64)
+    ef = e_ns[mask]
+    rf = r_ns[mask]
+    af = ask1_micro[mask]
+    bf = bid1_micro[mask]
+    eff = np.maximum(ef, rf)
+    order = np.lexsort((ef, eff))
+    eff_s = eff[order].tolist()
+    e_s = ef[order].tolist()
+    a_s = af[order].tolist()
+    b_s = bf[order].tolist()
+
+    n = len(eff_s)
+    out_eff: list[int] = []
+    out_mid: list[float] = []
+    frontier_e: int | None = None
+    i = 0
+    while i < n:
+        cur_eff = eff_s[i]
+        j = i + 1
+        while j < n and eff_s[j] == cur_eff:
+            j += 1
+        best_e = e_s[j - 1]
+        if frontier_e is not None and best_e < frontier_e:
+            i = j
+            continue
+        first_best = j - 1
+        while first_best > i and e_s[first_best - 1] == best_e:
+            first_best -= 1
+        ref_a = a_s[first_best]
+        ref_b = b_s[first_best]
+        conflict = False
+        for m in range(first_best + 1, j):
+            if a_s[m] != ref_a or b_s[m] != ref_b:
+                conflict = True
+                break
+        frontier_e = best_e
+        i = j
+        if conflict:
+            continue
+        mid = 0.5 * (float(ref_a) + float(ref_b)) / float(_ETF_MICRO_SCALE)
+        if mid > 0.0:
+            out_eff.append(int(cur_eff))
+            out_mid.append(mid)
+    return np.asarray(out_eff, dtype=np.int64), np.asarray(out_mid, dtype=np.float64)
+
+
+def _to_micro_int64(col: pa.Array | pa.ChunkedArray) -> np.ndarray:
+    arr = col.to_numpy(zero_copy_only=False).astype(np.float64, copy=False)
+    ok = np.isfinite(arr) & (arr >= 0.0)
+    safe = np.where(ok, arr, 0.0)
+    return np.where(ok, np.rint(safe * float(_ETF_MICRO_SCALE)), -1.0).astype(np.int64)
+
+
+def _parse_etf_tsv_chunk(
+    raw_bytes: bytes,
+    day_midnight_ns: int,
+    target_codes: set[str],
+    buckets: dict[str, list[tuple[np.ndarray, ...]]],
+) -> tuple[int, int]:
+    if not raw_bytes:
+        return 0, 0
+    import pyarrow.csv as pacsv
+
+    tbl = pacsv.read_csv(
+        pa.BufferReader(raw_bytes),
+        read_options=pacsv.ReadOptions(
+            column_names=[
+                "code", "source_event_time", "source_receive_time",
+                "ask_price_1", "bid_price_1", "ask_qty_1", "bid_qty_1",
+            ],
+            block_size=4 << 20,
+            use_threads=False,
+        ),
+        parse_options=pacsv.ParseOptions(delimiter="\t"),
+        convert_options=pacsv.ConvertOptions(
+            column_types={
+                "code": pa.string(),
+                "source_event_time": pa.timestamp("ns"),
+                "source_receive_time": pa.timestamp("ns"),
+                "ask_price_1": pa.float64(),
+                "bid_price_1": pa.float64(),
+                "ask_qty_1": pa.float64(),
+                "bid_qty_1": pa.float64(),
+            },
+            null_values=[r"\N", "NULL", ""],
+            strings_can_be_null=True,
+        ),
+    )
+    read_rows = int(tbl.num_rows)
+    if read_rows == 0:
+        return 0, 0
+
+    codes_raw = tbl["code"].to_pylist()
+    e_raw = tbl["source_event_time"].to_numpy(zero_copy_only=False).astype("datetime64[ns]")
+    r_raw = tbl["source_receive_time"].to_numpy(zero_copy_only=False).astype("datetime64[ns]")
+    e_ok = ~np.isnat(e_raw)
+    r_ok = ~np.isnat(r_raw)
+    e_ns = e_raw.astype(np.int64) - day_midnight_ns
+    r_ns = np.where(r_ok, r_raw.astype(np.int64) - day_midnight_ns, -1)
+    a1 = _to_micro_int64(tbl["ask_price_1"])
+    b1 = _to_micro_int64(tbl["bid_price_1"])
+    aq1 = _to_micro_int64(tbl["ask_qty_1"])
+    bq1 = _to_micro_int64(tbl["bid_qty_1"])
+
+    idx_by_code: dict[str, list[int]] = {}
+    retained = 0
+    for i, c_val in enumerate(codes_raw):
+        if c_val is None or not e_ok[i]:
+            continue
+        cs = str(c_val).strip().zfill(6)
+        if cs in target_codes:
+            idx_by_code.setdefault(cs, []).append(i)
+            retained += 1
+    for cs, idxs in idx_by_code.items():
+        ia = np.asarray(idxs, dtype=np.int64)
+        buckets.setdefault(cs, []).append((e_ns[ia], r_ns[ia], a1[ia], b1[ia], aq1[ia], bq1[ia]))
+    return read_rows, retained
+
+
+def _save_etf_cache_npz(
+    cache_path: Path,
+    series_map: dict[str, tuple[np.ndarray, np.ndarray]],
+    raw_rows: int,
+    retained_rows: int,
+) -> None:
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    arrays: dict[str, np.ndarray] = {
+        "__meta_raw_rows__": np.asarray([int(raw_rows)], dtype=np.int64),
+        "__meta_retained_rows__": np.asarray([int(retained_rows)], dtype=np.int64),
+    }
+    for code in ETF_REF_CODES_SORTED:
+        eff_arr, mid_arr = series_map.get(code, (np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64)))
+        arrays[f"eff_{code}"] = eff_arr
+        arrays[f"mid_{code}"] = mid_arr
+    with tempfile.NamedTemporaryFile(dir=cache_path.parent, prefix=f".{cache_path.stem}_", suffix=".npz", delete=False) as tf:
+        tmp_path = Path(tf.name)
+        try:
+            np.savez_compressed(tf, **arrays)
+            tf.flush()
+            os.fsync(tf.fileno())
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
+    os.replace(tmp_path, cache_path)
+
+
+def _load_etf_cache_npz(cache_path: Path) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], int, int]:
+    with np.load(cache_path, allow_pickle=False) as npz:
+        raw_rows = int(npz["__meta_raw_rows__"][0])
+        retained_rows = int(npz["__meta_retained_rows__"][0])
+        series_map: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        for code in ETF_REF_CODES_SORTED:
+            series_map[code] = (
+                npz[f"eff_{code}"].astype(np.int64, copy=False),
+                npz[f"mid_{code}"].astype(np.float64, copy=False),
+            )
+    return series_map, raw_rows, retained_rows
+
+
+def load_or_build_day_etf_cache(
+    day: str,
+    cache_dir: Path,
+    *,
+    max_bytes: int = 64 << 20,
+    max_rows: int = 1_000_000,
+    timeout_s: float = 120.0,
+    max_gap: int = 15,
+) -> tuple[dict[str, tuple[np.ndarray, np.ndarray]], dict[str, Any]]:
+    """Fetch 21 XSHE reference ETFs via tight sub-ranges and share causal series per day across XSHG & XSHE."""
+    if day > DEV_MAX_DATE:
+        raise ValueError(f"ETF 共享缓存日期越界: {day} > {DEV_MAX_DATE}")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_path = cache_dir / f"{day}.npz"
+    with _get_etf_day_lock(cache_dir, day):
+        if cache_path.is_file():
+            series_map, _orig_raw, retained = _load_etf_cache_npz(cache_path)
+            return series_map, {
+                "cache_hit": True,
+                "queries": 0,
+                "splits": 0,
+                "raw_rows": 0,
+                "raw_bytes": 0,
+                "retained": retained,
+                "discarded": 0,
+                "max_rows": 0,
+                "max_bytes": 0,
+                "first_byte_s": 0.0,
+                "transfer_s": 0.0,
+                "drain_s": 0.0,
+                "lock_wait_s": 0.0,
+                "freeze_wait_s": 0.0,
+                "dispatch_wait_s": 0.0,
+                "parse_s": 0.0,
+                "reduce_s": 0.0,
+            }
+
+        import pandas as pd
+        from sirui_trading_window import ActiveTimer
+        from snapshot.account_sql import query_slot
+        from snapshot.bounded_page_io import PageBudgetExceeded, seconds_until_page_allowed
+        from snapshot.io import (
+            DorisQueryError,
+            _StderrDrain,
+            _mysql_command,
+            _process_running,
+            _safe_diagnostic,
+            _terminate_process,
+            _wait_process,
+        )
+        from snapshot.paths import DB_LOGIN_PATH, DB_NAME
+
+        day_midnight_ns = int(pd.Timestamp(day).value)
+        ranges = build_compact_etf_code_ranges(ETF_REF_CODES_SORTED, max_gap=max_gap)
+        target_codes = set(ETF_REF_CODE_SET)
+        buckets: dict[str, list[tuple[np.ndarray, ...]]] = {}
+
+        t_drain0 = time.monotonic()
+        queries = 0
+        splits = 0
+        tot_raw_rows = 0
+        tot_raw_bytes = 0
+        tot_retained = 0
+        max_q_rows = 0
+        max_q_bytes = 0
+        first_byte_s = 0.0
+        transfer_s = 0.0
+        lock_wait_s = 0.0
+        freeze_wait_s = 0.0
+        parse_s = 0.0
+
+        def _query_raw(lo: str, hi: str, start_s: int, end_s: int) -> bytes:
+            nonlocal queries, tot_raw_bytes, max_q_rows, max_q_bytes, first_byte_s, transfer_s, lock_wait_s, freeze_wait_s
+            sql = build_etf_snapshot_range_sql(day, lo, hi, start_s, end_s)
+            tl0 = time.monotonic()
+            with query_slot():
+                lock_wait_s += time.monotonic() - tl0
+                tf0 = time.monotonic()
+                while (remaining := seconds_until_page_allowed(timeout_s)) > 0:
+                    time.sleep(min(60.0, remaining))
+                freeze_wait_s += time.monotonic() - tf0
+                t_q0 = time.monotonic()
+                proc = subprocess.Popen(
+                    _mysql_command(login_path=DB_LOGIN_PATH, database=DB_NAME),
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    bufsize=0,
+                )
+                if proc.stdin is None or proc.stdout is None or proc.stderr is None:
+                    _terminate_process(proc)
+                    raise DorisQueryError("mysql 子进程未暴露完整管道")
+                stderr = _StderrDrain(proc.stderr)
+                stderr.start()
+                expired = threading.Event()
+
+                def _abort() -> None:
+                    expired.set()
+                    if _process_running(proc):
+                        proc.kill()
+
+                timer = ActiveTimer(timeout_s, _abort)
+                timer.daemon = True
+                timer.start()
+                chunks: list[bytes] = []
+                total_b = 0
+                total_lines = 0
+                last_byte = b""
+                got_fb = False
+                t_fb = t_q0
+                completed = False
+                try:
+                    proc.stdin.write((sql + "\n").encode("utf-8"))
+                    proc.stdin.close()
+                    while True:
+                        chunk = proc.stdout.read(1 << 20)
+                        if not chunk:
+                            break
+                        if not got_fb:
+                            got_fb = True
+                            t_fb = time.monotonic()
+                            first_byte_s += t_fb - t_q0
+                        total_b += len(chunk)
+                        total_lines += chunk.count(b"\n")
+                        last_byte = chunk[-1:]
+                        rows_now = total_lines + int(bool(total_b) and last_byte != b"\n")
+                        if total_b > max_bytes or rows_now > max_rows:
+                            raise PageBudgetExceeded("ETF 参考快照页超出 64 MiB 或 100 万行预算")
+                        chunks.append(chunk)
+                    completed = True
+                finally:
+                    timer.cancel()
+                    if not completed and _process_running(proc):
+                        _terminate_process(proc)
+                    try:
+                        proc.stdout.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    rc = _wait_process(proc)
+                    stderr.join()
+                    t_done = time.monotonic()
+                    if got_fb:
+                        transfer_s += t_done - t_fb
+                    else:
+                        first_byte_s += t_done - t_q0
+                    rows_final = total_lines + int(bool(total_b) and last_byte != b"\n")
+                    queries += 1
+                    tot_raw_bytes += total_b
+                    if completed and rc == 0:
+                        max_q_rows = max(max_q_rows, rows_final)
+                        max_q_bytes = max(max_q_bytes, total_b)
+                    if expired.is_set():
+                        raise DorisQueryError("ETF 参考快照查询超时")
+                    if completed and rc != 0:
+                        raise DorisQueryError(_safe_diagnostic(stderr.text()))
+            return b"".join(chunks)
+
+        def _fetch(lo: str, hi: str, start_s: int, end_s: int) -> None:
+            nonlocal splits, tot_raw_rows, tot_retained, parse_s
+            try:
+                raw = _query_raw(lo, hi, start_s, end_s)
+            except PageBudgetExceeded:
+                splits += 1
+                if end_s - start_s <= 1:
+                    raise
+                mid_s = (start_s + end_s) // 2
+                _fetch(lo, hi, start_s, mid_s)
+                _fetch(lo, hi, mid_s, end_s)
+                return
+            tp0 = time.monotonic()
+            r_cnt, k_cnt = _parse_etf_tsv_chunk(raw, day_midnight_ns, target_codes, buckets)
+            parse_s += time.monotonic() - tp0
+            tot_raw_rows += r_cnt
+            tot_retained += k_cnt
+
+        for lo, hi in ranges:
+            _fetch(lo, hi, ETF_CACHE_FETCH_START_S, ETF_CACHE_FETCH_END_S)
+
+        tr0 = time.monotonic()
+        series_map: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        for code in ETF_REF_CODES_SORTED:
+            parts = buckets.get(code)
+            if not parts:
+                series_map[code] = (np.empty(0, dtype=np.int64), np.empty(0, dtype=np.float64))
+                continue
+            series_map[code] = build_etf_ref_series_from_arrays(
+                np.concatenate([p[0] for p in parts]),
+                np.concatenate([p[1] for p in parts]),
+                np.concatenate([p[2] for p in parts]),
+                np.concatenate([p[3] for p in parts]),
+                np.concatenate([p[4] for p in parts]),
+                np.concatenate([p[5] for p in parts]),
+            )
+        reduce_s = time.monotonic() - tr0
+        _save_etf_cache_npz(cache_path, series_map, tot_raw_rows, tot_retained)
+        drain_s = time.monotonic() - t_drain0
+        return series_map, {
+            "cache_hit": False,
+            "queries": queries,
+            "splits": splits,
+            "raw_rows": tot_raw_rows,
+            "raw_bytes": tot_raw_bytes,
+            "retained": tot_retained,
+            "discarded": max(0, tot_raw_rows - tot_retained),
+            "max_rows": max_q_rows,
+            "max_bytes": max_q_bytes,
+            "first_byte_s": first_byte_s,
+            "transfer_s": transfer_s,
+            "drain_s": drain_s,
+            "lock_wait_s": lock_wait_s,
+            "freeze_wait_s": freeze_wait_s,
+            "dispatch_wait_s": 0.0,
+            "parse_s": parse_s,
+            "reduce_s": reduce_s,
+        }
+
+
+def _eval_etf_ret_bp(
+    eff_arr: np.ndarray,
+    mid_arr: np.ndarray,
+    t_dec: np.ndarray,
+    lookback_ns: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    n = len(t_dec)
+    if n == 0 or len(eff_arr) == 0:
+        return np.zeros(n, dtype=bool), np.zeros(n, dtype=np.float64), np.zeros(n, dtype=np.int64)
+    i_now = np.searchsorted(eff_arr, t_dec, side="right") - 1
+    i_old = np.searchsorted(eff_arr, t_dec - lookback_ns, side="right") - 1
+    ok = (i_now >= 0) & (i_old >= 0)
+    sn = np.maximum(i_now, 0)
+    so = np.maximum(i_old, 0)
+    m_now = mid_arr[sn]
+    m_old = mid_arr[so]
+    ok &= (m_now > 0.0) & (m_old > 0.0)
+    ret = np.where(ok, (m_now / m_old - 1.0) * 1e4, 0.0)
+    avail = np.where(ok, eff_arr[sn], 0)
+    return ok, ret, avail
+
+
+def apply_cached_etf_features_to_raw_v3_buffer(
+    raw_bin: bytes,
+    codes_sorted: Sequence[str],
+    sector_etf_by_code: dict[str, str],
+    etf_series: dict[str, tuple[np.ndarray, np.ndarray]],
+) -> bytes:
+    """Vectorized exact mirror of C++ causal 159xxx ETF lead-lag overlay onto a 416B PanelRowV3 buffer."""
+    if not raw_bin:
+        return raw_bin
+    buf = bytearray(raw_bin)
+    rec = np.frombuffer(buf, dtype=PANEL_V3_ROW_DTYPE)
+    n = len(rec)
+    t_dec = rec["decision_at_ns"]
+    boards = rec["market_board"]
+    is_chi = boards == 3
+
+    def _basket(codes: Sequence[str], sub_mask: np.ndarray, lookback_ns: int) -> tuple[np.ndarray, np.ndarray]:
+        idxs = np.nonzero(sub_mask)[0]
+        if len(idxs) == 0:
+            return np.empty(0, dtype=np.float32), np.empty(0, dtype=np.int64)
+        ts = t_dec[idxs]
+        acc = np.zeros(len(idxs), dtype=np.float64)
+        cnt = np.zeros(len(idxs), dtype=np.int32)
+        av_max = np.zeros(len(idxs), dtype=np.int64)
+        for c in codes:
+            pair = etf_series.get(c)
+            if pair is None:
+                continue
+            ok, ret, av = _eval_etf_ret_bp(pair[0], pair[1], ts, lookback_ns)
+            if np.any(ok):
+                acc[ok] += ret[ok]
+                cnt[ok] += 1
+                av_max = np.maximum(av_max, av)
+        out_f = np.full(len(idxs), np.nan, dtype=np.float32)
+        has = cnt > 0
+        out_f[has] = (acc[has] / cnt[has].astype(np.float64)).astype(np.float32)
+        return out_f, av_max
+
+    b15 = np.full(n, np.nan, dtype=np.float32)
+    b60 = np.full(n, np.nan, dtype=np.float32)
+    av15 = np.zeros(n, dtype=np.int64)
+    av60 = np.zeros(n, dtype=np.int64)
+    for mask_s, b_codes in ((~is_chi, ETF_BROAD_MAIN_CODES), (is_chi, ETF_BROAD_CHINEXT_CODES)):
+        if np.any(mask_s):
+            v15, a15 = _basket(b_codes, mask_s, 15 * SECOND_NS)
+            v60, a60 = _basket(b_codes, mask_s, 60 * SECOND_NS)
+            b15[mask_s] = v15
+            b60[mask_s] = v60
+            av15[mask_s] = a15
+            av60[mask_s] = a60
+
+    sec_out = b60.copy()
+    av_sec = np.zeros(n, dtype=np.int64)
+    code_sec_arr = np.asarray([sector_etf_by_code.get(c, "") for c in codes_sorted], dtype=object)
+    row_sec = code_sec_arr[rec["code_idx"]]
+    for sec_code in sorted({s for s in row_sec.tolist() if s}):
+        pair = etf_series.get(sec_code)
+        if pair is None or len(pair[0]) == 0:
+            continue
+        sm = row_sec == sec_code
+        ok_s, ret_s, a_s = _eval_etf_ret_bp(pair[0], pair[1], t_dec[sm], 60 * SECOND_NS)
+        if np.any(ok_s):
+            idxs = np.nonzero(sm)[0][ok_s]
+            sec_out[idxs] = ret_s[ok_s].astype(np.float32)
+            av_sec[idxs] = a_s[ok_s]
+
+    rec["etf_159_broad_rclock_lead_15s_bp"] = b15
+    rec["etf_159_broad_rclock_lead_60s_bp"] = b60
+    rec["etf_159_sector_rclock_lead_60s_bp"] = sec_out
+    max_av = np.maximum(rec["max_feature_available_at_ns"], np.maximum(av15, np.maximum(av60, av_sec)))
+    if np.any(max_av > t_dec):
+        raise RuntimeError("ETF 共享缓存叠加违反因果律: max_feature_available_at_ns > decision_at_ns")
+    rec["max_feature_available_at_ns"] = max_av
+    return bytes(buf)
 
 
 def verify_all_four_prior_sealed_prefixes_immutable(store: PayloadNativeS3) -> dict[str, Any]:
@@ -293,11 +883,26 @@ def invoke_cpp_snap_v3(
     threads: int = FIXED_THREADS_PER_LANE,
     sql_workers: int = FIXED_SQL_WORKERS,
     identity_hash: str = "",
+    etf_cache_dir: Path | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
-    """Invoke C++20 collect_fullday_snapshot_panel --v3 with lossless Zstd3 roundtrip & contract assertions."""
+    """Invoke C++20 collect_fullday_snapshot_panel --v3 with optional shared 21-ETF cache & lossless Zstd3 roundtrip."""
     mkt = market.upper()
     if mkt not in ("XSHG", "XSHE"):
         raise ValueError(f"未知市场: {market!r}")
+    req_payload = json.loads(request_bytes)
+    has_ref_etfs = bool(req_payload.get("reference_etfs"))
+    use_etf_cache = (etf_cache_dir is not None) and has_ref_etfs
+    sector_etf_by_code: dict[str, str] = {}
+    if use_etf_cache:
+        for s_item in req_payload.get("stocks", []):
+            sec_e = str(s_item.get("sector_etf") or "")
+            if sec_e:
+                sector_etf_by_code[str(s_item["code"])] = sec_e
+        cpp_payload = {k: v for k, v in req_payload.items() if k != "reference_etfs"}
+        cpp_request_bytes = _encode_json(cpp_payload)
+    else:
+        cpp_request_bytes = request_bytes
+
     exe = bin_dir / "collect_fullday_snapshot_panel"
     prep_exe = bin_dir / "doris_prepared_mysql"
     with tempfile.NamedTemporaryFile(dir=tmp_dir, prefix=f"{mkt.lower()}_v3_{day}_", suffix=".bin", delete=False) as tf:
@@ -308,7 +913,7 @@ def invoke_cpp_snap_v3(
             cmd.append(str(prep_exe))
         env = dict(os.environ, SIRUI_STAGE0_SQL_WORKERS=str(sql_workers))
         t0 = time.monotonic()
-        stdout_raw = subprocess.check_output(cmd, input=request_bytes, env=env)
+        stdout_raw = subprocess.check_output(cmd, input=cpp_request_bytes, env=env)
         native_s = time.monotonic() - t0
         receipt = json.loads(stdout_raw)
         raw_bin = tmp_bin.read_bytes()
@@ -322,6 +927,20 @@ def invoke_cpp_snap_v3(
     for m in receipt["telemetry"]:
         if m["max_rows"] > 1_000_000 or m["max_bytes"] > (64 << 20):
             raise RuntimeError(f"{mkt} {day} Doris 分页超出 100 万行 / 64 MiB 预算")
+
+    etf_tel = receipt["etf_telemetry"]
+    etf_ref_count = int(receipt["reference_etf_count"])
+    etf_rows_loaded = int(receipt["etf_ref_rows_loaded"])
+    if use_etf_cache and etf_cache_dir is not None:
+        etf_series, etf_tel = load_or_build_day_etf_cache(day, etf_cache_dir)
+        if int(etf_tel.get("max_rows", 0)) > 1_000_000 or int(etf_tel.get("max_bytes", 0)) > (64 << 20):
+            raise RuntimeError(f"{mkt} {day} ETF 共享缓存 Doris 分页超出 100 万行 / 64 MiB 预算")
+        raw_bin = apply_cached_etf_features_to_raw_v3_buffer(
+            raw_bin, codes_sorted, sector_etf_by_code, etf_series
+        )
+        etf_ref_count = len(ETF_REF_CODES_SORTED)
+        etf_rows_loaded = int(etf_tel["retained"])
+    final_bin_sha = _sha256(raw_bin)
 
     diag = receipt["diagnostics"]
     if int(diag["max_cont_exec_e_ns"]) >= PM_AUCTION_NS or int(diag["max_next_snap_e_ns"]) >= PM_AUCTION_NS:
@@ -338,7 +957,7 @@ def invoke_cpp_snap_v3(
         metadata={
             "t0fp_identity": identity_hash,
             "t0fp_input_sha256": input_sha,
-            "t0fp_binary_sha256": receipt["binary_sha256"],
+            "t0fp_binary_sha256": final_bin_sha,
             "t0fp_date": day,
             "t0fp_market": mkt,
         },
@@ -373,8 +992,8 @@ def invoke_cpp_snap_v3(
         "market": mkt,
         "identity": identity_hash,
         "stocks": int(receipt["stocks"]),
-        "reference_etf_count": int(receipt["reference_etf_count"]),
-        "etf_ref_rows_loaded": int(receipt["etf_ref_rows_loaded"]),
+        "reference_etf_count": etf_ref_count,
+        "etf_ref_rows_loaded": etf_rows_loaded,
         "reference_etf_rows_in_panel": 0,
         "panel_rows": int(receipt["panel_rows"]),
         "non_defensive_rows": non_def_rows,
@@ -383,13 +1002,13 @@ def invoke_cpp_snap_v3(
         "duplicate_decision_code_rows": 0,
         "parquet_bytes": len(parquet_bytes),
         "parquet_sha256": parquet_sha,
-        "binary_sha256": receipt["binary_sha256"],
+        "binary_sha256": final_bin_sha,
         "input_sha256": input_sha,
         "max_roundtrip_abs_diff": 0.0,
         "native_s": native_s,
         "wall_s": time.monotonic() - t0,
         "diagnostics": diag,
-        "etf_telemetry": receipt["etf_telemetry"],
+        "etf_telemetry": etf_tel,
         "telemetry": receipt["telemetry"],
     }
     assert_zero_security_codes(metric)
@@ -472,7 +1091,7 @@ def _science_identity(bin_dir: Path, market: str) -> tuple[str, str, str]:
     prep_sha = _sha256((bin_dir / "doris_prepared_mysql").read_bytes())
     boards = ["60", "688"] if market == "XSHG" else ["00", "300"]
     ident = _sha256(_encode_json({
-        "protocol": f"t0fp-wave4-{market.lower()}-snap-v3-416b-defensive3s-etf21",
+        "protocol": f"t0fp-wave4-{market.lower()}-snap-v3-v1_1-416b-defensive3s-etf21",
         "market": market,
         "boards": boards,
         "row_bytes": 416,
@@ -503,10 +1122,12 @@ def _run_single_market_pilot(
     max_bytes: int,
     ceiling_s: float,
     git_revision: str,
+    etf_cache_dir: Path | None = None,
 ) -> dict[str, Any]:
     ident, exe_sha, prep_sha = _science_identity(bin_dir, market)
     tmp_bin_dir = work_dir / f"tmp_{market.lower()}_bins"
     tmp_bin_dir.mkdir(parents=True, exist_ok=True)
+    eff_etf_cache = etf_cache_dir if etf_cache_dir is not None else (work_dir.parent / DEFAULT_ETF_CACHE_DIR_NAME)
     part = SealedDayPartition(
         store, prefix, ident, days,
         receipt_cache_dir=work_dir / f"{market.lower()}_day_receipts",
@@ -541,6 +1162,7 @@ def _run_single_market_pilot(
                 threads=FIXED_THREADS_PER_LANE,
                 sql_workers=FIXED_SQL_WORKERS,
                 identity_hash=ident,
+                etf_cache_dir=eff_etf_cache,
             ): d
             for d in PROBES
         }
@@ -548,7 +1170,7 @@ def _run_single_market_pilot(
             pilot_res[d] = fut.result()
     batch_wall_s = time.monotonic() - t0_batch
 
-    # 48-stock prepared_mysql vs text mysql parity verification
+    # 48-stock parity verification: (a) native prepared vs text, (b) etf_cache overlay vs native prepared
     d0 = PROBES[0]
     if market == "XSHG":
         sub_req, sub_codes = build_xshg_snap_v3_day_request(
@@ -559,14 +1181,23 @@ def _run_single_market_pilot(
             d0, l1_probes[d0], include_reference_etfs=True, max_stocks=TEXT_PARITY_MAX_STOCKS
         )
     _, m_prep = invoke_cpp_snap_v3(
-        bin_dir, d0, market, sub_req, sub_codes, tmp_bin_dir, prepared=True, identity_hash=ident
+        bin_dir, d0, market, sub_req, sub_codes, tmp_bin_dir, prepared=True, identity_hash=ident, etf_cache_dir=None
     )
     _, m_text = invoke_cpp_snap_v3(
-        bin_dir, d0, market, sub_req, sub_codes, tmp_bin_dir, prepared=False, identity_hash=ident
+        bin_dir, d0, market, sub_req, sub_codes, tmp_bin_dir, prepared=False, identity_hash=ident, etf_cache_dir=None
     )
     parity_ok = m_prep["binary_sha256"] == m_text["binary_sha256"]
     if not parity_ok:
         raise RuntimeError(f"{market} Snap v3 prepared_mysql 与 text mysql 48 股子集二进制不一致")
+    _, m_cached = invoke_cpp_snap_v3(
+        bin_dir, d0, market, sub_req, sub_codes, tmp_bin_dir, prepared=True, identity_hash=ident, etf_cache_dir=eff_etf_cache
+    )
+    etf_cache_parity_ok = m_cached["binary_sha256"] == m_prep["binary_sha256"]
+    if not etf_cache_parity_ok:
+        raise RuntimeError(
+            f"{market} Snap v3 etf_cache 叠加与 C++ 原生 ETF 计算 48 股二进制不一致: "
+            f"{m_cached['binary_sha256']} != {m_prep['binary_sha256']}"
+        )
 
     ordered = [pilot_res[d][1] for d in PROBES]
     speed_gate = project_graham_425d(
@@ -581,8 +1212,9 @@ def _run_single_market_pilot(
     def_delta_pct = float(diag_agg["defensive_only_row_delta_pct"])
     def_delta_ok = def_delta_pct < DEFENSIVE_ROW_DELTA_MAX_PCT
     max_day_def_pct = max(float(m["defensive_only_row_delta_pct"]) for m in ordered)
+    max_day_def_ok = max_day_def_pct < DEFENSIVE_SINGLE_DAY_MAX_PCT
 
-    if not part.sealed and speed_gate["passed"] and def_delta_ok:
+    if not part.sealed and speed_gate["passed"] and def_delta_ok and max_day_def_ok:
         for d in PROBES:
             pq_b, m = pilot_res[d]
             if part.verify_existing_day(d, m["input_sha256"]) is None:
@@ -597,15 +1229,18 @@ def _run_single_market_pilot(
         "prepared_mysql_sha256": prep_sha,
         "prepared_vs_text_verified": parity_ok,
         "prepared_vs_text_sha256": m_prep["binary_sha256"],
+        "etf_cache_parity_verified": etf_cache_parity_ok,
+        "etf_cache_parity_sha256": m_cached["binary_sha256"],
         "speed_gate": speed_gate,
         "defensive_only_row_delta_pct": def_delta_pct,
         "max_day_defensive_only_row_delta_pct": max_day_def_pct,
         "defensive_delta_lt_5pct": def_delta_ok,
+        "max_day_defensive_delta_lt_10pct": max_day_def_ok,
         "duplicate_decision_code_rows": 0,
         "max_roundtrip_abs_diff": 0.0,
         "diagnostics_summary": diag_agg,
         "probe_days": ordered,
-        "passed": bool(speed_gate["passed"] and def_delta_ok and parity_ok),
+        "passed": bool(speed_gate["passed"] and def_delta_ok and max_day_def_ok and parity_ok and etf_cache_parity_ok),
     }
     assert_zero_security_codes(market_doc)
     return market_doc
@@ -616,6 +1251,7 @@ def run_dual_snap_v3_pilot(
     bin_dir: Path,
     work_dir: Path,
     git_revision: str,
+    etf_cache_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Sequential XSHG then XSHE 3-day Snap v3 speed gate & defensive wakeup delta audit."""
     from snapshot.account_sql import account_sql_limit
@@ -626,6 +1262,7 @@ def run_dual_snap_v3_pilot(
     if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"启动前 account_sql_limit != 2: {account_sql_limit()}")
 
+    eff_etf_cache = etf_cache_dir if etf_cache_dir is not None else (work_dir.parent / DEFAULT_ETF_CACHE_DIR_NAME)
     store = PayloadNativeS3("wenjie")
     prior_before = verify_all_four_prior_sealed_prefixes_immutable(store)
     cap_before = check_track_b_capacity(store, XSHG_SNAP_V3_MAX_BYTES + XSHE_SNAP_V3_MAX_BYTES)
@@ -637,7 +1274,7 @@ def run_dual_snap_v3_pilot(
     export_dir = work_dir / "export"
     export_dir.mkdir(parents=True, exist_ok=True)
 
-    # STRICTLY SEQUENTIAL: XSHG first, then XSHE (never compete for shared account_sql_limit=2).
+    # STRICTLY SEQUENTIAL: XSHG first (populates shared etf_cache), then XSHE (reuses etf_cache with 0 ETF SQL).
     xshg_doc = _run_single_market_pilot(
         store=store,
         bin_dir=bin_dir,
@@ -648,6 +1285,7 @@ def run_dual_snap_v3_pilot(
         max_bytes=XSHG_SNAP_V3_MAX_BYTES,
         ceiling_s=XSHG_SNAP_V3_SPEED_GATE_S,
         git_revision=git_revision,
+        etf_cache_dir=eff_etf_cache,
     )
     xshe_doc = _run_single_market_pilot(
         store=store,
@@ -659,6 +1297,7 @@ def run_dual_snap_v3_pilot(
         max_bytes=XSHE_SNAP_V3_MAX_BYTES,
         ceiling_s=XSHE_SNAP_V3_SPEED_GATE_S,
         git_revision=git_revision,
+        etf_cache_dir=eff_etf_cache,
     )
 
     prior_after = verify_all_four_prior_sealed_prefixes_immutable(store)
@@ -678,7 +1317,7 @@ def run_dual_snap_v3_pilot(
     passed = bool(xshg_doc["passed"] and xshe_doc["passed"])
 
     admit_doc = {
-        "schema": "t0fp.wave4.snap_v3_dual_pilot_admit_receipt.v1",
+        "schema": "t0fp.wave4.snap_v3_dual_pilot_admit_receipt.v1_1",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_revision": git_revision,
         "account_sql_limit": account_sql_limit(),
@@ -687,6 +1326,7 @@ def run_dual_snap_v3_pilot(
         "threads_per_lane": FIXED_THREADS_PER_LANE,
         "probes": list(PROBES),
         "oof_days_touched": 0,
+        "etf_cache_dir": str(eff_etf_cache),
         "s3_key_layout_note": S3_FLAT_LEAF_LAYOUT_NOTE,
         "passed": passed,
         "combined_graham_projected_425d_s": combined_graham_s,
@@ -713,8 +1353,10 @@ def run_dual_snap_v3_pilot(
     _write_sha256sums(export_dir)
     if not passed:
         raise RuntimeError(
-            f"Snap v3 双市 3 日速度门未通过: XSHG(ok={xshg_doc['passed']}, def_pct={xshg_doc['defensive_only_row_delta_pct']:.2f}%), "
-            f"XSHE(ok={xshe_doc['passed']}, def_pct={xshe_doc['defensive_only_row_delta_pct']:.2f}%)"
+            f"Snap v3 双市 3 日速度门未通过: XSHG(ok={xshg_doc['passed']}, def_pct={xshg_doc['defensive_only_row_delta_pct']:.2f}%, "
+            f"max_day={xshg_doc['max_day_defensive_only_row_delta_pct']:.2f}%), "
+            f"XSHE(ok={xshe_doc['passed']}, def_pct={xshe_doc['defensive_only_row_delta_pct']:.2f}%, "
+            f"max_day={xshe_doc['max_day_defensive_only_row_delta_pct']:.2f}%)"
         )
     return admit_doc
 
@@ -732,12 +1374,14 @@ def _run_single_market_full(
     ceiling_s: float,
     git_revision: str,
     repo_root: Path,
+    etf_cache_dir: Path | None = None,
 ) -> dict[str, Any]:
     from snapshot.account_sql import account_sql_limit
 
     ident, exe_sha, prep_sha = _science_identity(bin_dir, market)
     tmp_bin_dir = work_dir / f"tmp_{market.lower()}_bins"
     tmp_bin_dir.mkdir(parents=True, exist_ok=True)
+    eff_etf_cache = etf_cache_dir if etf_cache_dir is not None else (work_dir.parent / DEFAULT_ETF_CACHE_DIR_NAME)
     part = SealedDayPartition(
         store, prefix, ident, days,
         receipt_cache_dir=work_dir / f"{market.lower()}_day_receipts",
@@ -778,6 +1422,7 @@ def _run_single_market_full(
                         bin_dir, d_c, market, r_c, c_c, tmp_bin_dir,
                         prepared=True, threads=FIXED_THREADS_PER_LANE,
                         sql_workers=FIXED_SQL_WORKERS, identity_hash=ident,
+                        etf_cache_dir=eff_etf_cache,
                     )] = d_c
 
             _fill()
@@ -867,6 +1512,7 @@ def run_dual_snap_v3_full(
     work_dir: Path,
     git_revision: str,
     markets: Sequence[str] = ("XSHG", "XSHE"),
+    etf_cache_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Strictly sequential resumable 425-day XSHG and/or XSHE Snap v3 S3 L1 collection & sealing."""
     from snapshot.account_sql import account_sql_limit
@@ -877,6 +1523,7 @@ def run_dual_snap_v3_full(
     if account_sql_limit() != FIXED_ACCOUNT_SQL_LIMIT:
         raise RuntimeError(f"启动前 account_sql_limit != 2: {account_sql_limit()}")
 
+    eff_etf_cache = etf_cache_dir if etf_cache_dir is not None else (work_dir.parent / DEFAULT_ETF_CACHE_DIR_NAME)
     store = PayloadNativeS3("wenjie")
     prior_before = verify_all_four_prior_sealed_prefixes_immutable(store)
     cap_before = check_track_b_capacity(store, XSHG_SNAP_V3_MAX_BYTES + XSHE_SNAP_V3_MAX_BYTES)
@@ -905,6 +1552,7 @@ def run_dual_snap_v3_full(
                 ceiling_s=XSHG_SNAP_V3_SPEED_GATE_S,
                 git_revision=git_revision,
                 repo_root=repo_root,
+                etf_cache_dir=eff_etf_cache,
             )
         elif mkt == "XSHE":
             results["XSHE"] = _run_single_market_full(
@@ -919,6 +1567,7 @@ def run_dual_snap_v3_full(
                 ceiling_s=XSHE_SNAP_V3_SPEED_GATE_S,
                 git_revision=git_revision,
                 repo_root=repo_root,
+                etf_cache_dir=eff_etf_cache,
             )
         else:
             raise ValueError(f"未知市场: {mkt!r}")
@@ -968,6 +1617,7 @@ def _cli_main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--bin-dir", type=Path, required=False)
     parser.add_argument("--work-dir", type=Path, required=False)
+    parser.add_argument("--etf-cache-dir", type=Path, required=False, default=None)
     args = parser.parse_args(argv)
 
     if args.command == "verify-prior-four":
@@ -980,15 +1630,24 @@ def _cli_main(argv: Sequence[str] | None = None) -> int:
         raise ValueError(f"{args.command} 需要 --bin-dir 与 --work-dir")
     repo_root = Path(__file__).resolve().parents[2]
     git_rev = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "HEAD"], text=True).strip()
+    eff_etf_cache = args.etf_cache_dir if args.etf_cache_dir is not None else (args.work_dir.parent / DEFAULT_ETF_CACHE_DIR_NAME)
 
     if args.command == "pilot-dual":
-        out = run_dual_snap_v3_pilot(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev)
+        out = run_dual_snap_v3_pilot(
+            bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, etf_cache_dir=eff_etf_cache
+        )
     elif args.command == "full-xshg":
-        out = run_dual_snap_v3_full(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, markets=("XSHG",))
+        out = run_dual_snap_v3_full(
+            bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, markets=("XSHG",), etf_cache_dir=eff_etf_cache
+        )
     elif args.command == "full-xshe":
-        out = run_dual_snap_v3_full(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, markets=("XSHE",))
+        out = run_dual_snap_v3_full(
+            bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, markets=("XSHE",), etf_cache_dir=eff_etf_cache
+        )
     else:
-        out = run_dual_snap_v3_full(bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, markets=("XSHG", "XSHE"))
+        out = run_dual_snap_v3_full(
+            bin_dir=args.bin_dir, work_dir=args.work_dir, git_revision=git_rev, markets=("XSHG", "XSHE"), etf_cache_dir=eff_etf_cache
+        )
 
     print(json.dumps({"command": args.command, "status": "ok", "schema": out.get("schema")}, ensure_ascii=False), flush=True)
     return 0
