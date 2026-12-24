@@ -1,7 +1,7 @@
 """AC3 / W4-P6 / W4-P8 / W4-P9 / W4-P16 / AC5：连续十档边际冲击定仓、价格笼子、合法平仓与沪市保守时延尺。"""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import math
@@ -1186,6 +1186,175 @@ def evaluate_q_execution_and_objective(
     )
 
 
+def evaluate_bellman_live_exit_costs_bp(
+    base_spec: W4ConcaveSizingSpec,
+    *,
+    qty: int,
+    sub_pre_bid1: float | None = None,
+    sub_pre_ask1: float | None = None,
+    sub_spread_bp: float | None = None,
+    sub_pre_d10_opp_rmb: float | None = None,
+    sub_pre_sweep_25k_bp: float | None = None,
+    sub_pre_sweep_100k_bp: float | None = None,
+    ld_px: float | None = None,
+    lu_px: float | None = None,
+    mark_price: float | None = None,
+    buy_fee_rate: float = DEFAULT_BUY_FEE_RATE,
+    sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
+    sell_first_mode: str = SELL_FIRST_MODE_STRICT,
+) -> tuple[float, float, W4ConcaveSizingSpec]:
+    """B2: 仅使用严格 <= sub_t_ns 的因果盘口与实时成交股数 qty 动态重算 c_sweep_live_bp / c_maker_live_bp。
+
+    不接受任何 sub_t_ns + 3s 执行字段；返回的 spec_sweep_live 亦已剥离全部 realized_* 字段。
+    """
+    q_int = max(0, int(qty))
+    sub_pb = (
+        float(sub_pre_bid1)
+        if (sub_pre_bid1 is not None and math.isfinite(float(sub_pre_bid1)) and float(sub_pre_bid1) > 0.0)
+        else (float(base_spec.bid1) if (base_spec.bid1 is not None and math.isfinite(float(base_spec.bid1)) and float(base_spec.bid1) > 0.0) else None)
+    )
+    sub_pa = (
+        float(sub_pre_ask1)
+        if (sub_pre_ask1 is not None and math.isfinite(float(sub_pre_ask1)) and float(sub_pre_ask1) > 0.0)
+        else (float(base_spec.ask1) if (base_spec.ask1 is not None and math.isfinite(float(base_spec.ask1)) and float(base_spec.ask1) > 0.0) else None)
+    )
+    if mark_price is not None and math.isfinite(float(mark_price)) and float(mark_price) > 0.0:
+        sub_mark_px = float(mark_price)
+    elif sub_pb is not None and sub_pa is not None:
+        sub_mark_px = 0.5 * (sub_pb + sub_pa)
+    else:
+        sub_mark_px = float(base_spec.ref_price)
+    if sub_spread_bp is not None and math.isfinite(float(sub_spread_bp)) and float(sub_spread_bp) >= 0.0:
+        sub_half_sp_bp = 0.5 * float(sub_spread_bp)
+    elif sub_pb is not None and sub_pa is not None:
+        sub_half_sp_bp = max(0.0, (sub_pa - sub_pb) / max(2.0 * sub_mark_px, 1e-6) * 1e4)
+    else:
+        sub_half_sp_bp = max(0.0, float(base_spec.base_half_spread_bp))
+    sub_d10_opp = (
+        float(sub_pre_d10_opp_rmb)
+        if (sub_pre_d10_opp_rmb is not None and math.isfinite(float(sub_pre_d10_opp_rmb)) and float(sub_pre_d10_opp_rmb) > 0.0)
+        else float(base_spec.d10_opp_rmb)
+    )
+    sub_ld = (
+        float(ld_px)
+        if (ld_px is not None and math.isfinite(float(ld_px)) and float(ld_px) > 0.0)
+        else float(base_spec.limit_down_px)
+    )
+    sub_lu = (
+        float(lu_px)
+        if (lu_px is not None and math.isfinite(float(lu_px)) and float(lu_px) > 0.0)
+        else float(base_spec.limit_up_px)
+    )
+    sw_curve = build_stock_ex_ante_sweep_curve(
+        sub_pre_sweep_25k_bp,
+        sub_pre_sweep_100k_bp,
+        sub_d10_opp,
+        base_half_spread_bp=sub_half_sp_bp,
+        fallback_book_curve=None,
+    )
+    if sw_curve is not None:
+        ex_xs: tuple[float, ...] | None = tuple(float(v) for v in sw_curve[0])
+        ex_ys: tuple[float, ...] | None = tuple(float(v) for v in sw_curve[1])
+    else:
+        ex_xs = base_spec.book_exit_curve_xs
+        ex_ys = base_spec.book_exit_curve_ys
+
+    spec_live_ex_ante = replace(
+        base_spec,
+        ref_price=sub_mark_px,
+        limit_down_px=sub_ld,
+        limit_up_px=sub_lu,
+        d10_opp_rmb=sub_d10_opp,
+        base_half_spread_bp=sub_half_sp_bp,
+        book_exit_curve_xs=ex_xs,
+        book_exit_curve_ys=ex_ys,
+        bid1=sub_pb,
+        ask1=sub_pa,
+        last_px=sub_mark_px,
+        realized_entry_base_px=None,
+        realized_entry_sweep_extra_bp=None,
+        realized_exit_base_px=None,
+        realized_exit_sweep_extra_bp=None,
+        realized_entry_d10_rmb=None,
+    )
+    ev_maker = evaluate_q_execution_and_objective(
+        spec=spec_live_ex_ante,
+        qty=q_int,
+        exit_base_px=None,
+        buy_fee_rate=buy_fee_rate,
+        sell_fee_rate=sell_fee_rate,
+        sell_first_mode=sell_first_mode,
+        use_realized_entry_sweep=False,
+        use_realized_exit_sweep=False,
+    )
+    spec_sweep_live = replace(
+        spec_live_ex_ante,
+        calibrated_maker_cap_rmb=0.0,
+        maker_exit_curve_xs=None,
+        maker_exit_curve_ys=None,
+    )
+    ev_sweep = evaluate_q_execution_and_objective(
+        spec=spec_sweep_live,
+        qty=q_int,
+        exit_base_px=None,
+        buy_fee_rate=buy_fee_rate,
+        sell_fee_rate=sell_fee_rate,
+        sell_first_mode=sell_first_mode,
+        use_realized_entry_sweep=False,
+        use_realized_exit_sweep=False,
+    )
+    base_hs_add = sub_half_sp_bp if spec_live_ex_ante.edge_is_base_spread_net else 0.0
+    not_live = max(float(ev_maker.notional_rmb), 1e-6)
+    c_maker_live_bp = base_hs_add + max(0.0, float(ev_maker.exit_impact_rmb) / not_live * 1e4)
+    c_sweep_live_bp = max(c_maker_live_bp, base_hs_add + max(0.0, float(ev_sweep.exit_impact_rmb) / not_live * 1e4))
+    return float(c_sweep_live_bp), float(c_maker_live_bp), spec_sweep_live
+
+
+def evaluate_bellman_ioc_stop_execution(
+    spec_sweep_live_ex_ante: W4ConcaveSizingSpec,
+    *,
+    qty: int,
+    sub_exit_touch_px: float,
+    sub_exit_sweep_extra_bp: float | None = None,
+    sub_exit_d10_rmb: float | None = None,
+    buy_fee_rate: float = DEFAULT_BUY_FEE_RATE,
+    sell_fee_rate: float = DEFAULT_SELL_FEE_RATE,
+    sell_first_mode: str = SELL_FIRST_MODE_STRICT,
+) -> tuple[float, QExecutionEvaluation]:
+    """B2: 仅在 Bellman 决定退出且未涨跌停锁死之后，按 100% IOC 主动扫单同尺计算止损成交价。"""
+    eff_d10 = (
+        float(sub_exit_d10_rmb)
+        if (sub_exit_d10_rmb is not None and math.isfinite(float(sub_exit_d10_rmb)) and float(sub_exit_d10_rmb) > 0.0)
+        else float(spec_sweep_live_ex_ante.d10_opp_rmb)
+    )
+    eff_sw_bp = (
+        max(0.0, float(sub_exit_sweep_extra_bp))
+        if (sub_exit_sweep_extra_bp is not None and math.isfinite(float(sub_exit_sweep_extra_bp)))
+        else None
+    )
+    spec_stop_exec = replace(
+        spec_sweep_live_ex_ante,
+        calibrated_maker_cap_rmb=0.0,
+        maker_exit_curve_xs=None,
+        maker_exit_curve_ys=None,
+        d10_opp_rmb=eff_d10,
+        realized_exit_base_px=float(sub_exit_touch_px),
+        realized_exit_sweep_extra_bp=eff_sw_bp,
+    )
+    ev_stop = evaluate_q_execution_and_objective(
+        spec=spec_stop_exec,
+        qty=int(qty),
+        exit_base_px=float(sub_exit_touch_px),
+        buy_fee_rate=buy_fee_rate,
+        sell_fee_rate=sell_fee_rate,
+        sell_first_mode=sell_first_mode,
+        use_realized_entry_sweep=False,
+        use_realized_exit_sweep=(eff_sw_bp is not None),
+    )
+    stop_px = float(min(spec_stop_exec.limit_up_px, max(spec_stop_exec.limit_down_px, float(ev_stop.exit_exec_px))))
+    return stop_px, ev_stop
+
+
 def _build_legal_share_grid(board_code: str, max_q: int) -> tuple[np.ndarray, int, int, str | None]:
     """生成合法股数网格（科创板 200+1，主板/创业板 100 整手）。"""
     if board_code == "688":
@@ -1818,6 +1987,7 @@ def _solve_batch_waterfilling_multi_horizon(
                 "unconstrained_horizon": (str(h_unc) if h_unc is not None else None),
                 "encumbered_rmb": c_sel,
                 "marginal_net_per_rmb": marg_net,
+                "ex_ante_expected_net_pnl_rmb": float(p["opt_pi"][ki]),
                 "reason": "ok",
                 "eval_result": ev_sel,
             })
@@ -1830,6 +2000,7 @@ def _solve_batch_waterfilling_multi_horizon(
                 "unconstrained_horizon": (str(h_unc) if h_unc is not None else None),
                 "encumbered_rmb": 0.0,
                 "marginal_net_per_rmb": 0.0,
+                "ex_ante_expected_net_pnl_rmb": 0.0,
                 "reason": rsn,
                 "eval_result": None,
             })
@@ -2129,6 +2300,7 @@ def solve_batch_waterfilling_q_star(
                 "unconstrained_q_star": q_unc,
                 "encumbered_rmb": float(p["c_grid"][ki]),
                 "marginal_net_per_rmb": float(marg_net_per_rmb),
+                "ex_ante_expected_net_pnl_rmb": float(p["pi_grid"][ki]),
                 "reason": "ok",
                 "eval_result": ev_sel,
             })
@@ -2139,6 +2311,7 @@ def solve_batch_waterfilling_q_star(
                 "unconstrained_q_star": q_unc,
                 "encumbered_rmb": 0.0,
                 "marginal_net_per_rmb": 0.0,
+                "ex_ante_expected_net_pnl_rmb": 0.0,
                 "reason": rsn,
                 "eval_result": None,
             })

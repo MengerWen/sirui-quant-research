@@ -1197,6 +1197,7 @@ class DynamicT1RelayLedger:
         self.w4_inline_bellman_stops = 0
         self.w4_multi_incumbent_replacements = 0
         self.w4_replacement_incumbents_evicted_total = 0
+        self.w4_inline_bellman_eval_trace: list[dict[str, Any]] = []
         self._last_lambda_t_bp_per_min = 0.0
         self.reject_counts: dict[str, int] = {}
         self.snapshots: list[LedgerSnapshot] = []
@@ -4076,10 +4077,13 @@ class DynamicT1RelayLedger:
         w4_wf_eval_fn: Any = None
         w4_wf_solve_fn: Any = None
         w4_solve_q_star_fn: Any = None
+        w4_eval_bellman_live_costs_fn: Any = None
+        w4_eval_bellman_ioc_stop_fn: Any = None
+        has_w4_bellman = any(bool(s.w4_bellman_checkpoints) for s in signals)
         if enable_w4_rmb_replacement:
             from research.t0_wave4_joint_oof.stopping_and_replacement import evaluate_rmb_replacement as _eval_rep
             w4_eval_rep_fn = _eval_rep
-        if any(bool(s.w4_bellman_checkpoints) for s in signals):
+        if has_w4_bellman:
             from research.t0_wave4_joint_oof.stopping_and_replacement import (
                 StoppingAndReplacementConfig as _StopCfg,
                 evaluate_bellman_continuation_rmb as _eval_bellman,
@@ -4088,8 +4092,10 @@ class DynamicT1RelayLedger:
             w4_bellman_cfg = _StopCfg(switch_hysteresis_rmb=float(w4_switch_hysteresis_rmb))
         else:
             w4_bellman_cfg = None
-        if enable_w4_waterfilling_q_star or enable_w4_rmb_replacement:
+        if enable_w4_waterfilling_q_star or enable_w4_rmb_replacement or has_w4_bellman:
             from research.t0_wave4_joint_oof.continuous_sizing import (
+                evaluate_bellman_ioc_stop_execution as _eval_bm_ioc_stop,
+                evaluate_bellman_live_exit_costs_bp as _eval_bm_live_costs,
                 evaluate_q_execution_and_objective as _eval_q_obj,
                 solve_batch_waterfilling_q_star as _solve_wf,
                 solve_optimal_order_shares_q_star as _solve_q_star,
@@ -4097,6 +4103,8 @@ class DynamicT1RelayLedger:
             w4_wf_eval_fn = _eval_q_obj
             w4_wf_solve_fn = _solve_wf
             w4_solve_q_star_fn = _solve_q_star
+            w4_eval_bellman_live_costs_fn = _eval_bm_live_costs
+            w4_eval_bellman_ioc_stop_fn = _eval_bm_ioc_stop
         monthly_rebalance_events = 0
         corp_actions_total_applied = 0
 
@@ -4248,6 +4256,16 @@ class DynamicT1RelayLedger:
                             self.last_mark_px[sig_m.code] = px_m
 
                 # 第一阶段：预校验与定量（供 U4 同刻 Beta 配平、W4 注水分配或直接发单）
+                def _strip_realized_spec_fields(sp_in: W4ConcaveSizingSpec) -> W4ConcaveSizingSpec:
+                    return replace(
+                        sp_in,
+                        realized_exit_base_px=None,
+                        realized_entry_base_px=None,
+                        realized_entry_sweep_extra_bp=None,
+                        realized_exit_sweep_extra_bp=None,
+                        realized_entry_d10_rmb=None,
+                    )
+
                 def _eval_challenger_proj_gain(
                     sig_r: CandidateSignal,
                     board_r: str,
@@ -4257,16 +4275,25 @@ class DynamicT1RelayLedger:
                     proj_avail_rmb: float,
                     desired_shares_r: int,
                 ) -> tuple[int, float, float]:
-                    """在给定预计可用资金下评估挑战者 B 的连续最优 (q*, net_gain_rmb, c_needed)。"""
+                    """B1: 严格在 <= t0 事前口径下评估挑战者 B 的连续最优 (q*, ex_ante_net_gain_rmb, c_needed)。"""
                     uncomm_r = self.uncommitted_sellable_shares(sig_r.code)
                     if uncomm_r <= 0:
                         return 0, 0.0, 0.0
                     if sig_r.w4_horizon_specs and w4_wf_solve_fn is not None:
+                        ex_ante_h_specs = {
+                            str(hk): _strip_realized_spec_fields(hv)
+                            for hk, hv in sig_r.w4_horizon_specs.items()
+                        }
+                        ex_ante_base_spec = (
+                            _strip_realized_spec_fields(sig_r.w4_sizing_spec)
+                            if sig_r.w4_sizing_spec is not None
+                            else next(iter(ex_ante_h_specs.values()))
+                        )
                         wf_r = w4_wf_solve_fn(
                             [{
                                 "sig": sig_r,
-                                "spec": (sig_r.w4_sizing_spec or next(iter(sig_r.w4_horizon_specs.values()))),
-                                "horizon_specs": sig_r.w4_horizon_specs,
+                                "spec": ex_ante_base_spec,
+                                "horizon_specs": ex_ante_h_specs,
                                 "horizon_tag": sig_r.horizon_tag,
                                 "code": sig_r.code,
                                 "uncommitted_sellable_shares": int(uncomm_r),
@@ -4278,12 +4305,15 @@ class DynamicT1RelayLedger:
                             uncommitted_by_code={sig_r.code: int(uncomm_r)},
                         )
                         al = wf_r["allocations"][0]
-                        ev_r = al["eval_result"]
-                        if ev_r is None or int(al["q_star"]) <= 0:
+                        if int(al["q_star"]) <= 0:
                             return 0, 0.0, 0.0
-                        return int(al["q_star"]), float(ev_r.expected_net_pnl_rmb), float(al["encumbered_rmb"])
+                        return (
+                            int(al["q_star"]),
+                            float(al["ex_ante_expected_net_pnl_rmb"]),
+                            float(al["encumbered_rmb"]),
+                        )
                     if sig_r.w4_sizing_spec is not None and w4_solve_q_star_fn is not None and w4_wf_eval_fn is not None:
-                        sp_r = sig_r.w4_sizing_spec
+                        sp_r = _strip_realized_spec_fields(sig_r.w4_sizing_spec)
                         qr_r = w4_solve_q_star_fn(
                             board=sp_r.board,
                             side=sp_r.side,
@@ -5394,7 +5424,7 @@ class DynamicT1RelayLedger:
                                         _push(t_ack_b, _PHASE_ACK, "ack", (oid_b, fev_b.leg_role, lid_b, sig_b))
 
             elif kind == "w4_bellman_check":
-                # R1-P0-4: 账簿内联按实时成交股数 leg.remaining_shares、实时影子价 lambda_t 与统一 fold_km E[L_F5] 动态重估 Bellman 停时
+                # R1-P0-4 / B2: 决策前仅用 <= sub_t_ns 因果字段与实时 leg.remaining_shares 重算冲击；退出后再按 100% IOC 扫单计价
                 lid, sig_ck, ck = payload
                 leg = self._open_legs.get(lid)
                 if (
@@ -5412,8 +5442,43 @@ class DynamicT1RelayLedger:
                 sub_t_ns = int(ck["sub_t_ns"])
                 if sub_t_ns >= int(sig_ck.exit_at_ns):
                     continue
+                qty_live = int(leg.remaining_shares)
                 brd_ck = self._board_for_code(leg.code)
                 mark_ck = float(ck.get("mark_price", self.last_mark_px.get(leg.code, sig_ck.ref_price or 1.0)))
+                ld_raw_ck = ck.get("ld_px")
+                lu_raw_ck = ck.get("lu_px")
+                sub_ld = (
+                    float(ld_raw_ck)
+                    if (ld_raw_ck is not None and math.isfinite(float(ld_raw_ck)) and float(ld_raw_ck) > 0.0)
+                    else float(self.limit_down_px.get(leg.code, compute_limit_prices(mark_ck, brd_ck)[0]))
+                )
+                sub_lu = (
+                    float(lu_raw_ck)
+                    if (lu_raw_ck is not None and math.isfinite(float(lu_raw_ck)) and float(lu_raw_ck) > 0.0)
+                    else float(self.limit_up_px.get(leg.code, compute_limit_prices(mark_ck, brd_ck)[1]))
+                )
+                spec_sweep_live: W4ConcaveSizingSpec | None = None
+                if sig_ck.w4_sizing_spec is not None and w4_eval_bellman_live_costs_fn is not None:
+                    c_sweep_live_bp, c_maker_live_bp, spec_sweep_live = w4_eval_bellman_live_costs_fn(
+                        sig_ck.w4_sizing_spec,
+                        qty=qty_live,
+                        sub_pre_bid1=ck.get("sub_pre_bid1"),
+                        sub_pre_ask1=ck.get("sub_pre_ask1"),
+                        sub_spread_bp=ck.get("sub_spread_bp"),
+                        sub_pre_d10_opp_rmb=ck.get("sub_pre_d10_opp_rmb"),
+                        sub_pre_sweep_25k_bp=ck.get("sub_pre_sweep_25k_bp"),
+                        sub_pre_sweep_100k_bp=ck.get("sub_pre_sweep_100k_bp"),
+                        ld_px=sub_ld,
+                        lu_px=sub_lu,
+                        mark_price=mark_ck,
+                        buy_fee_rate=self.buy_fee_rate,
+                        sell_fee_rate=self.sell_fee_rate,
+                        sell_first_mode=self.sell_first_mode,
+                    )
+                    mark_ck = float(spec_sweep_live.ref_price)
+                else:
+                    c_sweep_live_bp = float(ck.get("c_sweep_now_bp", 0.0))
+                    c_maker_live_bp = ck.get("c_maker_by_horizon_bp", 0.0)
                 e_f5_arg = (
                     sig_ck.w4_expected_f5_tail_loss_bp_by_h
                     if sig_ck.w4_expected_f5_tail_loss_bp_by_h is not None
@@ -5423,24 +5488,40 @@ class DynamicT1RelayLedger:
                 bm_res = w4_eval_bellman_fn(
                     now_ns=sub_t_ns,
                     clock_source=str(ck.get("clock_source", "unified_intraday")),
-                    qty=int(leg.remaining_shares),
+                    qty=qty_live,
                     mark_price=mark_ck,
                     board=brd_ck,
                     mu_mid_lcb_by_horizon_bp=ck.get("sub_cont_map", {}),
                     p_lock_by_horizon=ck.get("sub_haz_map", ck.get("sub_p_haz", 0.0)),
-                    c_sweep_now_bp=float(ck.get("c_sweep_now_bp", 0.0)),
-                    c_maker_by_horizon_bp=ck.get("c_maker_by_horizon_bp", 0.0),
+                    c_sweep_now_bp=c_sweep_live_bp,
+                    c_maker_by_horizon_bp=c_maker_live_bp,
                     expected_f5_tail_loss_bp=e_f5_arg,
                     lambda_t_bp_per_min=float(self._last_lambda_t_bp_per_min),
                     consecutive_neg_checks=prev_cnt,
                     cfg=w4_bellman_cfg,
                 )
                 bellman_hysteresis_by_lid[lid] = int(bm_res.get("new_consecutive_neg_checks", 0))
+                trace_rec: dict[str, Any] | None = None
+                if self.record_history:
+                    trace_rec = {
+                        "sub_t_ns": sub_t_ns,
+                        "qty": qty_live,
+                        "mark_price": float(mark_ck),
+                        "c_sweep_live_bp": float(c_sweep_live_bp),
+                        "c_maker_live_bp": (
+                            float(c_maker_live_bp) if isinstance(c_maker_live_bp, (int, float)) else None
+                        ),
+                        "delta_v_rmb": float(bm_res.get("delta_v_rmb", 0.0)),
+                        "action": str(bm_res.get("action", "hold")),
+                        "reason": str(bm_res.get("reason", "")),
+                        "stop_exec_px": None,
+                    }
+                    self.w4_inline_bellman_eval_trace.append(trace_rec)
                 if bm_res.get("action") == "exit":
-                    bellman_stopped_lids.add(lid)
-                    self.w4_inline_bellman_stops += 1
                     t_exit_stop = min(CLOSE_PM, sub_t_ns + 3 * SECOND)
                     if bool(ck.get("sub_exit_locked_t3", False)):
+                        bellman_stopped_lids.add(lid)
+                        self.w4_inline_bellman_stops += 1
                         sig_stop = replace(
                             sig_ck,
                             exit_at_ns=t_exit_stop,
@@ -5451,13 +5532,66 @@ class DynamicT1RelayLedger:
                             f5_settle_px=ck.get("f5_settle_px"),
                         )
                     else:
-                        stop_px = float(ck.get("sub_exit_exec_px", mark_ck))
+                        touch_raw = ck.get("sub_exit_touch_px", ck.get("sub_exit_exec_px"))
+                        if touch_raw is None or not (math.isfinite(float(touch_raw)) and float(touch_raw) > 0.0):
+                            continue
+                        touch_px = float(touch_raw)
+                        sub_exit_sw = ck.get("sub_exit_sweep_extra_bp")
+                        sub_exit_d10 = ck.get("sub_exit_d10_rmb")
+                        if spec_sweep_live is None and w4_eval_bellman_ioc_stop_fn is not None:
+                            sp_raw_d10 = ck.get("sub_pre_d10_opp_rmb")
+                            d10_fb = (
+                                float(sp_raw_d10)
+                                if (sp_raw_d10 is not None and math.isfinite(float(sp_raw_d10)) and float(sp_raw_d10) > 0.0)
+                                else max(1.0, float(sig_ck.pre_opp_l2_depth_rmb))
+                            )
+                            sp_raw_bp = ck.get("sub_spread_bp")
+                            hs_fb = (
+                                max(0.5, 0.5 * float(sp_raw_bp))
+                                if (sp_raw_bp is not None and math.isfinite(float(sp_raw_bp)) and float(sp_raw_bp) >= 0.0)
+                                else 0.5
+                            )
+                            spec_sweep_live = W4ConcaveSizingSpec(
+                                board=brd_ck,
+                                side=leg.side,
+                                ref_price=mark_ck,
+                                limit_down_px=sub_ld,
+                                limit_up_px=sub_lu,
+                                gross_edge_lcb_bp=0.0,
+                                horizon_minutes=0.0,
+                                d10_opp_rmb=d10_fb,
+                                prior_20d_3m_turnover_med_rmb=max(1.0, float(sig_ck.prior_20d_3m_turnover_med_rmb)),
+                                phi=0.70,
+                                base_half_spread_bp=hs_fb,
+                                calibrated_maker_cap_rmb=0.0,
+                                edge_is_base_spread_net=True,
+                                bid1=ck.get("sub_pre_bid1"),
+                                ask1=ck.get("sub_pre_ask1"),
+                                last_px=mark_ck,
+                            )
+                        if spec_sweep_live is not None and w4_eval_bellman_ioc_stop_fn is not None:
+                            stop_px, _ev_stop = w4_eval_bellman_ioc_stop_fn(
+                                spec_sweep_live,
+                                qty=qty_live,
+                                sub_exit_touch_px=touch_px,
+                                sub_exit_sweep_extra_bp=sub_exit_sw,
+                                sub_exit_d10_rmb=sub_exit_d10,
+                                buy_fee_rate=self.buy_fee_rate,
+                                sell_fee_rate=self.sell_fee_rate,
+                                sell_first_mode=self.sell_first_mode,
+                            )
+                        else:
+                            stop_px = float(min(sub_lu, max(sub_ld, touch_px)))
+                        bellman_stopped_lids.add(lid)
+                        self.w4_inline_bellman_stops += 1
+                        if trace_rec is not None:
+                            trace_rec["stop_exec_px"] = float(stop_px)
                         sig_stop = replace(
                             sig_ck,
                             exit_at_ns=t_exit_stop,
                             exit_snap_ns=t_exit_stop,
                             exit_exec_px=stop_px,
-                            exit_ref_price=stop_px,
+                            exit_ref_price=touch_px,
                             exec_mode="ioc_sweep",
                             is_exit_f5_locked=False,
                             f5_settle_date=None,

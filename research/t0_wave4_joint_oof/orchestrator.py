@@ -155,6 +155,8 @@ from .continuous_sizing import (
     calibrate_phi_by_signal_tercile,
     classify_flow_regime,
     compute_xshg_conservative_entry_px,
+    evaluate_bellman_ioc_stop_execution,
+    evaluate_bellman_live_exit_costs_bp,
     evaluate_q_execution_and_objective,
     extract_book_impact_curve,
     legal_close_quantity,
@@ -1638,6 +1640,12 @@ def _build_signals_from_predictions(
     real_d10_arr = getattr(bundle, "entry_next_d10_ask_rmb", None) if side == "buy" else getattr(bundle, "entry_next_d10_bid_rmb", None)
     pre_sw25_arr = getattr(bundle, "pre_buy_sweep_25k_bp", None) if side == "buy" else getattr(bundle, "pre_sell_sweep_25k_bp", None)
     pre_sw100_arr = getattr(bundle, "pre_buy_sweep_100k_bp", None) if side == "buy" else getattr(bundle, "pre_sell_sweep_100k_bp", None)
+    close_side_all = "sell" if side == "buy" else "buy"
+    close_pre_d10_arr = getattr(bundle, "pre_d10_bid_rmb", None) if close_side_all == "sell" else getattr(bundle, "pre_d10_ask_rmb", None)
+    close_real_d10_arr = getattr(bundle, "entry_next_d10_bid_rmb", None) if close_side_all == "sell" else getattr(bundle, "entry_next_d10_ask_rmb", None)
+    close_pre_sw25_arr = getattr(bundle, "pre_sell_sweep_25k_bp", None) if close_side_all == "sell" else getattr(bundle, "pre_buy_sweep_25k_bp", None)
+    close_pre_sw100_arr = getattr(bundle, "pre_sell_sweep_100k_bp", None) if close_side_all == "sell" else getattr(bundle, "pre_buy_sweep_100k_bp", None)
+    close_real_sw_arr = getattr(bundle, "entry_sell_sweep_extra_bp", None) if close_side_all == "sell" else getattr(bundle, "entry_buy_sweep_extra_bp", None)
     is_snap_v4_bundle = bool(getattr(bundle, "is_snap_v4", False))
     maker_curve_cache: dict[tuple[str, str], tuple[np.ndarray, np.ndarray] | None] = {}
     flow_arr = getattr(bundle, "snap_flow_signed_15s", None)
@@ -1950,24 +1958,11 @@ def _build_signals_from_predictions(
         early_stopped = False
         w4_bellman_ckpts: list[dict[str, Any]] = []
 
-        # P0-3 / P0-9 / R1-P0-4：统一人民币 Bellman 逃生方程 + 透传因果 checkpoints 供账簿按实时成交股数与实时 lambda_t 动态重估
+        # P0-3 / P0-9 / R1-P0-4 / B2：统一人民币 Bellman 逃生方程，物理分离 <= sub_t_ns 事前因果字段与 sub_t_ns + 3s 执行字段
         if traj_index_by_dc is not None:
             traj_rows = traj_index_by_dc.get((di, ci))
             if traj_rows:
                 consec_neg = 0
-                c_maker_est_bp = 0.5 * sp_bp + exit_impact_extra_bp
-                sweep_spec = replace(
-                    sizing_spec_ex_ante,
-                    calibrated_maker_cap_rmb=0.0,
-                    maker_exit_curve_xs=None,
-                    maker_exit_curve_ys=None,
-                )
-                sweep_extra_bp = max(
-                    0.0,
-                    float(evaluate_q_execution_and_objective(spec=sweep_spec, qty=q_res.q_star).exit_impact_rmb)
-                    / max(q_notional, 1e-6)
-                    * 1e4,
-                )
                 max_horizon_exit = max(
                     (int(m["exit_at_ns"]) for m in w4_horizon_exec_meta.values()),
                     default=int(t_exit),
@@ -1993,15 +1988,50 @@ def _build_signals_from_predictions(
                         p_lock_ck: Mapping[str, float] | float = elig_haz_ck if elig_haz_ck else 0.0
                     else:
                         p_lock_ck = float(sub_haz_info)
+                    # 严格 <= sub_t_ns 事前因果盘口字段
                     sub_pb = float(bundle.pre_bid1[sub_ri])
                     sub_pa = float(bundle.pre_ask1[sub_ri])
+                    sub_pb_eff = sub_pb if (math.isfinite(sub_pb) and sub_pb > 0.0) else None
+                    sub_pa_eff = sub_pa if (math.isfinite(sub_pa) and sub_pa > 0.0) else None
                     sub_mark_px = (
-                        0.5 * (sub_pb + sub_pa)
-                        if (math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0)
+                        0.5 * (sub_pb_eff + sub_pa_eff)
+                        if (sub_pb_eff is not None and sub_pa_eff is not None)
                         else ref_px
                     )
-                    sub_sp_bp = float(bundle.spread_bp[sub_ri]) if math.isfinite(float(bundle.spread_bp[sub_ri])) else sp_bp
-                    c_sweep_now_bp = max(c_maker_est_bp, 0.5 * sub_sp_bp + sweep_extra_bp)
+                    sub_sp_raw = float(bundle.spread_bp[sub_ri])
+                    sub_sp_bp = sub_sp_raw if (math.isfinite(sub_sp_raw) and sub_sp_raw >= 0.0) else sp_bp
+                    sub_d10_raw = (
+                        float(close_pre_d10_arr[sub_ri])
+                        if close_pre_d10_arr is not None
+                        else math.nan
+                    )
+                    sub_d10_opp = sub_d10_raw if (math.isfinite(sub_d10_raw) and sub_d10_raw > 0.0) else d10_proxy
+                    sub_sw25_raw = (
+                        float(close_pre_sw25_arr[sub_ri])
+                        if close_pre_sw25_arr is not None
+                        else math.nan
+                    )
+                    sub_sw25_v = sub_sw25_raw if (math.isfinite(sub_sw25_raw) and sub_sw25_raw >= 0.0) else None
+                    sub_sw100_raw = (
+                        float(close_pre_sw100_arr[sub_ri])
+                        if close_pre_sw100_arr is not None
+                        else math.nan
+                    )
+                    sub_sw100_v = sub_sw100_raw if (math.isfinite(sub_sw100_raw) and sub_sw100_raw >= 0.0) else None
+                    c_sweep_now_bp, c_maker_now_bp, sub_sweep_spec_ex_ante = evaluate_bellman_live_exit_costs_bp(
+                        sizing_spec_ex_ante,
+                        qty=q_res.q_star,
+                        sub_pre_bid1=sub_pb_eff,
+                        sub_pre_ask1=sub_pa_eff,
+                        sub_spread_bp=sub_sp_bp,
+                        sub_pre_d10_opp_rmb=sub_d10_opp,
+                        sub_pre_sweep_25k_bp=sub_sw25_v,
+                        sub_pre_sweep_100k_bp=sub_sw100_v,
+                        ld_px=ld_px,
+                        lu_px=lu_px,
+                        mark_price=sub_mark_px,
+                    )
+                    # 严格决策后 sub_t_ns + 3s 执行字段（仅在退出裁决之后读取）
                     sub_sf = int(bundle.state_flags[sub_ri])
                     sub_t_exit = min(int(cfg.close_cutoff_ns), int(sub_t_ns) + 3_000_000_000)
                     sub_en_b = float(bundle.entry_next_snap_bid1[sub_ri])
@@ -2021,48 +2051,71 @@ def _build_signals_from_predictions(
                     sub_px_base_ck: float | None = None
                     if not sub_lck_t3:
                         if market == "XSHG" and not sub_has_next:
-                            if math.isfinite(sub_pb) and math.isfinite(sub_pa) and sub_pb > 0.0 and sub_pa > 0.0:
+                            if sub_pb_eff is not None and sub_pa_eff is not None:
                                 sub_px_base_ck, _ = compute_xshg_conservative_entry_px(
-                                    board=board, side=close_side_k, pre_bid1=sub_pb, pre_ask1=sub_pa,
+                                    board=board, side=close_side_k, pre_bid1=sub_pb_eff, pre_ask1=sub_pa_eff,
                                     entry_1m_vwap=float(bundle.entry_1m_vwap[sub_ri]),
                                     limit_down_px=ld_px, limit_up_px=lu_px, r7_by_market_board=r7_by_market_board,
                                 )
                         elif sub_has_next:
                             sub_px_base_ck = float(sub_touch_px)
-                    if sub_px_base_ck is not None or sub_lck_t3:
-                        ck_f5_d: str | None = None
-                        ck_f5_clk: int | None = None
-                        ck_f5_px: float | None = None
-                        if sub_lck_t3:
-                            ck_f5_key = (di, ci, side, int(sub_t_exit))
-                            ck_f5_hit = f5_cache.get(ck_f5_key)
-                            if ck_f5_hit is None:
-                                s_di_ck, f5_d_ck, f5_c_ck, f5_p_ck = _resolve_w4_f5_settlement_per_horizon(
-                                    di=di, ci=ci, exit_at_ns=int(sub_t_exit),
-                                    dates=bundle.dates, code=code, side=side, panel_index=eff_panel_idx,
-                                    daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
-                                )
-                                ck_f5_hit = (
-                                    (str(f5_d_ck), int(f5_c_ck), float(f5_p_ck))
-                                    if (s_di_ck < n_dates_b and f5_d_ck is not None and f5_c_ck is not None and math.isfinite(f5_p_ck))
-                                    else (None, None, None)
-                                )
-                                f5_cache[ck_f5_key] = ck_f5_hit
-                            ck_f5_d, ck_f5_clk, ck_f5_px = ck_f5_hit
-                        w4_bellman_ckpts.append({
-                            "sub_t_ns": int(sub_t_ns),
-                            "clock_source": str(sub_reg),
-                            "mark_price": float(sub_mark_px),
-                            "sub_cont_map": dict(sub_cont_map),
-                            "sub_haz_map": (dict(p_lock_ck) if isinstance(p_lock_ck, Mapping) else float(p_lock_ck)),
-                            "c_sweep_now_bp": float(c_sweep_now_bp),
-                            "c_maker_by_horizon_bp": float(c_maker_est_bp),
-                            "sub_exit_locked_t3": bool(sub_lck_t3),
-                            "sub_exit_exec_px": (float(sub_px_base_ck) if sub_px_base_ck is not None else float(sub_mark_px)),
-                            "f5_settle_date": ck_f5_d,
-                            "f5_settle_clock_ns": ck_f5_clk,
-                            "f5_settle_px": ck_f5_px,
-                        })
+                    sub_exit_sw_raw = (
+                        float(close_real_sw_arr[sub_ri])
+                        if (close_real_sw_arr is not None and not sub_lck_t3 and sub_has_next)
+                        else math.nan
+                    )
+                    sub_exit_sw_bp = max(0.0, sub_exit_sw_raw) if math.isfinite(sub_exit_sw_raw) else None
+                    sub_exit_d10_raw = (
+                        float(close_real_d10_arr[sub_ri])
+                        if close_real_d10_arr is not None
+                        else math.nan
+                    )
+                    sub_exit_d10_v = sub_exit_d10_raw if (math.isfinite(sub_exit_d10_raw) and sub_exit_d10_raw > 0.0) else None
+                    ck_f5_d: str | None = None
+                    ck_f5_clk: int | None = None
+                    ck_f5_px: float | None = None
+                    if sub_lck_t3:
+                        ck_f5_key = (di, ci, side, int(sub_t_exit))
+                        ck_f5_hit = f5_cache.get(ck_f5_key)
+                        if ck_f5_hit is None:
+                            s_di_ck, f5_d_ck, f5_c_ck, f5_p_ck = _resolve_w4_f5_settlement_per_horizon(
+                                di=di, ci=ci, exit_at_ns=int(sub_t_exit),
+                                dates=bundle.dates, code=code, side=side, panel_index=eff_panel_idx,
+                                daily_limit_ups=lim_up, daily_limit_downs=lim_dn,
+                            )
+                            ck_f5_hit = (
+                                (str(f5_d_ck), int(f5_c_ck), float(f5_p_ck))
+                                if (s_di_ck < n_dates_b and f5_d_ck is not None and f5_c_ck is not None and math.isfinite(f5_p_ck))
+                                else (None, None, None)
+                            )
+                            f5_cache[ck_f5_key] = ck_f5_hit
+                        ck_f5_d, ck_f5_clk, ck_f5_px = ck_f5_hit
+                    w4_bellman_ckpts.append({
+                        # 严格 <= sub_t_ns 事前因果字段
+                        "sub_t_ns": int(sub_t_ns),
+                        "clock_source": str(sub_reg),
+                        "mark_price": float(sub_mark_px),
+                        "sub_pre_bid1": sub_pb_eff,
+                        "sub_pre_ask1": sub_pa_eff,
+                        "sub_spread_bp": float(sub_sp_bp),
+                        "sub_pre_d10_opp_rmb": float(sub_d10_opp),
+                        "sub_pre_sweep_25k_bp": sub_sw25_v,
+                        "sub_pre_sweep_100k_bp": sub_sw100_v,
+                        "ld_px": float(ld_px),
+                        "lu_px": float(lu_px),
+                        "sub_cont_map": dict(sub_cont_map),
+                        "sub_haz_map": (dict(p_lock_ck) if isinstance(p_lock_ck, Mapping) else float(p_lock_ck)),
+                        "c_sweep_now_bp": float(c_sweep_now_bp),
+                        "c_maker_by_horizon_bp": float(c_maker_now_bp),
+                        # 严格决策后 sub_t_ns + 3s 执行字段
+                        "sub_exit_touch_px": (float(sub_px_base_ck) if sub_px_base_ck is not None else None),
+                        "sub_exit_sweep_extra_bp": sub_exit_sw_bp,
+                        "sub_exit_d10_rmb": sub_exit_d10_v,
+                        "sub_exit_locked_t3": bool(sub_lck_t3),
+                        "f5_settle_date": ck_f5_d,
+                        "f5_settle_clock_ns": ck_f5_clk,
+                        "f5_settle_px": ck_f5_px,
+                    })
                     if early_stopped or sub_t_ns > t_exit or (sub_t_ns == t_exit and sub_t_ns < cfg.close_cutoff_ns):
                         continue
                     if isinstance(sub_haz_info, Mapping):
@@ -2088,7 +2141,7 @@ def _build_signals_from_predictions(
                         mu_mid_lcb_by_horizon_bp=sub_cont_map,
                         p_lock_by_horizon=p_lock_arg,
                         c_sweep_now_bp=c_sweep_now_bp,
-                        c_maker_by_horizon_bp=c_maker_est_bp,
+                        c_maker_by_horizon_bp=c_maker_now_bp,
                         expected_f5_tail_loss_bp=(fold_km_e_loss_by_h if fold_km_e_loss_by_h else default_expected_f5_tail_loss_bp(board, cfg)),
                         lambda_t_bp_per_min=0.0,
                         consecutive_neg_checks=consec_neg,
@@ -2104,18 +2157,15 @@ def _build_signals_from_predictions(
                         else:
                             if sub_px_base_ck is None:
                                 continue
-                            sizing_spec = replace(
-                                sizing_spec,
-                                calibrated_maker_cap_rmb=0.0,
-                                maker_exit_curve_xs=None,
-                                maker_exit_curve_ys=None,
-                                realized_exit_base_px=float(sub_px_base_ck),
-                            )
-                            q_ev_stop = evaluate_q_execution_and_objective(
-                                spec=sizing_spec, qty=q_res.q_star, exit_base_px=float(sub_px_base_ck), use_realized_entry_sweep=True,
+                            stop_px_off, q_ev_stop = evaluate_bellman_ioc_stop_execution(
+                                sub_sweep_spec_ex_ante,
+                                qty=q_res.q_star,
+                                sub_exit_touch_px=float(sub_px_base_ck),
+                                sub_exit_sweep_extra_bp=sub_exit_sw_bp,
+                                sub_exit_d10_rmb=sub_exit_d10_v,
                             )
                             t_exit = sub_t_exit
-                            ex_px = max(0.01, float(q_ev_stop.exit_exec_px))
+                            ex_px = max(0.01, stop_px_off)
                             exit_impact_extra_bp = max(0.0, float(q_ev_stop.exit_impact_rmb) / max(q_notional, 1e-6) * 1e4)
                             is_f5 = False
                             early_stopped = True

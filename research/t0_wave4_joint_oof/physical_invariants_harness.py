@@ -282,11 +282,29 @@ def _snapshot_causal_decisions(
         prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
         edge_is_base_spread_net=True, entry_base_px=10.01, bid1=9.99, ask1=10.01, last_px=10.00,
     )
+    spec_b_5m = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.00, limit_down_px=ld_d0, limit_up_px=lu_d0,
+        gross_edge_lcb_bp=65.0, horizon_minutes=5.0, d10_opp_rmb=800_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
+        edge_is_base_spread_net=True, entry_base_px=10.01, bid1=9.99, ask1=10.01, last_px=10.00,
+        horizon_tag="5m", expected_f5_tail_loss_bp=220.0,
+        realized_entry_base_px=(99999.0 if poison_future else 10.01),
+        realized_entry_sweep_extra_bp=(99999.0 if poison_future else 1.5),
+        realized_entry_d10_rmb=(99999.0 if poison_future else 800_000.0),
+        realized_exit_base_px=(99999.0 if poison_future else 10.065),
+        realized_exit_sweep_extra_bp=(99999.0 if poison_future else 1.5),
+    )
     spec_b = W4ConcaveSizingSpec(
         board="00", side="buy", ref_price=10.00, limit_down_px=ld_d0, limit_up_px=lu_d0,
         gross_edge_lcb_bp=80.0, horizon_minutes=15.0, d10_opp_rmb=800_000.0,
         prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
         edge_is_base_spread_net=True, entry_base_px=10.01, bid1=9.99, ask1=10.01, last_px=10.00,
+        horizon_tag="15m", expected_f5_tail_loss_bp=220.0,
+        realized_entry_base_px=(99999.0 if poison_future else 10.01),
+        realized_entry_sweep_extra_bp=(99999.0 if poison_future else 1.5),
+        realized_entry_d10_rmb=(99999.0 if poison_future else 800_000.0),
+        realized_exit_base_px=(99999.0 if poison_future else 10.08),
+        realized_exit_sweep_extra_bp=(99999.0 if poison_future else 1.5),
     )
     sig_a = CandidateSignal(
         date=day0, decision_at_ns=t0, info_available_at_ns=t0 - SECOND_NS,
@@ -311,6 +329,11 @@ def _snapshot_causal_decisions(
         suggested_order_rmb=35_000.0, ref_price=10.00, entry_exec_px=10.01, exit_exec_px=10.08,
         entry_snap_ns=dec_b + 3 * SECOND_NS, exit_snap_ns=dec_b + 15 * MINUTE_NS,
         entry_filled_ratio=1.0, w4_sizing_spec=spec_b,
+        w4_horizon_specs={"5m": spec_b_5m, "15m": spec_b},
+        w4_horizon_exec_meta={
+            "5m": {"exit_at_ns": dec_b + 5 * MINUTE_NS, "exit_snap_ns": dec_b + 5 * MINUTE_NS},
+            "15m": {"exit_at_ns": dec_b + 15 * MINUTE_NS, "exit_snap_ns": dec_b + 15 * MINUTE_NS},
+        },
     )
     fut_px = 99999.0 if poison_future else 9.99
     fut_ask = 99999.0 if poison_future else 10.01
@@ -365,7 +388,126 @@ def _snapshot_causal_decisions(
     )
     rep_evals_fresh = int(rep_fresh["summary"]["w4_rmb_replacement_evals"])
     rep_triggered_fresh = int(rep_fresh["summary"]["w4_rmb_replacement_triggered_count"])
+    rep_rejected_hyst_fresh = int(rep_fresh["summary"]["w4_rmb_replacement_rejected_hysteresis_count"])
     assert rep_evals_fresh >= 1, "L0-1 新鲜盘口换仓场景必须实际触发置换评估"
+    assert rep_triggered_fresh == 1, "L0-1 场景 B 多期限挑战者 B 必须不受 realized_* 毒值影响并触发换仓"
+
+    # 场景 C：内联 w4_bellman_checkpoints 在 sub_t_ns 之后的执行字段被注入 99999.0 毒值时决策逐位不变
+    spec_bm_5m = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.00, limit_down_px=ld_d0, limit_up_px=lu_d0,
+        gross_edge_lcb_bp=38.0, horizon_minutes=5.0, d10_opp_rmb=400_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
+        edge_is_base_spread_net=True, entry_base_px=10.01, bid1=9.99, ask1=10.01, last_px=10.00,
+        horizon_tag="5m", expected_f5_tail_loss_bp=220.0,
+    )
+    spec_bm_60m = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.00, limit_down_px=ld_d0, limit_up_px=lu_d0,
+        gross_edge_lcb_bp=48.0, horizon_minutes=60.0, d10_opp_rmb=400_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
+        edge_is_base_spread_net=True, entry_base_px=10.01, bid1=9.99, ask1=10.01, last_px=10.00,
+        horizon_tag="60m", expected_f5_tail_loss_bp=220.0,
+    )
+    bm_post_val = 99999.0 if poison_future else 10.00
+    bm_post_sw = 99999.0 if poison_future else 3.0
+    bm_post_d10 = 99999.0 if poison_future else 400_000.0
+    sig_bm = CandidateSignal(
+        date=day0, decision_at_ns=t0, info_available_at_ns=t0 - SECOND_NS,
+        exit_at_ns=t0 + 60 * MINUTE_NS, horizon_tag="60m", code="000001", market="XSHE",
+        board="00", pool_slice="CSI300", regime_source="unified_intraday", side="buy",
+        resid_edge_bp=48.0, resid_edge_lcb_bp=48.0, beta_h=1.0, beta_20d_mkt=1.0,
+        mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=48.0,
+        exec_mode="ioc_sweep", cost_est_bp=20.0, cost_ucb_bp=20.0, net_edge_lcb_bp=28.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=400_000.0,
+        suggested_order_rmb=40_000.0, ref_price=10.00, entry_exec_px=10.01, exit_exec_px=10.05,
+        entry_snap_ns=t0 + 3 * SECOND_NS, exit_snap_ns=t0 + 60 * MINUTE_NS,
+        entry_filled_ratio=1.0, w4_sizing_spec=spec_bm_60m,
+        w4_horizon_specs={"5m": spec_bm_5m, "60m": spec_bm_60m},
+        w4_horizon_exec_meta={
+            "5m": {"exit_at_ns": t0 + 5 * MINUTE_NS, "exit_snap_ns": t0 + 5 * MINUTE_NS},
+            "60m": {"exit_at_ns": t0 + 60 * MINUTE_NS, "exit_snap_ns": t0 + 60 * MINUTE_NS},
+        },
+        w4_expected_f5_tail_loss_bp_by_h={"5m": 220.0, "60m": 220.0},
+        w4_bellman_checkpoints=(
+            {
+                "sub_t_ns": t0 + 120 * SECOND_NS,
+                "clock_source": "unified_intraday",
+                "mark_price": 10.00,
+                "sub_pre_bid1": 9.99,
+                "sub_pre_ask1": 10.01,
+                "sub_spread_bp": 20.0,
+                "sub_pre_d10_opp_rmb": 400_000.0,
+                "sub_pre_sweep_25k_bp": 3.0,
+                "sub_pre_sweep_100k_bp": 12.0,
+                "ld_px": ld_d0,
+                "lu_px": lu_d0,
+                "sub_cont_map": {"15m": 25.0},
+                "sub_haz_map": {"15m": 0.01},
+                "c_sweep_now_bp": (99999.0 if poison_future else 1.0),
+                "c_maker_by_horizon_bp": (99999.0 if poison_future else 1.0),
+                "sub_exit_touch_px": bm_post_val,
+                "sub_exit_sweep_extra_bp": bm_post_sw,
+                "sub_exit_d10_rmb": bm_post_d10,
+                "sub_exit_locked_t3": False,
+                "f5_settle_px": bm_post_val,
+            },
+            {
+                "sub_t_ns": t0 + 240 * SECOND_NS,
+                "clock_source": "unified_intraday",
+                "mark_price": 10.00,
+                "sub_pre_bid1": 9.99,
+                "sub_pre_ask1": 10.01,
+                "sub_spread_bp": 20.0,
+                "sub_pre_d10_opp_rmb": 400_000.0,
+                "sub_pre_sweep_25k_bp": 3.0,
+                "sub_pre_sweep_100k_bp": 12.0,
+                "ld_px": ld_d0,
+                "lu_px": lu_d0,
+                "sub_cont_map": {"15m": -45.0},
+                "sub_haz_map": {"15m": 0.12},
+                "c_sweep_now_bp": (99999.0 if poison_future else 1.0),
+                "c_maker_by_horizon_bp": (99999.0 if poison_future else 1.0),
+                "sub_exit_touch_px": bm_post_val,
+                "sub_exit_sweep_extra_bp": bm_post_sw,
+                "sub_exit_d10_rmb": bm_post_d10,
+                "sub_exit_locked_t3": False,
+                "f5_settle_px": bm_post_val,
+            },
+        ),
+    )
+    ld_bm = DynamicT1RelayLedger(
+        current_date=day0,
+        initial_equity_rmb=INITIAL_EQUITY_RMB,
+        initial_free_cash_rmb=5_000_000.0,
+        initial_settled_shares={"000001": 9_500_000},
+        initial_marks={"000001": 10.00},
+        limit_up_prices={"000001": lu_d0},
+        limit_down_prices={"000001": ld_d0},
+        code_boards={"000001": "00"},
+        record_history=True,
+    )
+    res_bm = ld_bm.run_signal_stream(
+        trading_dates=[day0],
+        signals=[sig_bm],
+        daily_close_marks={day0: {"000001": 10.00}},
+        daily_limit_ups={day0: {"000001": lu_d0}},
+        daily_limit_downs={day0: {"000001": ld_d0}},
+        min_notional_mode="continuous_q_star",
+        enable_w4_waterfilling_q_star=True,
+    )
+    bellman_inline_stops = int(res_bm["summary"]["w4_inline_bellman_stops"])
+    assert bellman_inline_stops == 1 and len(ld_bm.w4_inline_bellman_eval_trace) == 2
+    bellman_decisions_sig = tuple(
+        (
+            int(r["sub_t_ns"]),
+            int(r["qty"]),
+            str(r["action"]),
+            str(r["reason"]),
+            round(float(r["c_sweep_live_bp"]), 10),
+            round(float(r["c_maker_live_bp"]), 10),
+            round(float(r["delta_v_rmb"]), 10),
+        )
+        for r in ld_bm.w4_inline_bellman_eval_trace
+    )
     return {
         "off_adm_0": bool(off_adm[0]),
         "allow_buy_0": bool(allow_b[0]),
@@ -384,6 +526,9 @@ def _snapshot_causal_decisions(
         "rep_triggered": int(rep_res["summary"]["w4_rmb_replacement_triggered_count"]),
         "rep_evals_fresh": rep_evals_fresh,
         "rep_triggered_fresh": rep_triggered_fresh,
+        "rep_rejected_hyst_fresh": rep_rejected_hyst_fresh,
+        "bellman_inline_stops": bellman_inline_stops,
+        "bellman_decisions_sig": bellman_decisions_sig,
         "sigs_count": len(sigs),
     }
 
@@ -411,6 +556,8 @@ def run_blackbox_future_poisoning_invariance_check(*, inject_leak: bool = False)
         "zero_diffs": True,
         "rep_evals_fresh": int(snap_a["rep_evals_fresh"]),
         "rep_triggered_fresh": int(snap_a["rep_triggered_fresh"]),
+        "bellman_inline_stops": int(snap_a["bellman_inline_stops"]),
+        "bellman_decisions_checked": len(snap_a["bellman_decisions_sig"]),
     }
 
 
@@ -1305,21 +1452,21 @@ def build_wave4_seam_attribution_table() -> dict[str, Any]:
         },
         {
             "cost_or_timing_item": "账簿内联 (h*(lambda_t), q*(lambda_t)) 与统一 fold_km (R1-P0-4)",
-            "label_layer": "开仓与盘中 Bellman 统一使用同一份折内 fold_km_h 预期尾损 E[L_F5(board, fold_km_h)]",
-            "optimizer_layer": "CandidateSignal 透传 w4_horizon_specs；同刻注水按 lam_rate*(h_min/h_ref)*C 联合选优 (h*(lambda_t), q*(lambda_t))，缺钱自动切短至高周转 3m/5m/15m",
-            "execution_ledger_layer": "账簿内联 Bellman 停时按实时成交股数 leg.remaining_shares 与实时 lambda_t 动态重估；双边税费 6.8bp 仅扣 1 次",
-            "deducted_count": "事前期望尾损 1 次；双边税费恰好 1 次",
-            "timestamp_rule": "t_release >= t_fill + ack_lag（>= 50ms）；t_exit = min(14:56:57, sub_t + 3s)",
+            "label_layer": "开仓与盘中 Bellman 统一使用同一份折内 fold_km_h 预期尾损 E[L_F5(board, fold_km_h)]；物理分离 <=sub_t_ns 事前盘口与 sub_t_ns+3s 执行字段",
+            "optimizer_layer": "CandidateSignal 透传 w4_horizon_specs；同刻注水按 lam_rate*(h_min/h_ref)*C 联合选优 (h*(lambda_t), q*(lambda_t))，返回纯事前 ex_ante_expected_net_pnl_rmb",
+            "execution_ledger_layer": "内联 w4_bellman_check 决策前按实时 leg.remaining_shares 与 <=sub_t_ns 盘口重算 c_sweep_live_bp / c_maker_live_bp，退出后再按 100% IOC 扫单 evaluate_q_execution_and_objective(calibrated_maker_cap_rmb=0.0) 与 sub_exit_touch_px/sweep/d10 同尺计价并钳制 [ld_px, lu_px]",
+            "deducted_count": "事前期望尾损 1 次；100% IOC 主动扫单冲击 1 次；双边税费恰好 1 次",
+            "timestamp_rule": "决策前严禁读 sub_t_ns+3s 执行字段；t_release >= t_fill + ack_lag（>= 50ms）；t_exit = min(14:56:57, sub_t + 3s)",
             "owner_module": "continuous_sizing.py / stopping_and_replacement.py / dynamic_t1_ledger.py / orchestrator.py",
         },
         {
             "cost_or_timing_item": "多老仓水线组合换仓 (R1-P0-5)",
             "label_layer": "实时按 [dec_ns-15s, dec_ns] 新鲜因果盘口重估老仓剩余边际净利与 IOC 平仓冲击",
-            "optimizer_layer": "按边际损失/释放现金水线升序排列全部合格老仓（取消 top-3 截断），贪心组合 1..k 只老仓最大化合计人民币净增量",
+            "optimizer_layer": "_eval_challenger_proj_gain 先剥离全部 realized_* 字段，严格读取纯 <=t0 的 allocations[i]['ex_ante_expected_net_pnl_rmb']；按水线升序组合 1..k 只老仓最大化合计净增量",
             "execution_ledger_layer": "仅当合计净增量 > switch_hysteresis_rmb 时同时触发 IOC 退出；待全部老仓 ack 释放后按真实 avail_b 以连续 q* 定量挑战者 B",
-            "deducted_count": "实时迟滞门控；资金守恒误差 < 1e-6 RMB",
-            "timestamp_rule": "挑战者发单 >= max(t_ack_a for a in S)",
-            "owner_module": "dynamic_t1_ledger.py / stopping_and_replacement.py",
+            "deducted_count": "实时迟滞门控；零 realized_* 前视泄漏；资金守恒误差 < 1e-6 RMB",
+            "timestamp_rule": "投影严格 <= dec_ns；挑战者发单 >= max(t_ack_a for a in S)",
+            "owner_module": "continuous_sizing.py / dynamic_t1_ledger.py / stopping_and_replacement.py",
         },
         {
             "cost_or_timing_item": "早期折 D_val 饥荒保护与收缩 LCB 兜底 (R1-P0-6)",
@@ -1341,8 +1488,8 @@ def build_wave4_seam_attribution_table() -> dict[str, Any]:
         },
         {
             "cost_or_timing_item": "Layer-0 物理证伪器 L0-1..L0-5 (R1-P0-8)",
-            "label_layer": "保留 L0-1 未来投毒不变性、L0-2 零 Alpha 三方恒等式、L0-3 AST 零命中与 V5 接缝表",
-            "optimizer_layer": "新增 L0-4 薄盘口永不误判 F5/hazard 与 L0-5 午休/90s 新鲜度/09:35:05 拥堵门/6 期限 beta_h",
+            "label_layer": "强化 L0-1（场景 B 多期限 w4_horizon_specs 注入 realized_* 99999.0 毒值 + 场景 C w4_bellman_checkpoints 执行字段 99999.0 毒值）、L0-2 零 Alpha 三方恒等式、L0-3 AST 零命中与 V5 接缝表",
+            "optimizer_layer": "保留 L0-4 薄盘口永不误判 F5/hazard 与 L0-5 午休/90s 新鲜度/09:35:05 拥堵门/6 期限 beta_h，新增内联 Bellman 100% IOC 扫单同尺与未来不变性单测",
             "execution_ledger_layer": "全量 6 套 pytest + ast-grep + check_guardrails --strict-tools + 7 冻结文件 SHA-256 零漂移验收",
             "deducted_count": "零容忍硬门控",
             "timestamp_rule": "I/O <= 2025-09-30；0 SQL / 0 SSH / 0 OOF",
@@ -1353,6 +1500,7 @@ def build_wave4_seam_attribution_table() -> dict[str, Any]:
         "schema": SEAM_TABLE_SCHEMA,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "wave": "wave4-route1-p0-v4",
+        "revision": "v2",
         "single_ledger_identity_tol_rmb": 1e-6,
         "conservation_tol_rmb": 1e-6,
         "ack_lag_ms_min": 50,
@@ -1385,7 +1533,7 @@ def write_wave4_seam_attribution_tables(out_dir: str | Path) -> tuple[Path, Path
         "# Wave 4 Route 1 P0 Engine v4 单页接缝归因表（V5 净室盲审基线）",
         "",
         f"- Schema: `{payload['schema']}`",
-        f"- Wave: `{payload['wave']}`",
+        f"- Wave: `{payload['wave']}` (`{payload['revision']}`)",
         "- 守恒与三方恒等式容差: `< 1e-6 RMB`",
         "- 最小回执延迟: `>= 50ms`；换仓盘口新鲜度硬窗: `[dec_ns - 15s, dec_ns]`；分钟侧车新鲜度上限: `90s`（同半日午休防火墙）",
         "- `D_val` 40%/1d/60% 切分门: `>= 18` 个唯一交易日（更短早期折固定 80 轮无早停复用）；早盘静态代表上限: `<= 24`",

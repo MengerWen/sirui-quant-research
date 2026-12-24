@@ -1421,6 +1421,13 @@ def test_inv7_w4_wakeup_zero_t0_plus_3s_sweep_leakage(tmp_path: Path) -> None:
                 if isinstance(hv, dict) else hv
                 for hk, hv in hsp.items()
             }
+        bcks = cleaned.get("w4_bellman_checkpoints")
+        if isinstance(bcks, (list, tuple)):
+            cleaned["w4_bellman_checkpoints"] = [
+                {ck_k: ck_v for ck_k, ck_v in ck_item.items() if ck_k != "sub_exit_sweep_extra_bp"}
+                if isinstance(ck_item, dict) else ck_item
+                for ck_item in bcks
+            ]
         return cleaned
 
     base_sigs = [asdict(s) for s in results["baseline"]["signals"]]
@@ -2438,3 +2445,229 @@ def test_r1_p0_5_multi_incumbent_waterline_replacement() -> None:
     )
     assert res_no["summary"]["w4_rmb_replacement_triggered_count"] == 0
     assert res_no["summary"]["max_conservation_err_rmb"] < 1e-6
+
+
+def test_v1_inline_bellman_stop_ioc_sweep_identity_and_future_invariance() -> None:
+    """B1/B2 对抗性单测：事前 ex_ante_expected_net_pnl_rmb 零前视 + 内联 Bellman 动态重算与 100% IOC 同尺恒等式。"""
+    from dataclasses import replace as _replace
+    from research.t0_relay_ledger.dynamic_t1_ledger import DEFAULT_ACK_LAG_NS, W4ConcaveSizingSpec
+    from research.t0_wave4_joint_oof.continuous_sizing import (
+        build_stock_ex_ante_sweep_curve,
+        evaluate_q_execution_and_objective,
+        solve_batch_waterfilling_q_star,
+    )
+
+    # --- B1: 多期限与单期限 ex_ante_expected_net_pnl_rmb 对 realized_* 毒值完全不变 ---
+    base_5m = W4ConcaveSizingSpec(
+        board="00", side="buy", ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+        gross_edge_lcb_bp=40.0, horizon_minutes=5.0, d10_opp_rmb=400_000.0,
+        prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
+        edge_is_base_spread_net=True, entry_base_px=10.01, bid1=9.99, ask1=10.01, last_px=10.0,
+        horizon_tag="5m", expected_f5_tail_loss_bp=220.0,
+        realized_entry_base_px=10.01, realized_entry_sweep_extra_bp=2.0,
+        realized_entry_d10_rmb=400_000.0, realized_exit_base_px=10.05,
+    )
+    base_15m = _replace(base_5m, gross_edge_lcb_bp=55.0, horizon_minutes=15.0, horizon_tag="15m", realized_exit_base_px=10.065)
+    pois_5m = _replace(
+        base_5m, realized_entry_base_px=99999.0, realized_entry_sweep_extra_bp=99999.0,
+        realized_entry_d10_rmb=99999.0, realized_exit_base_px=99999.0,
+    )
+    pois_15m = _replace(
+        base_15m, realized_entry_base_px=99999.0, realized_entry_sweep_extra_bp=99999.0,
+        realized_entry_d10_rmb=99999.0, realized_exit_base_px=99999.0,
+    )
+    mh_clean = solve_batch_waterfilling_q_star(
+        [{"code": "000001", "spec": base_15m, "horizon_specs": {"5m": base_5m, "15m": base_15m}, "uncommitted_sellable_shares": 100_000}],
+        avail_purchasing_power_rmb=200_000.0,
+    )["allocations"][0]
+    mh_pois = solve_batch_waterfilling_q_star(
+        [{"code": "000001", "spec": pois_15m, "horizon_specs": {"5m": pois_5m, "15m": pois_15m}, "uncommitted_sellable_shares": 100_000}],
+        avail_purchasing_power_rmb=200_000.0,
+    )["allocations"][0]
+    assert mh_clean["q_star"] > 0 and mh_clean["q_star"] == mh_pois["q_star"]
+    assert mh_clean["ex_ante_expected_net_pnl_rmb"] == mh_pois["ex_ante_expected_net_pnl_rmb"]
+    assert mh_clean["eval_result"].expected_net_pnl_rmb != mh_pois["eval_result"].expected_net_pnl_rmb
+
+    sh_clean = solve_batch_waterfilling_q_star(
+        [{"code": "000001", "spec": base_15m, "uncommitted_sellable_shares": 100_000}],
+        avail_purchasing_power_rmb=200_000.0,
+    )["allocations"][0]
+    sh_pois = solve_batch_waterfilling_q_star(
+        [{"code": "000001", "spec": pois_15m, "uncommitted_sellable_shares": 100_000}],
+        avail_purchasing_power_rmb=200_000.0,
+    )["allocations"][0]
+    assert sh_clean["q_star"] > 0 and sh_clean["q_star"] == sh_pois["q_star"]
+    assert sh_clean["ex_ante_expected_net_pnl_rmb"] == sh_pois["ex_ante_expected_net_pnl_rmb"]
+    assert sh_clean["eval_result"].expected_net_pnl_rmb != sh_pois["eval_result"].expected_net_pnl_rmb
+
+    # --- B2 (i): sub_t_ns + 3s 执行字段投毒（含锁板变体）下内联决策逐位不变 ---
+    day_s = "2024-06-24"
+    t0 = 10 * 3600 * 1_000_000_000
+    t_ck_hold = t0 + 120 * 1_000_000_000
+    t_ck_exit = t0 + 240 * 1_000_000_000
+    t_ex_60m = t0 + 3600 * 1_000_000_000
+    sw_curve = build_stock_ex_ante_sweep_curve(4.0, 18.0, 200_000.0, base_half_spread_bp=10.0)
+    assert sw_curve is not None
+    sw_xs = tuple(float(v) for v in sw_curve[0])
+    sw_ys = tuple(float(v) for v in sw_curve[1])
+
+    def _run_bm_case(
+        *,
+        side: str,
+        free_cash_rmb: float,
+        max_entry_notional_rmb: float,
+        touch_px: float,
+        exit_sweep_bp: float,
+        exit_d10_rmb: float,
+        poison_post_t3: bool,
+        locked_t3_variant: bool = False,
+        bogus_static_c_sweep: float = 999.0,
+        entry_base_px: float | None = None,
+    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        eb = entry_base_px if entry_base_px is not None else (10.01 if side == "buy" else 9.99)
+        sp_5m = W4ConcaveSizingSpec(
+            board="00", side=side, ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+            gross_edge_lcb_bp=40.0, horizon_minutes=5.0, d10_opp_rmb=200_000.0,
+            prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
+            max_entry_notional_rmb=max_entry_notional_rmb,
+            edge_is_base_spread_net=True, entry_base_px=eb, bid1=9.99, ask1=10.01, last_px=10.0,
+            book_entry_curve_xs=sw_xs, book_entry_curve_ys=sw_ys,
+            book_exit_curve_xs=sw_xs, book_exit_curve_ys=sw_ys,
+            horizon_tag="5m", expected_f5_tail_loss_bp=220.0,
+        )
+        sp_60m = _replace(sp_5m, gross_edge_lcb_bp=55.0, horizon_minutes=60.0, horizon_tag="60m")
+        post_touch = 99999.0 if poison_post_t3 else touch_px
+        post_sw = 99999.0 if poison_post_t3 else exit_sweep_bp
+        post_d10 = 99999.0 if poison_post_t3 else exit_d10_rmb
+        post_f5_px = 99999.0 if poison_post_t3 else (10.05 if locked_t3_variant else None)
+        ck_base = {
+            "clock_source": "unified_intraday",
+            "mark_price": 10.0,
+            "sub_pre_bid1": 9.99,
+            "sub_pre_ask1": 10.01,
+            "sub_spread_bp": 20.0,
+            "sub_pre_d10_opp_rmb": 200_000.0,
+            "sub_pre_sweep_25k_bp": 4.0,
+            "sub_pre_sweep_100k_bp": 18.0,
+            "ld_px": 9.0,
+            "lu_px": 11.0,
+            "c_sweep_now_bp": bogus_static_c_sweep,
+            "c_maker_by_horizon_bp": bogus_static_c_sweep,
+            "sub_exit_touch_px": post_touch,
+            "sub_exit_sweep_extra_bp": post_sw,
+            "sub_exit_d10_rmb": post_d10,
+            "sub_exit_locked_t3": locked_t3_variant,
+            "f5_settle_date": ("2024-06-25" if locked_t3_variant else None),
+            "f5_settle_clock_ns": ((9 * 3600 + 35 * 60) * 1_000_000_000 if locked_t3_variant else None),
+            "f5_settle_px": post_f5_px,
+        }
+        sig_bm = CandidateSignal(
+            date=day_s, decision_at_ns=t0, info_available_at_ns=t0 - 1_000_000_000,
+            exit_at_ns=t_ex_60m, horizon_tag="60m", code="000001", market="XSHE", board="00",
+            pool_slice="CSI300", regime_source="unified_intraday", side=side,
+            resid_edge_bp=55.0, resid_edge_lcb_bp=55.0, beta_h=1.0, beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0, mkt_drift_lcb_bp=0.0, mkt_drift_ucb_bp=0.0, gross_edge_lcb_bp=55.0,
+            exec_mode="ioc_sweep", cost_est_bp=20.0, cost_ucb_bp=20.0, net_edge_lcb_bp=35.0,
+            prior_20d_3m_turnover_med_rmb=5_000_000.0, pre_opp_l2_depth_rmb=200_000.0,
+            suggested_order_rmb=35_000.0, ref_price=10.0, entry_exec_px=eb, exit_exec_px=touch_px,
+            order_limit_px=(10.2 if side == "buy" else 9.8),
+            w4_sizing_spec=sp_60m,
+            w4_horizon_specs={"5m": sp_5m, "60m": sp_60m},
+            w4_horizon_exec_meta={
+                "5m": {"exit_at_ns": t0 + 300 * 1_000_000_000, "exit_snap_ns": t0 + 300 * 1_000_000_000},
+                "60m": {"exit_at_ns": t_ex_60m, "exit_snap_ns": t_ex_60m},
+            },
+            w4_expected_f5_tail_loss_bp_by_h={"5m": 220.0, "60m": 220.0},
+            w4_bellman_checkpoints=(
+                {**ck_base, "sub_t_ns": t_ck_hold, "sub_cont_map": {"15m": 30.0}, "sub_haz_map": {"15m": 0.01}},
+                {**ck_base, "sub_t_ns": t_ck_exit, "sub_cont_map": {"15m": -45.0}, "sub_haz_map": {"15m": 0.12}},
+            ),
+        )
+        ld_bm = DynamicT1RelayLedger(
+            current_date=day_s, initial_equity_rmb=90_000_000.0 + free_cash_rmb,
+            initial_free_cash_rmb=free_cash_rmb,
+            initial_settled_shares={"000001": 9_000_000},
+            initial_marks={"000001": 10.0},
+            limit_up_prices={"000001": 11.0},
+            limit_down_prices={"000001": 9.0},
+            code_boards={"000001": "00"},
+            ack_lag_ns=DEFAULT_ACK_LAG_NS,
+            record_history=True,
+        )
+        res = ld_bm.run_signal_stream(
+            trading_dates=[day_s], signals=[sig_bm],
+            daily_close_marks={day_s: {"000001": 10.0}},
+            daily_limit_ups={day_s: {"000001": 11.0}},
+            daily_limit_downs={day_s: {"000001": 9.0}},
+            enable_w4_waterfilling_q_star=True,
+        )
+        return res, ld_bm.w4_inline_bellman_eval_trace
+
+    def _dec_sig(tr: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+        return [
+            (r["sub_t_ns"], r["qty"], r["action"], r["reason"], r["c_sweep_live_bp"], r["c_maker_live_bp"], r["delta_v_rmb"])
+            for r in tr
+        ]
+
+    res_buy_clean, tr_buy_clean = _run_bm_case(
+        side="buy", free_cash_rmb=5_000_000.0, max_entry_notional_rmb=1_000_000.0,
+        touch_px=9.98, exit_sweep_bp=15.0, exit_d10_rmb=200_000.0, poison_post_t3=False,
+    )
+    res_buy_pois, tr_buy_pois = _run_bm_case(
+        side="buy", free_cash_rmb=5_000_000.0, max_entry_notional_rmb=1_000_000.0,
+        touch_px=9.98, exit_sweep_bp=15.0, exit_d10_rmb=200_000.0, poison_post_t3=True,
+    )
+    res_buy_lck, tr_buy_lck = _run_bm_case(
+        side="buy", free_cash_rmb=5_000_000.0, max_entry_notional_rmb=1_000_000.0,
+        touch_px=9.98, exit_sweep_bp=15.0, exit_d10_rmb=200_000.0, poison_post_t3=False, locked_t3_variant=True,
+    )
+    assert res_buy_clean["summary"]["w4_inline_bellman_stops"] == 1
+    assert res_buy_pois["summary"]["w4_inline_bellman_stops"] == 1
+    assert res_buy_lck["summary"]["w4_inline_bellman_stops"] == 1
+    assert _dec_sig(tr_buy_clean) == _dec_sig(tr_buy_pois)
+    assert _dec_sig(tr_buy_clean) == _dec_sig(tr_buy_lck)
+
+    # --- B2 (ii): c_sweep_live_bp 随实时 leg.remaining_shares 缩放，忽略静态 999.0 ---
+    _res_small, tr_small = _run_bm_case(
+        side="buy", free_cash_rmb=12_000.0, max_entry_notional_rmb=1_000_000.0,
+        touch_px=9.98, exit_sweep_bp=15.0, exit_d10_rmb=200_000.0, poison_post_t3=False,
+    )
+    q_small = int(tr_small[0]["qty"])
+    q_large = int(tr_buy_clean[0]["qty"])
+    cs_small = float(tr_small[0]["c_sweep_live_bp"])
+    cs_large = float(tr_buy_clean[0]["c_sweep_live_bp"])
+    assert 0 < q_small < q_large
+    assert 0.0 < cs_small < cs_large < 999.0
+
+    # --- B2 (iii): 买卖双侧内联 Bellman 100% IOC 止损成交价与净 PnL 与 evaluate_q_execution_and_objective 误差 < 1e-6 RMB ---
+    for side_chk, touch_chk in (("buy", 9.98), ("sell", 10.02)):
+        res_s, tr_s = _run_bm_case(
+            side=side_chk, free_cash_rmb=5_000_000.0, max_entry_notional_rmb=1_000_000.0,
+            touch_px=touch_chk, exit_sweep_bp=15.0, exit_d10_rmb=200_000.0, poison_post_t3=False,
+        )
+        exit_rec = tr_s[-1]
+        assert exit_rec["action"] == "exit" and exit_rec["stop_exec_px"] is not None
+        stop_px = float(exit_rec["stop_exec_px"])
+        qty_s = int(exit_rec["qty"])
+        if side_chk == "buy":
+            assert stop_px < touch_chk
+        else:
+            assert stop_px > touch_chk
+        ref_spec = W4ConcaveSizingSpec(
+            board="00", side=side_chk, ref_price=10.0, limit_down_px=9.0, limit_up_px=11.0,
+            gross_edge_lcb_bp=55.0, horizon_minutes=60.0, d10_opp_rmb=200_000.0,
+            prior_20d_3m_turnover_med_rmb=5_000_000.0, phi=0.70, base_half_spread_bp=10.0,
+            calibrated_maker_cap_rmb=0.0, maker_exit_curve_xs=None, maker_exit_curve_ys=None,
+            edge_is_base_spread_net=True, entry_base_px=(10.01 if side_chk == "buy" else 9.99),
+            bid1=9.99, ask1=10.01, last_px=10.0,
+            book_entry_curve_xs=sw_xs, book_entry_curve_ys=sw_ys,
+            book_exit_curve_xs=sw_xs, book_exit_curve_ys=sw_ys,
+            realized_exit_base_px=touch_chk, realized_exit_sweep_extra_bp=15.0,
+        )
+        ev_ref = evaluate_q_execution_and_objective(
+            spec=ref_spec, qty=qty_s, exit_base_px=touch_chk,
+            use_realized_entry_sweep=False, use_realized_exit_sweep=True,
+        )
+        assert abs(stop_px - float(ev_ref.exit_exec_px)) < 1e-12
+        assert abs(float(res_s["summary"]["pure_t0_net_pnl_rmb"]) - float(ev_ref.expected_net_pnl_rmb)) < 1e-6
+        assert float(res_s["summary"]["max_conservation_err_rmb"]) < 1e-6
