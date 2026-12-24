@@ -377,12 +377,16 @@ class FillEvent:
                     f"非 F5 成交回报时延违约（严禁 ack_lag_ns <= 0）: send={t_send}, fill={t_fill}, ack={t_ack}"
                 )
         else:
-            if self.f5_settle_date is None or self.f5_settle_clock_ns is None or self.f5_settle_px is None:
-                raise ValueError("F5 锁死事件必须提供 f5_settle_date / f5_settle_clock_ns / f5_settle_px")
-            validate_iso_date(str(self.f5_settle_date))
-            _require_int_ns(self.f5_settle_clock_ns, "f5_settle_clock_ns")
-            if not (math.isfinite(float(self.f5_settle_px)) and float(self.f5_settle_px) > 0.0):
-                raise ValueError("f5_settle_px 必须为有限正数")
+            if self.f5_settle_date is None and self.f5_settle_px is None:
+                if self.f5_settle_clock_ns is not None:
+                    _require_int_ns(self.f5_settle_clock_ns, "f5_settle_clock_ns")
+            else:
+                if self.f5_settle_date is None or self.f5_settle_clock_ns is None or self.f5_settle_px is None:
+                    raise ValueError("F5 锁死事件必须提供 f5_settle_date / f5_settle_clock_ns / f5_settle_px")
+                validate_iso_date(str(self.f5_settle_date))
+                _require_int_ns(self.f5_settle_clock_ns, "f5_settle_clock_ns")
+                if not (math.isfinite(float(self.f5_settle_px)) and float(self.f5_settle_px) > 0.0):
+                    raise ValueError("f5_settle_px 必须为有限正数")
         if int(self.filled_shares) > 0 and not (math.isfinite(float(self.fill_px)) and float(self.fill_px) > 0.0):
             raise ValueError("有成交回报的 fill_px 必须有限且为正")
         if not (math.isfinite(float(self.fee_rmb)) and float(self.fee_rmb) >= 0.0):
@@ -2779,9 +2783,9 @@ class DynamicT1RelayLedger:
             leg.reserved_exit_shares += order.qty
             self.reserved_buy_first_exit_shares[c] = self.reserved_buy_first_exit_shares.get(c, 0) + order.qty
             leg.f5_locked = True
-            leg.f5_settle_date = str(ev.f5_settle_date)
-            leg.f5_settle_clock_ns = int(ev.f5_settle_clock_ns)  # type: ignore[arg-type]
-            leg.f5_settle_px = float(ev.f5_settle_px)  # type: ignore[arg-type]
+            leg.f5_settle_date = None if ev.f5_settle_date is None else str(ev.f5_settle_date)
+            leg.f5_settle_clock_ns = None if ev.f5_settle_clock_ns is None else int(ev.f5_settle_clock_ns)
+            leg.f5_settle_px = None if ev.f5_settle_px is None else float(ev.f5_settle_px)
             self.f5_locked_events += 1
             st_bf = self._side_stats["buy_first"]
             st_bf["f5_locked_count"] += 1
@@ -3251,9 +3255,9 @@ class DynamicT1RelayLedger:
             # F5 涨停买不回：买回准备金与互斥锁跨夜保持不释放
             order.is_f5_locked = True
             leg.f5_locked = True
-            leg.f5_settle_date = str(ev.f5_settle_date)
-            leg.f5_settle_clock_ns = int(ev.f5_settle_clock_ns)  # type: ignore[arg-type]
-            leg.f5_settle_px = float(ev.f5_settle_px)  # type: ignore[arg-type]
+            leg.f5_settle_date = None if ev.f5_settle_date is None else str(ev.f5_settle_date)
+            leg.f5_settle_clock_ns = None if ev.f5_settle_clock_ns is None else int(ev.f5_settle_clock_ns)
+            leg.f5_settle_px = None if ev.f5_settle_px is None else float(ev.f5_settle_px)
             self.f5_locked_events += 1
             st_sf = self._side_stats["sell_first"]
             st_sf["f5_locked_count"] += 1
@@ -5848,7 +5852,12 @@ class DynamicT1RelayLedger:
                 if sig.is_exit_f5_locked and not is_f5_retry:
                     s_date_opt = sig.f5_settle_date
                     s_clk = int(sig.f5_settle_clock_ns if sig.f5_settle_clock_ns is not None else CLOSE_PM)
-                    s_px = float(sig.f5_settle_px if sig.f5_settle_px is not None else self.last_mark_px[leg.code])
+                    s_px_raw = sig.f5_settle_px
+                    s_px = (
+                        float(s_px_raw)
+                        if (s_px_raw is not None and math.isfinite(float(s_px_raw)) and float(s_px_raw) > 0.0)
+                        else float(self.last_mark_px[leg.code])
+                    )
                     t_fill_abs = ts_abs + 1_000_000
                     if sig.exit_snap_ns is not None:
                         t_fill_abs = max(t_fill_abs, _offset(sig.date) + int(sig.exit_snap_ns))
@@ -5866,7 +5875,7 @@ class DynamicT1RelayLedger:
                         fee_rmb=0.0,
                         is_f5_locked=True,
                         f5_settle_date=(str(s_date_opt) if s_date_opt is not None else None),
-                        f5_settle_clock_ns=s_clk,
+                        f5_settle_clock_ns=(s_clk if s_date_opt is not None else None),
                         f5_settle_px=(float(s_px) if s_date_opt is not None else None),
                     )
                     _push(t_fill_abs, _PHASE_FILL_EXCH, "fill", (fev, lid, sig))

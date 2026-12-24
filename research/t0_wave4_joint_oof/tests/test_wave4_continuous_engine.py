@@ -4284,3 +4284,89 @@ def test_corp_actions_and_monthly_rebalance_exact_share_and_side_conservation() 
     assert res2["summary"]["four_column_reconciliation_err_rmb"] < 1e-6
     assert res2["summary"]["account_total_four_col_reconciliation_err_rmb"] < 1e-6
     assert res2["summary"]["by_side"]["d1_summary"]["side_reconciliation_err_rmb"] < 1e-6
+
+    # (iii) 窗口末日右截尾未开板 F5 锁死腿（f5_settle_date/clock_ns/px 全为 None）保持锁仓盯市且四项对账闭合；半残缺事件仍硬拒
+    ld_u = DynamicT1RelayLedger(
+        current_date="2024-06-27",
+        initial_equity_rmb=250_000.0,
+        initial_free_cash_rmb=50_000.0,
+        initial_settled_shares={"000001": 10_000, "000002": 10_000},
+        initial_marks={"000001": 10.0, "000002": 10.0},
+        limit_up_prices={"000001": 11.0, "000002": 11.0},
+        limit_down_prices={"000001": 9.0, "000002": 9.0},
+        code_boards={"000001": "00", "000002": "00"},
+    )
+    t_dec_u = 10 * 3600 * SECOND
+    sigs_u = [
+        CandidateSignal(
+            date="2024-06-27",
+            decision_at_ns=t_dec_u,
+            info_available_at_ns=t_dec_u,
+            exit_at_ns=t_dec_u + 1800 * SECOND,
+            horizon_tag="30m",
+            code=c,
+            market="XSHE",
+            board="00",
+            pool_slice="CSI1000",
+            regime_source="grid18",
+            side=sd,
+            resid_edge_bp=25.0,
+            resid_edge_lcb_bp=25.0,
+            beta_h=1.0,
+            beta_20d_mkt=1.0,
+            mkt_drift_bp=0.0,
+            mkt_drift_lcb_bp=0.0,
+            mkt_drift_ucb_bp=0.0,
+            gross_edge_lcb_bp=25.0,
+            exec_mode="ioc_sweep",
+            cost_est_bp=5.0,
+            cost_ucb_bp=5.0,
+            net_edge_lcb_bp=20.0,
+            prior_20d_3m_turnover_med_rmb=10_000_000.0,
+            pre_opp_l2_depth_rmb=10_000_000.0,
+            suggested_order_rmb=20_000.0,
+            ref_price=10.0,
+            entry_exec_px=10.0,
+            exit_exec_px=10.0,
+            order_limit_px=(10.20 if sd == "buy" else 9.80),
+            exit_ref_price=10.0,
+            is_exit_f5_locked=True,
+            f5_settle_date=None,
+            f5_settle_clock_ns=None,
+            f5_settle_px=None,
+        )
+        for c, sd in (("000001", "buy"), ("000002", "sell"))
+    ]
+    res3 = ld_u.run_signal_stream(
+        trading_dates=["2024-06-27"],
+        signals=sigs_u,
+        daily_close_marks={"2024-06-27": {"000001": 9.0, "000002": 11.0}},
+        daily_limit_ups={"2024-06-27": {"000001": 11.0, "000002": 11.0}},
+        daily_limit_downs={"2024-06-27": {"000001": 9.0, "000002": 9.0}},
+        strict_audit_each_day=True,
+    )
+    assert res3["summary"]["unresolved_open_legs"] == 2
+    assert res3["summary"]["f5_locked_events"] == 2
+    assert ld_u.assert_exact_spot_mv_audit() < 1e-6
+    assert res3["summary"]["max_conservation_err_rmb"] < 1e-6
+    assert res3["summary"]["four_column_reconciliation_err_rmb"] < 1e-6
+    assert res3["summary"]["account_total_four_col_reconciliation_err_rmb"] < 1e-6
+    assert res3["summary"]["by_side"]["d1_summary"]["side_reconciliation_err_rmb"] < 1e-6
+
+    with pytest.raises(ValueError, match="F5 锁死事件必须提供"):
+        FillEvent(
+            order_id="bad_f5",
+            leg_role="buy_first_exit",
+            code="000001",
+            side="sell",
+            t_order_send_ns=t_dec_u,
+            t_fill_exch_ns=t_dec_u + 1_000_000,
+            t_ack_ns=t_dec_u + 51_000_000,
+            filled_shares=0,
+            fill_px=0.0,
+            fee_rmb=0.0,
+            is_f5_locked=True,
+            f5_settle_date="2024-06-28",
+            f5_settle_clock_ns=None,
+            f5_settle_px=10.0,
+        )
