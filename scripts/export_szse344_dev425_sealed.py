@@ -29,15 +29,21 @@ if ALGOBENCH_SRC.is_dir() and str(ALGOBENCH_SRC) not in sys.path:
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
+if Path("/usr/lib/python3/dist-packages").is_dir() and "/usr/lib/python3/dist-packages" not in sys.path:
+    sys.path.append("/usr/lib/python3/dist-packages")
 
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 from research.t0_eval_fixture.dev_catalog import DEV_MAX_DATE, assert_zero_security_codes
-from research.t0_eval_fixture.experiment import read_bytes
 
 UNLOCK_093505_NS = ((9 * 60 + 35) * 60 + 5) * 1_000_000_000
+SZSE344_COLLECTION_PATH = Path(
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/"
+    "szse-incremental-completion-20261101/result-collection-final.json"
+)
+SZSE344_COLLECTION_SHA256 = "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6"
 DEFAULT_OUT_DIR = Path("/home/wangly/hdd-store/outputs/sirui/published/t0fp-anchor/szse344-dev425-20261225")
 DEFAULT_SCRATCH_DIR = Path("/tmp/wangly-t0fp-szse344-export")
 EXPECTED_SZSE344_COLS = 344
@@ -117,12 +123,16 @@ def _open_szse344_dev_collection_preopen_filtered(hot_root: Path, max_date: str)
     from algobench.formal_corrected344_manifest import CURRENT_METHOD_SCOPE, load_corrected344_manifest
     from algobench.formal_factor_collection import FactorCollection, content_hash
     from algobench.formal_factor_run_schedule import ReceiptStore
-    from prepare_szse344_model_inputs import COLLECTION, COLLECTION_SHA
 
     max_d = str(max_date)[:10]
     if max_d > DEV_MAX_DATE:
         raise ValueError(f"max_date 不得超过开发期上界 {DEV_MAX_DATE}: {max_d}")
-    raw_doc = json.loads(read_bytes(dict(path=str(COLLECTION), sha256=COLLECTION_SHA)))
+    raw_coll_bytes = SZSE344_COLLECTION_PATH.read_bytes()
+    if _sha256_bytes(raw_coll_bytes) != SZSE344_COLLECTION_SHA256:
+        raise RuntimeError(
+            f"SZSE-344 collection.json SHA-256 不符: actual={_sha256_bytes(raw_coll_bytes)} != expected={SZSE344_COLLECTION_SHA256}"
+        )
+    raw_doc = json.loads(raw_coll_bytes.decode("utf-8"))
     raw_body = {k: v for k, v in raw_doc.items() if k != "content_sha256"}
     if raw_doc.get("schema_version") != "factor-result-collection-v1" or content_hash(raw_body) != raw_doc.get("content_sha256"):
         raise RuntimeError("SZSE-344 原始集合清单内容哈希校验失败")
