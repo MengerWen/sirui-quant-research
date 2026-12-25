@@ -27,7 +27,6 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pyarrow as pa
-import pyarrow.parquet as pq
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for _p in (REPO_ROOT, REPO_ROOT / "scripts", REPO_ROOT / "因子" / "algobench" / "src"):
@@ -61,7 +60,6 @@ from research.t0_modular.contracts import (
     classify_session_bucket,
 )
 from research.t0_modular.m1_panel_clock import (
-    build_data_funnel,
     detect_valid_two_sided_book,
     stratified_unbiased_subsample,
 )
@@ -358,11 +356,12 @@ def _read_sidecar_day(
     cache_dir: Path,
     day: str,
     mkt_prefix_filter: tuple[str, ...],
+    cat: DevSealedCatalog,
 ) -> dict[str, dict[str, Any]]:
     pq_path = cache_dir / f"{day}.parquet"
     if not pq_path.is_file():
         raise FileNotFoundError(f"缺少 09:35:05 v5 全截面锚点分片: {pq_path}")
-    tbl = pq.read_table(pq_path)
+    tbl = cat.read_parquet(pq_path, partition_date=day, date_col="date")
     codes = [str(c).zfill(6) for c in tbl["code"].to_pylist()]
     dec = tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
     av_max = tbl["max_feature_available_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
@@ -371,9 +370,13 @@ def _read_sidecar_day(
         raise AssertionError(f"sidecar {day}: decision_at_ns != 09:35:05")
     if not np.all(av_max <= OPENING_ANCHOR_SLOT_V5_NS):
         raise AssertionError(f"sidecar {day}: max_feature_available_at_ns > 09:35:05")
-    bad_nx = (nx_av != 0) & (nx_av <= OPENING_ANCHOR_SLOT_V5_NS)
-    if np.any(bad_nx):
-        raise AssertionError(f"sidecar {day}: entry_next_snap_avail_ns <= 09:35:05")
+    locf_min_avail_ns = OPENING_ANCHOR_SLOT_V5_NS - 120 * 1_000_000_000
+    next_snap_max_avail_ns = OPENING_ANCHOR_SLOT_V5_NS + 60 * 1_000_000_000
+    is_empty = nx_av == 0
+    is_fresh_next = (nx_av > OPENING_ANCHOR_SLOT_V5_NS) & (nx_av <= next_snap_max_avail_ns)
+    is_locf_resting = (nx_av >= locf_min_avail_ns) & (nx_av <= OPENING_ANCHOR_SLOT_V5_NS)
+    if np.any(~(is_empty | is_fresh_next | is_locf_resting)):
+        raise AssertionError(f"sidecar {day}: entry_next_snap_avail_ns 违背三态契约")
 
     cols_np = {c: tbl[c].to_numpy(zero_copy_only=False) for c in ("open5m_timely_stock", "state_flags", *SNAP_SIDECAR_OVERRIDE_COLS)}
     out: dict[str, dict[str, Any]] = {}
@@ -552,7 +555,7 @@ def _load_single_market_full(
                         timely_stock_by_code[cs] = True
 
                 # 读取 sealed 09:35:05 v5 全截面 sidecar 分片
-                sc_map = _read_sidecar_day(open093505_cache_dir, d_s, mkt_prefixes)
+                sc_map = _read_sidecar_day(open093505_cache_dir, d_s, mkt_prefixes, cat)
                 sc_pairs = [(cs, row_3500_by_code[cs], sc_map[cs]) for cs in sorted(sc_map.keys()) if cs in row_3500_by_code]
                 n_sc = len(sc_pairs)
                 n_tot = n_sub + n_sc

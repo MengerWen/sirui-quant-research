@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from typing import Sequence
 
@@ -285,101 +287,139 @@ def collect_dates(
     env = dict(os.environ)
     env["SIRUI_STAGE0_SQL_WORKERS"] = str(int(sql_workers))
 
-    for idx, day in enumerate(dates, start=1):
+    locf_min_avail_ns = OPENING_ANCHOR_SLOT_V5_NS - 120 * 1_000_000_000
+    next_snap_max_avail_ns = OPENING_ANCHOR_SLOT_V5_NS + 60 * 1_000_000_000
+
+    # Prefetch S3 daily request metadata 2 days ahead while C++ queries Doris.
+    pending_dates: list[str] = []
+    for day in dates:
         out_pq = cache_dir / f"{day}.parquet"
-        if out_pq.is_file() and day in day_to_sha:
-            if _file_sha256(out_pq) == day_to_sha[day]:
-                skipped_cached += 1
-                continue
+        if out_pq.is_file() and day in day_to_sha and _file_sha256(out_pq) == day_to_sha[day]:
+            skipped_cached += 1
+        else:
+            pending_dates.append(day)
 
-        t0 = time.monotonic()
-        req, sorted_codes, timely_map = _build_day_request(day, s3, cat)
-        with tempfile.NamedTemporaryFile(prefix=f"open093505_{day}_", suffix=".bin", delete=False) as tf:
-            tmp_bin = Path(tf.name)
-        try:
-            proc = subprocess.run(
-                [
-                    str(collector_bin),
-                    "--v5-open093505",
-                    str(int(threads)),
-                    str(tmp_bin),
-                    str(prepared_mysql),
-                ],
-                input=json.dumps(req),
-                text=True,
-                capture_output=True,
-                cwd=str(REPO_ROOT),
-                env=env,
-                check=False,
-            )
-            if proc.returncode != 0:
-                raise RuntimeError(
-                    f"C++ open093505 collector failed for {day} (rc={proc.returncode}): {proc.stderr.strip()}"
+    tls = threading.local()
+
+    def _prefetch_req(d_str: str) -> tuple[str, dict, list[str], dict[str, int]]:
+        cli = getattr(tls, "s3", None)
+        if cli is None:
+            cli = make_wave4_readonly_s3(None, bucket="wenjie", max_bytes=256 * 1024 * 1024)
+            tls.s3 = cli
+        req_d, codes_d, timely_d = _build_day_request(d_str, cli, cat)
+        return d_str, req_d, codes_d, timely_d
+
+    pf_pool = ThreadPoolExecutor(max_workers=2)
+    pf_futs: dict[int, any] = {}
+    for k in range(min(3, len(pending_dates))):
+        pf_futs[k] = pf_pool.submit(_prefetch_req, pending_dates[k])
+
+    try:
+        for p_idx, day in enumerate(pending_dates):
+            out_pq = cache_dir / f"{day}.parquet"
+            t0 = time.monotonic()
+            _d_chk, req, sorted_codes, timely_map = pf_futs.pop(p_idx).result()
+            nxt = p_idx + 3
+            if nxt < len(pending_dates):
+                pf_futs[nxt] = pf_pool.submit(_prefetch_req, pending_dates[nxt])
+
+            with tempfile.NamedTemporaryFile(prefix=f"open093505_{day}_", suffix=".bin", delete=False) as tf:
+                tmp_bin = Path(tf.name)
+            try:
+                proc = subprocess.run(
+                    [
+                        str(collector_bin),
+                        "--v5-open093505",
+                        str(int(threads)),
+                        str(tmp_bin),
+                        str(prepared_mysql),
+                    ],
+                    input=json.dumps(req),
+                    text=True,
+                    capture_output=True,
+                    cwd=str(REPO_ROOT),
+                    env=env,
+                    check=False,
                 )
-            bin_bytes = tmp_bin.read_bytes()
-        finally:
-            tmp_bin.unlink(missing_ok=True)
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"C++ open093505 collector failed for {day} (rc={proc.returncode}): {proc.stderr.strip()}"
+                    )
+                bin_bytes = tmp_bin.read_bytes()
+            finally:
+                tmp_bin.unlink(missing_ok=True)
 
-        rows = np.frombuffer(bin_bytes, dtype=PANEL_ROW_V4_DTYPE)
-        if len(rows) != len(sorted_codes):
-            raise RuntimeError(f"{day}: row count mismatch {len(rows)} != {len(sorted_codes)}")
+            rows = np.frombuffer(bin_bytes, dtype=PANEL_ROW_V4_DTYPE)
+            if len(rows) != len(sorted_codes):
+                raise RuntimeError(f"{day}: row count mismatch {len(rows)} != {len(sorted_codes)}")
 
-        dec_arr = rows["decision_at_ns"]
-        max_av_arr = rows["max_feature_available_at_ns"]
-        next_av_arr = rows["entry_next_snap_avail_ns"]
-        slot_arr = rows["slot_id"]
-        if not np.all(dec_arr == OPENING_ANCHOR_SLOT_V5_NS):
-            raise AssertionError(f"{day}: decision_at_ns != 09:35:05")
-        if not np.all(slot_arr == OPENING_ANCHOR_SLOT_V5_ID):
-            raise AssertionError(f"{day}: slot_id != {OPENING_ANCHOR_SLOT_V5_ID}")
-        if not np.all(max_av_arr <= OPENING_ANCHOR_SLOT_V5_NS):
-            raise AssertionError(f"{day}: max_feature_available_at_ns > 09:35:05")
-        bad_next = (next_av_arr != 0) & (next_av_arr <= OPENING_ANCHOR_SLOT_V5_NS)
-        if np.any(bad_next):
-            raise AssertionError(f"{day}: entry_next_snap_avail_ns <= 09:35:05 on {int(np.sum(bad_next))} rows")
+            dec_arr = rows["decision_at_ns"]
+            max_av_arr = rows["max_feature_available_at_ns"]
+            next_av_arr = rows["entry_next_snap_avail_ns"]
+            slot_arr = rows["slot_id"]
+            if not np.all(dec_arr == OPENING_ANCHOR_SLOT_V5_NS):
+                raise AssertionError(f"{day}: decision_at_ns != 09:35:05")
+            if not np.all(slot_arr == OPENING_ANCHOR_SLOT_V5_ID):
+                raise AssertionError(f"{day}: slot_id != {OPENING_ANCHOR_SLOT_V5_ID}")
+            if not np.all(max_av_arr <= OPENING_ANCHOR_SLOT_V5_NS):
+                raise AssertionError(f"{day}: max_feature_available_at_ns > 09:35:05")
 
-        c_idx = rows["code_idx"]
-        ordered_codes = [sorted_codes[int(ci)] for ci in c_idx]
-        cols_dict: dict[str, pa.Array] = {
-            "date": pa.array([day] * len(rows), type=pa.string()),
-            "code": pa.array(ordered_codes, type=pa.string()),
-            "open5m_timely_stock": pa.array(
-                [int(timely_map.get(cs, 0)) for cs in ordered_codes], type=pa.uint8()
-            ),
-        }
-        for col in EXPORT_SCALAR_COLS:
-            cols_dict[col] = pa.array(rows[col].copy())
-        tbl = pa.table(cols_dict)
-        tmp_pq = cache_dir / f".{day}.{os.getpid()}.tmp.parquet"
-        pq.write_table(tbl, tmp_pq, compression="zstd")
-        os.replace(tmp_pq, out_pq)
-        day_to_sha[day] = _file_sha256(out_pq)
-        collected_new += 1
-        dt = time.monotonic() - t0
-        day_wall_s.append(dt)
-        n_valid_quote = int(np.sum((rows["pre_bid1"] > 0) & (rows["pre_ask1"] >= rows["pre_bid1"])))
-        n_valid_next = int(np.sum(next_av_arr > OPENING_ANCHOR_SLOT_V5_NS))
-        print(
-            f"[093505] {idx}/{len(dates)} {day} stocks={len(rows)} valid_book={n_valid_quote} "
-            f"valid_next={n_valid_next} dt={dt:.2f}s",
-            flush=True,
-        )
+            # Exact 3-state C++ query_next_snap_taker contract (fresh next-snap, causal resting-book LOCF <=120s, or empty).
+            is_empty = next_av_arr == 0
+            is_fresh_next = (next_av_arr > OPENING_ANCHOR_SLOT_V5_NS) & (next_av_arr <= next_snap_max_avail_ns)
+            is_locf_resting = (next_av_arr >= locf_min_avail_ns) & (next_av_arr <= OPENING_ANCHOR_SLOT_V5_NS)
+            bad_next = ~(is_empty | is_fresh_next | is_locf_resting)
+            if np.any(bad_next):
+                bad_vals = np.unique(next_av_arr[bad_next])[:5].tolist()
+                raise AssertionError(
+                    f"{day}: entry_next_snap_avail_ns violates 3-state contract on {int(np.sum(bad_next))} rows (sample={bad_vals})"
+                )
 
-        # Checkpoint collection.json periodically so reruns resume cleanly.
-        if collected_new % 10 == 0 or idx == len(dates):
-            sorted_d = sorted(day_to_sha.keys())
-            coll_doc = {
-                "schema": "t0_modular.open093505_v5_sidecar.v1",
-                "updated_at_utc": datetime.now(timezone.utc).isoformat(),
-                "decision_at_ns": OPENING_ANCHOR_SLOT_V5_NS,
-                "slot_id": OPENING_ANCHOR_SLOT_V5_ID,
-                "max_date_boundary": DEV_MAX_DATE,
-                "dates": sorted_d,
-                "day_to_sha256": {d: day_to_sha[d] for d in sorted_d},
+            c_idx = rows["code_idx"]
+            ordered_codes = [sorted_codes[int(ci)] for ci in c_idx]
+            cols_dict: dict[str, pa.Array] = {
+                "date": pa.array([day] * len(rows), type=pa.string()),
+                "code": pa.array(ordered_codes, type=pa.string()),
+                "open5m_timely_stock": pa.array(
+                    [int(timely_map.get(cs, 0)) for cs in ordered_codes], type=pa.uint8()
+                ),
+                "is_locf_resting_book": pa.array(is_locf_resting.astype(np.uint8), type=pa.uint8()),
             }
-            tmp_c = cache_dir / f".collection.{os.getpid()}.tmp"
-            tmp_c.write_text(json.dumps(coll_doc, indent=2) + "\n", encoding="utf-8")
-            os.replace(tmp_c, coll_path)
+            for col in EXPORT_SCALAR_COLS:
+                cols_dict[col] = pa.array(rows[col].copy())
+            tbl = pa.table(cols_dict)
+            tmp_pq = cache_dir / f".{day}.{os.getpid()}.tmp.parquet"
+            pq.write_table(tbl, tmp_pq, compression="zstd")
+            os.replace(tmp_pq, out_pq)
+            day_to_sha[day] = _file_sha256(out_pq)
+            collected_new += 1
+            dt = time.monotonic() - t0
+            day_wall_s.append(dt)
+            n_valid_quote = int(np.sum((rows["pre_bid1"] > 0) & (rows["pre_ask1"] >= rows["pre_bid1"])))
+            n_valid_next = int(np.sum(is_fresh_next))
+            n_locf = int(np.sum(is_locf_resting))
+            print(
+                f"[093505] {p_idx + 1}/{len(pending_dates)} {day} stocks={len(rows)} valid_book={n_valid_quote} "
+                f"valid_next={n_valid_next} locf={n_locf} dt={dt:.2f}s",
+                flush=True,
+            )
+
+            if collected_new % 10 == 0 or (p_idx + 1) == len(pending_dates):
+                sorted_d = sorted(day_to_sha.keys())
+                coll_doc = {
+                    "schema": "t0_modular.open093505_v5_sidecar.v1",
+                    "updated_at_utc": datetime.now(timezone.utc).isoformat(),
+                    "decision_at_ns": OPENING_ANCHOR_SLOT_V5_NS,
+                    "slot_id": OPENING_ANCHOR_SLOT_V5_ID,
+                    "max_date_boundary": DEV_MAX_DATE,
+                    "dates": sorted_d,
+                    "day_to_sha256": {d: day_to_sha[d] for d in sorted_d},
+                }
+                tmp_c = cache_dir / f".collection.{os.getpid()}.tmp"
+                tmp_c.write_text(json.dumps(coll_doc, indent=2) + "\n", encoding="utf-8")
+                os.replace(tmp_c, coll_path)
+    finally:
+        pf_pool.shutdown(wait=True)
 
     total_wall = time.monotonic() - t_all0
     summary = {
