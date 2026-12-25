@@ -514,27 +514,27 @@ void panel_contract() {
     //     only truly empty bid side (limit-down) sets sell_locked.
     {
         const Stock star_s{"688001", "XSHG.star", 1000, 120 * scale, 80 * scale, false};
-        auto resting = make_snap(630 * minute - 2 * sec, 630 * minute - 2 * sec + 20 * ms,
+        auto resting = make_snap(635 * minute - 2 * sec, 635 * minute - 2 * sec + 20 * ms,
                                  99.90, 100.00, 1000.0, 1000.0, 2e5, 2e4);
-        auto later_20s = make_snap(630 * minute + 20 * sec, 630 * minute + 20 * sec + 20 * ms,
+        auto later_20s = make_snap(635 * minute + 20 * sec, 635 * minute + 20 * sec + 20 * ms,
                                    99.95, 100.05, 1000.0, 1000.0, 2.2e5, 2.2e4);
         std::vector<PanelRow> r_quiet;
         PanelDiag d_quiet{};
         extract_stock_panel(star_s, 0, false, {resting, later_20s}, r_quiet, d_quiet);
-        const auto it_1030 = std::find_if(r_quiet.begin(), r_quiet.end(), [](const PanelRow& r) {
-            return r.trigger_kind == trig_grid && r.decision_at_ns == 630 * minute;
+        const auto it_1035 = std::find_if(r_quiet.begin(), r_quiet.end(), [](const PanelRow& r) {
+            return r.trigger_kind == trig_grid && r.decision_at_ns == 635 * minute;
         });
-        require(it_1030 != r_quiet.end(), "10:30 grid row exists for quiet STAR test");
-        require((it_1030->state_flags & (flag_entry_next_buy_locked | flag_entry_next_sell_locked)) == 0,
+        require(it_1035 != r_quiet.end(), "10:35 grid row exists for quiet STAR test");
+        require((it_1035->state_flags & (flag_entry_next_buy_locked | flag_entry_next_sell_locked)) == 0,
                 "20s quiet resting book must NOT be flagged as limit-locked");
-        require(std::abs(it_1030->entry_next_snap_bid1 - 99.90f) < 1e-4f &&
-                std::abs(it_1030->entry_next_snap_ask1 - 100.00f) < 1e-4f,
+        require(std::abs(it_1035->entry_next_snap_bid1 - 99.90f) < 1e-4f &&
+                std::abs(it_1035->entry_next_snap_ask1 - 100.00f) < 1e-4f,
                 "20s quiet resting book falls back to causal LOCF L1 prices");
 
         // Limit-down empty bid side with resting ask only -> sell_locked MUST be true, buy_locked false.
         PanelSnapshot ld_snap{};
-        ld_snap.e = 630 * minute - 2 * sec;
-        ld_snap.r = 630 * minute - 2 * sec + 20 * ms;
+        ld_snap.e = 635 * minute - 2 * sec;
+        ld_snap.r = 635 * minute - 2 * sec + 20 * ms;
         ld_snap.open = 90 * scale;
         ld_snap.last = 80 * scale;
         ld_snap.turnover = static_cast<I>(2e5 * scale);
@@ -544,12 +544,12 @@ void panel_contract() {
         std::vector<PanelRow> r_ld;
         PanelDiag d_ld{};
         extract_stock_panel(star_s, 0, false, {ld_snap}, r_ld, d_ld);
-        const auto it_ld_1030 = std::find_if(r_ld.begin(), r_ld.end(), [](const PanelRow& r) {
-            return r.trigger_kind == trig_grid && r.decision_at_ns == 630 * minute;
+        const auto it_ld_1035 = std::find_if(r_ld.begin(), r_ld.end(), [](const PanelRow& r) {
+            return r.trigger_kind == trig_grid && r.decision_at_ns == 635 * minute;
         });
-        require(it_ld_1030 != r_ld.end(), "10:30 grid row exists for limit-down test");
-        require((it_ld_1030->state_flags & flag_entry_next_sell_locked) != 0 &&
-                (it_ld_1030->state_flags & flag_entry_next_buy_locked) == 0,
+        require(it_ld_1035 != r_ld.end(), "10:35 grid row exists for limit-down test");
+        require((it_ld_1035->state_flags & flag_entry_next_sell_locked) != 0 &&
+                (it_ld_1035->state_flags & flag_entry_next_buy_locked) == 0,
                 "limit-down empty bid side locks sell while ask side remains unlocked");
     }
 
