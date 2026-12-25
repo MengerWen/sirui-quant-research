@@ -36,10 +36,28 @@ class GroupWeightedRidgeModel:
     n_features: int
     n_clusters: int
 
-    def predict(self, x: np.ndarray) -> np.ndarray:
-        z = (np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0) - self.col_means) / self.col_stds
-        z = np.clip(z, -6.0, 6.0)
-        return z @ self.coef + self.intercept
+    def predict(self, x: np.ndarray, *, chunk_rows: int = 65_536) -> np.ndarray:
+        """分块 float32 预测并将缺失值按有限列均值插补（z=0），避免 float64 峰值内存爆炸。"""
+        n = x.shape[0]
+        if n == 0:
+            return np.empty(0, dtype=np.float64)
+        m32 = self.col_means.astype(np.float32, copy=False)
+        s32 = self.col_stds.astype(np.float32, copy=False)
+        c32 = self.coef.astype(np.float32, copy=False)
+        out = np.empty(n, dtype=np.float64)
+        step = max(1, int(chunk_rows))
+        for i0 in range(0, n, step):
+            i1 = min(n, i0 + step)
+            blk = np.array(x[i0:i1], dtype=np.float32, copy=True)
+            bad = ~np.isfinite(blk)
+            if np.any(bad):
+                r_i, c_i = np.nonzero(bad)
+                blk[r_i, c_i] = m32[c_i]
+            np.subtract(blk, m32, out=blk)
+            np.divide(blk, s32, out=blk)
+            np.clip(blk, -6.0, 6.0, out=blk)
+            out[i0:i1] = (blk @ c32).astype(np.float64) + self.intercept
+        return out
 
 
 @dataclass(frozen=True)
@@ -299,42 +317,94 @@ def compute_collinear_cluster_sizes(x_std: np.ndarray, *, corr_threshold: float 
     return np.asarray([float(counts[r]) for r in roots], dtype=np.float64)
 
 
+def _compute_nan_aware_stats_chunked(
+    x: np.ndarray,
+    ok_idx: np.ndarray,
+    *,
+    chunk_rows: int = 65_536,
+) -> tuple[np.ndarray, np.ndarray]:
+    """分块仅用有限观测统计列均值与标准差，避免缺失值补零拉偏标准化参数。"""
+    f = x.shape[1]
+    cnt = np.zeros(f, dtype=np.int64)
+    s1 = np.zeros(f, dtype=np.float64)
+    s2 = np.zeros(f, dtype=np.float64)
+    n_ok = len(ok_idx)
+    step = max(1, int(chunk_rows))
+    for i0 in range(0, n_ok, step):
+        sel = ok_idx[i0 : min(n_ok, i0 + step)]
+        blk = np.asarray(x[sel], dtype=np.float64)
+        fin = np.isfinite(blk)
+        b_clean = np.where(fin, blk, 0.0)
+        cnt += np.sum(fin, axis=0)
+        s1 += np.sum(b_clean, axis=0)
+        s2 += np.sum(b_clean * b_clean, axis=0)
+    means = np.where(cnt > 0, s1 / np.maximum(1, cnt), 0.0)
+    var = np.where(cnt > 1, np.maximum(0.0, s2 / np.maximum(1, cnt) - means * means), 1.0)
+    stds = np.sqrt(var)
+    stds = np.where((cnt <= 1) | (stds < 1e-8), 1.0, stds)
+    return means, stds
+
+
+def _impute_and_standardize_chunk(
+    blk_raw: np.ndarray,
+    means: np.ndarray,
+    stds: np.ndarray,
+) -> np.ndarray:
+    blk = np.array(blk_raw, dtype=np.float64, copy=True)
+    bad = ~np.isfinite(blk)
+    if np.any(bad):
+        r_i, c_i = np.nonzero(bad)
+        blk[r_i, c_i] = means[c_i]
+    np.subtract(blk, means, out=blk)
+    np.divide(blk, stds, out=blk)
+    np.clip(blk, -6.0, 6.0, out=blk)
+    return blk
+
+
 def fit_group_weighted_ridge(
     x_train: np.ndarray,
     y_train: np.ndarray,
     *,
     alpha_base: float = 10.0,
     corr_threshold: float = 0.90,
+    chunk_rows: int = 65_536,
 ) -> GroupWeightedRidgeModel:
-    """拟合组加权岭回归：同簇 k 个克隆的每个系数惩罚为 k * alpha_base，等效正则不稀释。"""
-    x = np.asarray(x_train, dtype=np.float64)
+    """分块全量拟合组加权岭回归：仅按有限值标准化，同簇 k 个克隆各加 k * alpha_base 惩罚。"""
     y = np.asarray(y_train, dtype=np.float64)
-    ok = np.isfinite(y)
-    x = np.nan_to_num(x[ok], nan=0.0, posinf=0.0, neginf=0.0)
-    y = y[ok]
-    n, f = x.shape
-    means = np.mean(x, axis=0) if n > 0 else np.zeros(f, dtype=np.float64)
-    stds = np.std(x, axis=0) if n > 0 else np.ones(f, dtype=np.float64)
-    stds = np.where(stds < 1e-8, 1.0, stds)
-    z = np.clip((x - means) / stds, -6.0, 6.0)
-    y_mu = float(np.mean(y)) if n > 0 else 0.0
-    yc = y - y_mu
+    ok_idx = np.flatnonzero(np.isfinite(y))
+    n = len(ok_idx)
+    f = x_train.shape[1]
     if n < 5 or f == 0:
+        y_mu = float(np.mean(y[ok_idx])) if n > 0 else 0.0
         return GroupWeightedRidgeModel(
-            col_means=means,
-            col_stds=stds,
+            col_means=np.zeros(f, dtype=np.float64),
+            col_stds=np.ones(f, dtype=np.float64),
             coef=np.zeros(f, dtype=np.float64),
             intercept=y_mu,
             cluster_sizes=np.ones(f, dtype=np.float64),
             alpha_base=float(alpha_base),
             n_features=f,
-            n_clusters=f,
+            n_clusters=max(1, f),
         )
-    cluster_sizes = compute_collinear_cluster_sizes(z, corr_threshold=corr_threshold)
-    # 若 3 个克隆完全一致，各加 alpha * 3 的惩罚，等效总系数和仍受 alpha 约束！
-    pen_diag = np.diag(float(alpha_base) * cluster_sizes)
-    gram = z.T @ z + pen_diag
-    rhs = z.T @ yc
+    y_ok = y[ok_idx]
+    y_mu = float(np.mean(y_ok))
+    yc_all = y_ok - y_mu
+    means, stds = _compute_nan_aware_stats_chunked(x_train, ok_idx, chunk_rows=chunk_rows)
+
+    sample_pos = np.linspace(0, n - 1, min(n, 8192), dtype=np.int64)
+    z_sample = _impute_and_standardize_chunk(x_train[ok_idx[sample_pos]], means, stds)
+    cluster_sizes = compute_collinear_cluster_sizes(z_sample, corr_threshold=corr_threshold)
+    del z_sample
+
+    gram = np.zeros((f, f), dtype=np.float64)
+    rhs = np.zeros(f, dtype=np.float64)
+    step = max(1, int(chunk_rows))
+    for i0 in range(0, n, step):
+        i1 = min(n, i0 + step)
+        z_blk = _impute_and_standardize_chunk(x_train[ok_idx[i0:i1]], means, stds)
+        gram += z_blk.T @ z_blk
+        rhs += z_blk.T @ yc_all[i0:i1]
+    gram[np.diag_indices(f)] += float(alpha_base) * cluster_sizes
     coef = np.linalg.solve(gram, rhs)
     n_clusters = int(round(float(np.sum(1.0 / np.maximum(1.0, cluster_sizes)))))
     return GroupWeightedRidgeModel(
@@ -347,6 +417,61 @@ def fit_group_weighted_ridge(
         n_features=f,
         n_clusters=max(1, n_clusters),
     )
+
+
+def fit_group_weighted_ridge_multi(
+    x_train: np.ndarray,
+    y_train_2d: np.ndarray,
+    *,
+    alpha_base: float = 10.0,
+    corr_threshold: float = 0.90,
+    chunk_rows: int = 65_536,
+) -> list[GroupWeightedRidgeModel]:
+    """一次流式扫描共享 Gram 矩阵同时拟合全部 K 个目标列（内存 O(F^2)，速度提升 K 倍）。"""
+    ym = np.asarray(y_train_2d, dtype=np.float64)
+    k_cols = ym.shape[1]
+    ok_idx = np.flatnonzero(np.all(np.isfinite(ym), axis=1))
+    n = len(ok_idx)
+    f = x_train.shape[1]
+    if n < 5 or f == 0:
+        return [
+            fit_group_weighted_ridge(x_train, ym[:, k], alpha_base=alpha_base, corr_threshold=corr_threshold)
+            for k in range(k_cols)
+        ]
+    y_ok = ym[ok_idx]
+    y_mus = np.mean(y_ok, axis=0)
+    yc_all = y_ok - y_mus[None, :]
+    means, stds = _compute_nan_aware_stats_chunked(x_train, ok_idx, chunk_rows=chunk_rows)
+
+    sample_pos = np.linspace(0, n - 1, min(n, 8192), dtype=np.int64)
+    z_sample = _impute_and_standardize_chunk(x_train[ok_idx[sample_pos]], means, stds)
+    cluster_sizes = compute_collinear_cluster_sizes(z_sample, corr_threshold=corr_threshold)
+    del z_sample
+
+    gram = np.zeros((f, f), dtype=np.float64)
+    rhs = np.zeros((f, k_cols), dtype=np.float64)
+    step = max(1, int(chunk_rows))
+    for i0 in range(0, n, step):
+        i1 = min(n, i0 + step)
+        z_blk = _impute_and_standardize_chunk(x_train[ok_idx[i0:i1]], means, stds)
+        gram += z_blk.T @ z_blk
+        rhs += z_blk.T @ yc_all[i0:i1]
+    gram[np.diag_indices(f)] += float(alpha_base) * cluster_sizes
+    coefs = np.linalg.solve(gram, rhs)
+    n_clusters = max(1, int(round(float(np.sum(1.0 / np.maximum(1.0, cluster_sizes))))))
+    return [
+        GroupWeightedRidgeModel(
+            col_means=means,
+            col_stds=stds,
+            coef=coefs[:, k].copy(),
+            intercept=float(y_mus[k]),
+            cluster_sizes=cluster_sizes,
+            alpha_base=float(alpha_base),
+            n_features=f,
+            n_clusters=n_clusters,
+        )
+        for k in range(k_cols)
+    ]
 
 
 def demean_by_day_and_slot(
@@ -410,12 +535,14 @@ def fit_post_selection_shrinkage(
     intercept = float(y_mu - slope * p_mu)
     resid = y - (intercept + slope * p)
     daily_resid = np.array([float(np.mean(resid[d == dv])) for dv in uniq_days], dtype=np.float64)
-    se_daily = compute_newey_west_se(daily_resid, max_lag=min(5, max(1, n_days // 5)))
-    if not math.isfinite(se_daily):
-        se_daily = max(1.0, float(np.std(daily_resid)) / math.sqrt(max(1, n_days)))
-    se_daily = max(0.5, se_daily)
+    se_hac_all = compute_newey_west_se(daily_resid, max_lag=min(5, max(1, n_days // 5)))
+    if not math.isfinite(se_hac_all):
+        se_hac_all = max(1.0, float(np.std(daily_resid)) / math.sqrt(max(1, n_days)))
+    # 融合日级 HAC 均差 SE 与个股异质残差波动下界，严防去均值后日均残差塌缩为 0.5bp 假精确！
+    obs_std_all = float(np.std(resid)) if len(resid) > 1 else 20.0
+    se_daily = max(1.5, se_hac_all, 0.08 * obs_std_all / math.sqrt(max(1, n_days)))
 
-    # 分桶计算日级残差 HAC 标准误，防止尾部高波风险被平静中间桶稀释
+    # 分桶计算日级残差 HAC + 异质离散度 SE，抑制尾部胜者诅咒与异方差低估
     nb = max(1, min(int(n_buckets), len(p) // max(10, n_days)))
     if nb >= 2:
         qs = np.linspace(0.0, 1.0, nb + 1)[1:-1]
@@ -429,9 +556,11 @@ def fit_post_selection_shrinkage(
             b_days = np.unique(d[mb])
             if len(b_days) >= min_cal_days:
                 dr_b = np.array([float(np.mean(resid[mb & (d == dv)])) for dv in b_days], dtype=np.float64)
-                se_b = compute_newey_west_se(dr_b, max_lag=min(5, max(1, len(b_days) // 5)))
-                if math.isfinite(se_b):
-                    b_se[bi] = max(se_daily * 0.5, se_b)
+                se_b_hac = compute_newey_west_se(dr_b, max_lag=min(5, max(1, len(b_days) // 5)))
+                obs_std_b = float(np.std(resid[mb])) if int(np.sum(mb)) > 1 else obs_std_all
+                se_b_disp = 0.08 * obs_std_b / math.sqrt(max(1, len(b_days)))
+                cand = max(se_b_hac if math.isfinite(se_b_hac) else 0.0, se_b_disp)
+                b_se[bi] = max(se_daily * 0.5, 1.5, cand)
     else:
         edges = np.array([], dtype=np.float64)
         b_se = np.array([se_daily], dtype=np.float64)
@@ -505,20 +634,28 @@ def fit_predict_segments_fold(
     s_va = np.maximum(5.0, np.nan_to_num(np.asarray(sigma_val_bp, dtype=np.float64), nan=50.0))
     s_te = np.maximum(5.0, np.nan_to_num(np.asarray(sigma_test_bp, dtype=np.float64), nan=50.0))
 
-    # 各段先按 (day, slot) 截面去均值剥离大盘漂移，再按个股事前波动率标准化训练与还原
-    for seg_i, seg_name in enumerate(SEGMENT_NAMES):
-        seg_scale = math.sqrt(float([1.0, 2.0, 6.0, 12.0][seg_i]))
+    # 各段先按 (day, slot) 截面去均值剥离大盘漂移，再按个股事前波动率标准化（共享一次 Gram 矩阵提速 4 倍）
+    seg_scales = np.array([math.sqrt(float([1.0, 2.0, 9.0, 24.0][i])) for i in range(4)], dtype=np.float64)
+    y_tr_z_mat = np.empty((x_train.shape[0], 4), dtype=np.float64)
+    y_va_bp_mat = np.empty((x_val.shape[0], 4), dtype=np.float64)
+    for seg_i in range(4):
         raw_y_tr = np.asarray(y_seg_train_bp[:, seg_i], dtype=np.float64)
         y_va_bp = np.asarray(y_seg_val_bp[:, seg_i], dtype=np.float64)
         if enforce_cross_sectional_demean:
             if day_train is not None:
                 raw_y_tr = demean_by_day_and_slot(raw_y_tr, day_train, slot_train)
             y_va_bp = demean_by_day_and_slot(y_va_bp, day_val, slot_val)
-        y_tr_z = np.clip(raw_y_tr / (s_tr * seg_scale), -6.0, 6.0)
+        y_tr_z_mat[:, seg_i] = np.clip(raw_y_tr / (s_tr * seg_scales[seg_i]), -6.0, 6.0)
+        y_va_bp_mat[:, seg_i] = y_va_bp
 
-        ridge = fit_group_weighted_ridge(x_train, y_tr_z, alpha_base=alpha_base)
+    ridges = fit_group_weighted_ridge_multi(x_train, y_tr_z_mat, alpha_base=alpha_base)
+    for seg_i, seg_name in enumerate(SEGMENT_NAMES):
+        seg_scale = float(seg_scales[seg_i])
+        ridge = ridges[seg_i]
         pred_va_bp = ridge.predict(x_val) * (s_va * seg_scale)
         pred_te_bp = ridge.predict(x_test) * (s_te * seg_scale)
+        y_va_bp = y_va_bp_mat[:, seg_i]
+        y_tr_z = y_tr_z_mat[:, seg_i]
 
         if use_lgbm_residual and x_train.shape[0] >= 500:
             try:
@@ -539,7 +676,7 @@ def fit_predict_segments_fold(
                 model.fit(np.nan_to_num(x_train, nan=0.0), resid_tr)
                 pred_va_bp = pred_va_bp + 0.5 * model.predict(np.nan_to_num(x_val, nan=0.0)) * (s_va * seg_scale)
                 pred_te_bp = pred_te_bp + 0.5 * model.predict(np.nan_to_num(x_test, nan=0.0)) * (s_te * seg_scale)
-            except Exception:
+            except ImportError:
                 pass
 
         cal = fit_post_selection_shrinkage(

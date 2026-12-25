@@ -1,27 +1,29 @@
 """端到端真实封存面板模块化实验驱动（严格 Dev-Only <= 2025-09-30，零 SQL，零证券代码出机）。
 
-核心架构：
-- 分市场（XSHE 344 列老因子、XSHG 340 列老因子）依次全量加载与独立建模，绝不跨市混池、绝不列截断；
-- 每市场单块预分配 float32 特征矩阵 X_full（x_base 为零拷贝视图），避免 vstack 峰值翻倍；
-- 纳入 C++ v5 09:35:05 全截面早盘锚点分片，严格执行 >= 09:35:05 且 timely_0x80 解锁门禁；
-- M2 四段方差可加累积 LCB 选出最优持仓期限 h*，M3/M4 纵向同尺对齐 exit_ns、滑点与锁板风险；
-- 阶段模式：speed4d（4 日速度/内存门）/ l0_30d（30 日四体制微基准）/ full425d（425 日完整开发期 OOF）。
+核心契约：
+- 分市场（XSHE 全量 344 列老因子、XSHG 全量 340 列老因子）依次加载与独立建模，零跨市混池、零列截断；
+- 每市场单块预分配 float32 特征缓冲 x_buf（x_base / x_track_a_buy / x_track_a_sell 均为零拷贝视图）；
+- 接入独立采集的 5 区间完整 09:35:05 v5 早盘全截面锚点分片，原生 C++ 0x80 门禁与 SHA-256 核验；
+- 真实日频涨跌停/停牌参考表驱动跨日 F5 开板结算、右删失 KM 先验、折外经验违约率 hazard_test_prob；
+- 精确全量流式岭回归（无 20k 行截断）、分块 float32 预测、M3/M4 纵向 p_fill 同尺对齐与午休感知退出时钟。
 """
 from __future__ import annotations
 
 import os
 
 for _env_k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ.setdefault(_env_k, "2")
+    os.environ[_env_k] = "2"
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import gc
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
 import sys
+import threading
 import time
 from typing import Any, Mapping, Sequence
 
@@ -49,20 +51,17 @@ from research.t0_modular.contracts import (
     ExecutionAction,
     FEE_ROUNDTRIP_BP,
     INITIAL_EQUITY_RMB,
-    MINUTE_NS,
     OPENING_ANCHOR_SLOT_V5_ID,
     OPENING_ANCHOR_SLOT_V5_NS,
     RuntimeInvocationLedger,
+    SEGMENT_NAMES,
     Side,
     assert_dev_max_date,
     assert_zero_security_codes,
     classify_price_tick_tier,
     classify_session_bucket,
 )
-from research.t0_modular.m1_panel_clock import (
-    detect_valid_two_sided_book,
-    stratified_unbiased_subsample,
-)
+from research.t0_modular.m1_panel_clock import detect_valid_two_sided_book
 from research.t0_modular.m2_pure_prediction import (
     PredictionPacket,
     demean_by_day_and_slot,
@@ -94,7 +93,17 @@ from research.t0_modular.track_a_factor_factory import (
     evaluate_coverage_curve,
     unbind_multiplicative_factors,
 )
-from research.t0_track_b.panel_v2_schema import CUTOFF_L2_FEATURE_COLS
+from research.t0_track_b.panel_v2_schema import (
+    CUTOFF_L2_FEATURE_COLS,
+    FLAG_ENTRY_NEXT_BUY_LOCKED,
+    FLAG_ENTRY_NEXT_SELL_LOCKED,
+    exit_next_buy_bit,
+    exit_next_sell_bit,
+)
+from research.t0_track_b.panel_v4_schema import (
+    FLAG_OPEN5M_RCLOCK_TIMELY,
+    exit_decision_ns_v4,
+)
 from research.t0_wave3_joint_oof.data_loader import (
     DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
     L2_PRE60S_VALID_MASK_COL,
@@ -121,13 +130,18 @@ S3_SZSE344_COLL = f"{S3_SZSE344_PREFIX}/collection.json"
 DEFAULT_PHI_V2_PATH = Path(
     "/tmp/wenjie-t0fp-w4-route1-merged/inputs/asymmetric_exec_cost_and_phi_table_v2_warmup117d.json"
 )
-DEFAULT_OPEN093505_CACHE_DIR = Path("/home/wenjie/hdd-store/scratch/sirui/t0fp-open093505-v5-dev425")
+DEFAULT_OPEN093505_CACHE_DIR = Path("/tmp/wenjie-t0fp-clean-modular-out/open093505_v5_cache")
 
-FLAG_OPEN5M_TIMELY = 128  # 0x80
+# C++ close_1456_next lock bits from panel.hpp (26/27).
+_CLOSE_1456_NEXT_BUY_BIT = 1 << 26
+_CLOSE_1456_NEXT_SELL_BIT = 1 << 27
+_V4_HORIZON_MAP = (1, 2, 4, 5)  # 0->5m(v4:1), 1->15m(v4:2), 2->60m(v4:4), 3->close_1456(v4:5)
+_EXIT_LOCK_BUY_BITS = (exit_next_buy_bit(1), exit_next_buy_bit(2), exit_next_buy_bit(4), _CLOSE_1456_NEXT_BUY_BIT)
+_EXIT_LOCK_SELL_BITS = (exit_next_sell_bit(1), exit_next_sell_bit(2), exit_next_sell_bit(4), _CLOSE_1456_NEXT_SELL_BIT)
 
 KEEP_GRID_TIMES_NS = frozenset({
-    34_500_000_000_000,  # 09:35:00 (历史 D4b 1m VWAP 参考刻)
-    34_800_000_000_000,  # 09:40:00 (延迟对照刻)
+    34_500_000_000_000,  # 09:35:00
+    34_800_000_000_000,  # 09:40:00
     35_100_000_000_000,  # 09:45:00
     36_300_000_000_000,  # 10:05:00
     38_100_000_000_000,  # 10:35:00
@@ -177,42 +191,41 @@ BASE_SNAP_FEATURES: tuple[str, ...] = (
     "pre_sell_sweep_100k_bp",
 )
 
-SNAP_SIDECAR_OVERRIDE_COLS: tuple[str, ...] = (
+SIDECAR_REQUIRED_COLS: tuple[str, ...] = (
+    "date",
+    "code",
+    "decision_at_ns",
+    "max_feature_available_at_ns",
+    "entry_next_snap_avail_ns",
+    "exit_lock_flags",
+    "state_flags",
     "pre_bid1",
     "pre_ask1",
+    "pre_d10_ask_rmb",
+    "pre_d10_bid_rmb",
     "turnover_1m_rmb",
     "turnover_3m_rmb",
-    "last_price",
-    "snap_l1_imb",
-    "snap_l3_imb",
-    "snap_l5_imb",
-    "snap_l10_imb",
-    "snap_book_slope_buy",
-    "snap_book_slope_sell",
-    "snap_total_qty_overhang",
-    "snap_microprice_dev_bp",
-    "snap_spread_bp",
-    "snap_flow_signed_15s",
-    "snap_flow_signed_60s",
-    "snap_flow_signed_300s",
-    "dist_to_limit_up_bp",
-    "dist_to_limit_down_bp",
-    "ret_1m_bp",
-    "ret_3m_bp",
-    "ret_5m_bp",
-    "ret_15m_bp",
-    "ret_from_open_bp",
-    "vwap_dev_1m_bp",
+    "entry_1m_vwap",
     "entry_next_snap_bid1",
     "entry_next_snap_ask1",
     "entry_buy_sweep_extra_bp",
     "entry_sell_sweep_extra_bp",
-    "pre_d10_ask_rmb",
-    "pre_d10_bid_rmb",
-    "pre_buy_sweep_25k_bp",
-    "pre_buy_sweep_100k_bp",
-    "pre_sell_sweep_25k_bp",
-    "pre_sell_sweep_100k_bp",
+    "exit_5m_bid1",
+    "exit_5m_ask1",
+    "exit_5m_next_buy_sweep_extra_bp",
+    "exit_5m_next_sell_sweep_extra_bp",
+    "exit_15m_bid1",
+    "exit_15m_ask1",
+    "exit_15m_next_buy_sweep_extra_bp",
+    "exit_15m_next_sell_sweep_extra_bp",
+    "exit_60m_bid1",
+    "exit_60m_ask1",
+    "exit_60m_next_buy_sweep_extra_bp",
+    "exit_60m_next_sell_sweep_extra_bp",
+    "close_1456_bid1",
+    "close_1456_ask1",
+    "is_locf_resting_book",
+    *BASE_SNAP_FEATURES,
 )
 
 TRAIT_SURPRISE_COLS: tuple[str, ...] = (
@@ -222,10 +235,25 @@ TRAIT_SURPRISE_COLS: tuple[str, ...] = (
     "rclock_5m_turn_surge_ratio",
 )
 
+SELL_HINGE_SOURCE_COLS: tuple[str, ...] = (
+    "w4_s2_signed_tick_vol_x_dist_limit_up",
+    "w4_s3_turnover_20d_qtl_near_limit_up",
+    "w4_s4_vol_weighted_upper_wick_close_loc",
+    "w4_s5_intraday_high_retest_fail_count",
+    "rclock_5m_upper_wick_ratio",
+)
+
 _BOARD_LABELS = {0: "沪主板", 1: "科创板", 2: "深主板", 3: "创业板"}
 _BOARD_CODES = {0: "60", 1: "688", 2: "00", 3: "300"}
-_HORIZON_DUR_NS = (5 * MINUTE_NS, 15 * MINUTE_NS, 60 * MINUTE_NS, 0)
 _CODE_IDX_OFFSET = {"XSHE": 0, "XSHG": 100_000}
+
+
+def _file_sha256(path: Path) -> str:
+    h = sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _filter_szse344_collection_before_open(
@@ -242,7 +270,14 @@ def _filter_szse344_collection_before_open(
     all_dates = [str(d)[:10] for d in doc.get("dates", ())]
     kept_dates = [d for d in all_dates if d <= max_date]
     day_rel = doc.get("day_to_rel_shard_path") or {}
-    safe_day_rel = {d: str(day_rel[d]).replace("\\", "/") for d in kept_dates if d in day_rel}
+    day_sha = doc.get("day_to_sha256") or {}
+    safe_day_rel: dict[str, str] = {}
+    for d in kept_dates:
+        if d in day_rel:
+            rp = str(day_rel[d]).replace("\\", "/")
+            if rp.startswith("/") or ".." in rp.split("/"):
+                raise RuntimeError(f"SZSE344 shard 相对路径非法: {rp!r}")
+            safe_day_rel[d] = rp
     return (
         {
             "exchange": "XSHE",
@@ -250,6 +285,7 @@ def _filter_szse344_collection_before_open(
             "dates": kept_dates,
             "unlock_clock_ns": int(doc.get("unlock_clock_ns", OPENING_ANCHOR_SLOT_V5_NS)),
             "day_to_rel_shard_path": safe_day_rel,
+            "day_to_sha256": {d: str(day_sha[d]) for d in kept_dates if d in day_sha},
         },
         {
             "max_date_boundary": max_date,
@@ -288,15 +324,27 @@ def _board_id_from_code_str(code: str, mkt: str) -> int:
     return 2
 
 
-def _mid(b: np.ndarray, a: np.ndarray) -> np.ndarray:
+def _mid_with_limit_clamp(
+    b: np.ndarray,
+    a: np.ndarray,
+    ld_px: np.ndarray,
+    lu_px: np.ndarray,
+) -> np.ndarray:
+    """有效双边取中价；涨停空卖盘夹至涨停价、跌停空买盘夹至跌停价，防止锁板行变成 NaN 被静默丢弃。"""
     bf = np.asarray(b, dtype=np.float64)
     af = np.asarray(a, dtype=np.float64)
-    ok = np.isfinite(bf) & np.isfinite(af) & (bf > 0.0) & (af >= bf)
-    return np.where(ok, 0.5 * (bf + af), np.nan)
+    two_ok = np.isfinite(bf) & np.isfinite(af) & (bf > 0.0) & (af >= bf)
+    lu_ok = np.isfinite(lu_px) & (lu_px > 0.0)
+    ld_ok = np.isfinite(ld_px) & (ld_px > 0.0)
+    lock_up = (~two_ok) & lu_ok & np.isfinite(bf) & (bf >= lu_px - 1e-4) & ((~np.isfinite(af)) | (af <= 0.0))
+    lock_dn = (~two_ok) & ld_ok & np.isfinite(af) & (af > 0.0) & (af <= ld_px + 1e-4) & ((~np.isfinite(bf)) | (bf <= 0.0))
+    out = np.where(two_ok, 0.5 * (bf + af), np.nan)
+    out = np.where(lock_up, lu_px, out)
+    out = np.where(lock_dn, ld_px, out)
+    return out
 
 
 def _find_f54_and_prod_indices(legacy_cols: Sequence[str]) -> list[tuple[str, int, dict[str, int]]]:
-    """按子串匹配（兼容 XSHE old__ 前缀与 XSHG 无前缀）提取买卖双边 F54 与 F91..F96 索引。"""
     groups: list[tuple[str, int, dict[str, int]]] = []
     for side_tag in ("__side_buy__", "__side_sell__"):
         f54_idx = next(
@@ -326,6 +374,103 @@ def _build_ext_calendar(s3: Any, cat: DevSealedCatalog, all_dates: Sequence[str]
     return [pre_dates[-1], *[str(d)[:10] for d in all_dates if str(d)[:10] <= DEV_MAX_DATE]]
 
 
+def _load_daily_ref_unseal_tables(
+    s3: Any,
+    cat: DevSealedCatalog,
+    dates: Sequence[str],
+) -> dict[str, dict[str, Any]]:
+    """加载权威日频涨跌停/开收盘/停牌并预计算真实跨日 F5 开板结算日与额外尾损。"""
+    n_d = len(dates)
+    d_to_i = {d: i for i, d in enumerate(dates)}
+    months = sorted({d[:7] for d in dates})
+    cols = ["date", "code", "open", "close", "limit_up", "limit_down", "is_suspended"]
+    per_code: dict[str, dict[str, np.ndarray]] = {}
+
+    def _alloc() -> dict[str, np.ndarray]:
+        return {
+            "open": np.full(n_d, np.nan, dtype=np.float64),
+            "close": np.full(n_d, np.nan, dtype=np.float64),
+            "lu": np.full(n_d, np.nan, dtype=np.float64),
+            "ld": np.full(n_d, np.nan, dtype=np.float64),
+            "susp": np.ones(n_d, dtype=bool),
+        }
+
+    for ym in months:
+        key = f"{S3_BARRA_PIT}/daily_ref/stock/{ym}.parquet"
+        raw = s3.get_large(key, missing=True)
+        if raw is None:
+            continue
+        tbl = cat.read_parquet_bytes(raw, columns=cols, source_label=key, date_col="date")
+        ds_col = [str(d)[:10] for d in tbl["date"].to_pylist()]
+        cs_col = [str(c).split(".", 1)[0].zfill(6) for c in tbl["code"].to_pylist()]
+        op = tbl["open"].to_numpy(zero_copy_only=False)
+        cl = tbl["close"].to_numpy(zero_copy_only=False)
+        lu = tbl["limit_up"].to_numpy(zero_copy_only=False)
+        ld = tbl["limit_down"].to_numpy(zero_copy_only=False)
+        su = tbl["is_suspended"].to_pylist()
+        for i, d_s in enumerate(ds_col):
+            di = d_to_i.get(d_s)
+            if di is None:
+                continue
+            cs = cs_col[i]
+            if not cs.startswith(("00", "30", "60", "688")):
+                continue
+            rec = per_code.get(cs)
+            if rec is None:
+                rec = _alloc()
+                per_code[cs] = rec
+            if op[i] is not None and math.isfinite(float(op[i])):
+                rec["open"][di] = float(op[i])
+            if cl[i] is not None and math.isfinite(float(cl[i])):
+                rec["close"][di] = float(cl[i])
+            if lu[i] is not None and math.isfinite(float(lu[i])) and float(lu[i]) > 0.0:
+                rec["lu"][di] = float(lu[i])
+            if ld[i] is not None and math.isfinite(float(ld[i])) and float(ld[i]) > 0.0:
+                rec["ld"][di] = float(ld[i])
+            rec["susp"][di] = True if (su[i] is None or bool(su[i])) else False
+
+    out: dict[str, dict[str, Any]] = {}
+    cens_day = n_d + 10
+    for cs, rec in per_code.items():
+        op = rec["open"]
+        cl = rec["close"]
+        lu = rec["lu"]
+        ld = rec["ld"]
+        su = rec["susp"]
+        b_settle_di = np.full(n_d, cens_day, dtype=np.int64)
+        b_tail_bp = np.full(n_d, np.nan, dtype=np.float64)
+        s_settle_di = np.full(n_d, cens_day, dtype=np.int64)
+        s_tail_bp = np.full(n_d, np.nan, dtype=np.float64)
+
+        next_buy_open_di = cens_day
+        next_sell_open_di = cens_day
+        for di in range(n_d - 1, -1, -1):
+            # 买先被锁跌停后的跨日开板结算日（开盘价严格脱离跌停且未停牌）
+            b_settle_di[di] = next_buy_open_di
+            if next_buy_open_di < n_d and math.isfinite(cl[di]) and cl[di] > 0.0 and math.isfinite(op[next_buy_open_di]) and op[next_buy_open_di] > 0.0:
+                b_tail_bp[di] = max(0.0, (cl[di] / op[next_buy_open_di] - 1.0) * 1e4)
+            # 卖先被锁涨停后的跨日开板结算日（开盘价严格低于涨停且未停牌）
+            s_settle_di[di] = next_sell_open_di
+            if next_sell_open_di < n_d and math.isfinite(cl[di]) and cl[di] > 0.0 and math.isfinite(op[next_sell_open_di]) and op[next_sell_open_di] > 0.0:
+                s_tail_bp[di] = max(0.0, (op[next_sell_open_di] / cl[di] - 1.0) * 1e4)
+            if (not su[di]) and math.isfinite(op[di]) and op[di] > 0.0:
+                if (not math.isfinite(ld[di])) or op[di] > ld[di] + 1e-4:
+                    next_buy_open_di = di
+                if (not math.isfinite(lu[di])) or op[di] < lu[di] - 1e-4:
+                    next_sell_open_di = di
+
+        out[cs] = {
+            "lu": lu,
+            "ld": ld,
+            "susp": su,
+            "buy_settle_di": b_settle_di,
+            "buy_tail_bp": b_tail_bp,
+            "sell_settle_di": s_settle_di,
+            "sell_tail_bp": s_tail_bp,
+        }
+    return out
+
+
 def _load_w4_daily_lookup(
     s3: Any,
     cat: DevSealedCatalog,
@@ -352,17 +497,21 @@ def _load_w4_daily_lookup(
     return out
 
 
-def _read_sidecar_day(
+def _load_sidecar_day_standalone(
     cache_dir: Path,
     day: str,
+    expected_sha_map: Mapping[str, str],
     mkt_prefix_filter: tuple[str, ...],
     cat: DevSealedCatalog,
-) -> dict[str, dict[str, Any]]:
+) -> tuple[list[str], dict[str, np.ndarray]]:
+    """读取完全独立的 09:35:05 v5 全截面分片并校验 SHA-256 与三态 LOCF 契约。"""
     pq_path = cache_dir / f"{day}.parquet"
     if not pq_path.is_file():
-        raise FileNotFoundError(f"缺少 09:35:05 v5 全截面锚点分片: {pq_path}")
-    tbl = cat.read_parquet(pq_path, partition_date=day, date_col="date")
-    codes = [str(c).zfill(6) for c in tbl["code"].to_pylist()]
+        raise FileNotFoundError(f"缺少独立 09:35:05 v5 分片: {pq_path}")
+    exp_sha = expected_sha_map.get(day)
+    if exp_sha and _file_sha256(pq_path) != exp_sha:
+        raise RuntimeError(f"09:35:05 分片 SHA-256 校验失败: {day}")
+    tbl = cat.read_parquet(pq_path, columns=list(SIDECAR_REQUIRED_COLS), partition_date=day, date_col="date")
     dec = tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
     av_max = tbl["max_feature_available_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
     nx_av = tbl["entry_next_snap_avail_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
@@ -370,20 +519,21 @@ def _read_sidecar_day(
         raise AssertionError(f"sidecar {day}: decision_at_ns != 09:35:05")
     if not np.all(av_max <= OPENING_ANCHOR_SLOT_V5_NS):
         raise AssertionError(f"sidecar {day}: max_feature_available_at_ns > 09:35:05")
-    locf_min_avail_ns = OPENING_ANCHOR_SLOT_V5_NS - 120 * 1_000_000_000
-    next_snap_max_avail_ns = OPENING_ANCHOR_SLOT_V5_NS + 60 * 1_000_000_000
-    is_empty = nx_av == 0
-    is_fresh_next = (nx_av > OPENING_ANCHOR_SLOT_V5_NS) & (nx_av <= next_snap_max_avail_ns)
-    is_locf_resting = (nx_av >= locf_min_avail_ns) & (nx_av <= OPENING_ANCHOR_SLOT_V5_NS)
-    if np.any(~(is_empty | is_fresh_next | is_locf_resting)):
+    locf_min_ns = OPENING_ANCHOR_SLOT_V5_NS - 120 * 1_000_000_000
+    max_nx_ns = OPENING_ANCHOR_SLOT_V5_NS + 60 * 1_000_000_000
+    ok_nx = (nx_av == 0) | ((nx_av > OPENING_ANCHOR_SLOT_V5_NS) & (nx_av <= max_nx_ns)) | ((nx_av >= locf_min_ns) & (nx_av <= OPENING_ANCHOR_SLOT_V5_NS))
+    if np.any(~ok_nx):
         raise AssertionError(f"sidecar {day}: entry_next_snap_avail_ns 违背三态契约")
 
-    cols_np = {c: tbl[c].to_numpy(zero_copy_only=False) for c in ("open5m_timely_stock", "state_flags", *SNAP_SIDECAR_OVERRIDE_COLS)}
-    out: dict[str, dict[str, Any]] = {}
-    for i, cs in enumerate(codes):
-        if cs.startswith(mkt_prefix_filter):
-            out[cs] = {k: cols_np[k][i] for k in cols_np}
-    return out
+    codes_all = [str(c).zfill(6) for c in tbl["code"].to_pylist()]
+    keep_idx = np.array([i for i, cs in enumerate(codes_all) if cs.startswith(mkt_prefix_filter)], dtype=np.int64)
+    kept_codes = [codes_all[int(i)] for i in keep_idx]
+    arrs: dict[str, np.ndarray] = {}
+    for col in SIDECAR_REQUIRED_COLS:
+        if col in ("date", "code"):
+            continue
+        arrs[col] = tbl[col].to_numpy(zero_copy_only=False)[keep_idx]
+    return kept_codes, arrs
 
 
 def _load_single_market_full(
@@ -394,11 +544,13 @@ def _load_single_market_full(
     cat: DevSealedCatalog,
     legacy_meta: dict[str, Any],
     ext_calendar: Sequence[str],
+    daily_ref_unseal: Mapping[str, Mapping[str, Any]],
     open093505_cache_dir: Path,
+    sidecar_sha_map: Mapping[str, str],
     industry_vocab: dict[str, int],
     code_vocab_global: dict[str, int],
 ) -> dict[str, Any]:
-    """全量无截断加载单一市场（XSHE 含 344 老因子 / XSHG 含 340 老因子），单块 X_full 预分配。"""
+    """全量无截断加载单一市场（单块预分配 x_buf，无 day_x_slices 双份内存尖峰）。"""
     t0 = time.monotonic()
     assert_dev_max_date(dates, max_allowed=DEV_MAX_DATE, context=f"load_{mkt}")
     snap_prefix = S3_XSHE_SNAP_V4 if mkt == "XSHE" else S3_XSHG_SNAP_V4
@@ -432,18 +584,12 @@ def _load_single_market_full(
         barra_by_day[str(d_s)[:10]] = ({c: i for i, c in enumerate(cs)}, bmat, inds)
     del barra_df
 
-    # 2. Wave 4 Track 2 日频特征（含 w4_s8 09:35:05 解锁列）
+    # 2. Wave 4 Track 2 日频特征（w4_s8 严锁 >= 09:35:05 且原生 0x80）
     w4_daily_by_day = _load_w4_daily_lookup(s3, cat, mkt, set(dates))
 
-    # 3. 构造完整白名单特征名并执行 AST/黑名单/事后深度硬断言
+    # 3. 构造完整白名单特征名并预留 5 个卖先非线性 ReLU 铰链列于末尾
     n_snap = len(BASE_SNAP_FEATURES)
-    next_cid_map = {"XSHE": 0, "XSHG": 100_000}
-    for cs, cid in code_vocab_global.items():
-        if 0 <= cid < 100_000 and cid >= next_cid_map["XSHE"]:
-            next_cid_map["XSHE"] = cid + 1
-        elif 100_000 <= cid < 200_000 and cid >= next_cid_map["XSHG"]:
-            next_cid_map["XSHG"] = cid + 1
-    n_l2 = len(CUTOFF_L2_FEATURE_COLS) + 1  # + valid mask
+    n_l2 = len(CUTOFF_L2_FEATURE_COLS) + 1
     n_barra = len(BARRA_17_STYLE_COLS)
     n_w4_d = len(W4_DAILY_COLS)
     n_w4_m = len(W4_MINUTE_COLS)
@@ -463,48 +609,51 @@ def _load_single_market_full(
     for _sname, _f54i, pmap in f54_groups:
         for pk in sorted(pmap.keys()):
             unbound_names.append(f"unbound__{pk}")
-    extra_a_names: list[str] = [
+    extra_a_buy_names: list[str] = [
         *unbound_names,
         *[f"trait20__{c}" for c in TRAIT_SURPRISE_COLS],
         *[f"sur20__{c}" for c in TRAIT_SURPRISE_COLS],
         "overnight_ind_resid_gap_rev_bp",
-        "impact_elasticity_1m",
+        "signed_impact_elasticity_1m",
         "depth_l10_asym",
         "sell_exhaustion_score",
     ]
-    all_feature_names = [*base_feature_names, *extra_a_names]
+    sell_hinge_names: list[str] = [f"sell_pos_hinge__{c}" for c in SELL_HINGE_SOURCE_COLS]
+    n_track_a_buy = n_base + len(extra_a_buy_names)
+    n_total_cols = n_track_a_buy + len(sell_hinge_names)
+    all_feature_names = [*base_feature_names, *extra_a_buy_names, *sell_hinge_names]
     assert_no_post_entry_depth_leakage(all_feature_names)
     assert_feature_columns_whitelist_and_blacklist(all_feature_names, whitelist=set(all_feature_names))
-    n_extra_a = len(extra_a_names)
-    n_total_cols = n_base + n_extra_a
 
-    # 4. 流式并发预取每日 S3 分片（保存轻量日级切片，避免 2× vstack 副本峰值）
-    def _fetch_day_blobs(day: str) -> tuple[str, bytes, bytes, bytes, bytes, bytes | None]:
-        b_snap = s3.get_large(f"{snap_prefix}/{day}.parquet")
-        b_l2 = s3.get_large(f"{l2_prefix}/{day}.parquet")
-        b_w4m = s3.get_large(f"{S3_W4_TRACK2}/minute_features_w4_{mkt.lower()}/{day}.parquet")
-        b_rcpt: bytes | None = None
-        if mkt == "XSHE":
-            rel = legacy_meta["day_to_rel_shard_path"][day]
-            b_leg = s3.get_large(f"{S3_SZSE344_PREFIX}/{rel}")
-        else:
-            b_leg = s3.get_large(legacy_meta["day_to_s3_shard_key"][day])
-            b_rcpt = s3.get_large(legacy_meta["day_to_s3_receipt_key"][day])
-        return day, b_snap, b_l2, b_w4m, b_leg, b_rcpt
+    next_cid_map = {"XSHE": 0, "XSHG": 100_000}
+    for cs, cid in code_vocab_global.items():
+        if 0 <= cid < 100_000 and cid >= next_cid_map["XSHE"]:
+            next_cid_map["XSHE"] = cid + 1
+        elif 100_000 <= cid < 200_000 and cid >= next_cid_map["XSHG"]:
+            next_cid_map["XSHG"] = cid + 1
 
-    day_x_slices: list[np.ndarray] = []
+    # 4. 单块预分配 x_buf（仅在偶发超出时扩充，彻底消除 day_x_slices 与 x_full 并存双倍峰值）
+    init_cap = max(65_536, len(dates) * (39_000 if mkt == "XSHE" else 31_000))
+    x_buf = np.empty((init_cap, n_total_cols), dtype=np.float32)
+    cur_row = 0
+
     meta_lists: dict[str, list[np.ndarray]] = {
         k: []
         for k in (
-            "day_idx", "code_idx", "board_id", "industry_id", "decision_ns", "slot_id", "state_flags",
-            "mid_px", "bid1_px", "ask1_px", "d10_ask_rmb", "d10_bid_rmb", "turnover_1m", "turnover_3m",
-            "lu_px", "ld_px", "en_buy_px", "en_sell_px", "en_buy_sw_bp", "en_sell_sw_bp", "en_1m_vwap",
-            "seg_ret_bp", "exit5_bid", "exit5_ask", "exit15_bid", "exit15_ask",
-            "exit60_bid", "exit60_ask", "close_bid", "close_ask", "open_gap_bp",
+            "day_idx", "code_idx", "board_id", "industry_id", "decision_ns", "slot_id",
+            "state_flags", "exit_lock_flags", "has_leg_code", "is_locf_book",
+            "mid_px", "bid1_px", "ask1_px", "d10_ask_rmb", "d10_bid_rmb",
+            "turnover_1m", "turnover_3m", "lu_px", "ld_px", "has_limits",
+            "en_buy_px", "en_sell_px", "en_buy_sw_bp", "en_sell_sw_bp", "en_1m_vwap",
+            "log_seg_ret_bp", "cum_simple_ret_bp",
+            "exit5_bid", "exit5_ask", "exit5_bsw", "exit5_ssw",
+            "exit15_bid", "exit15_ask", "exit15_bsw", "exit15_ssw",
+            "exit60_bid", "exit60_ask", "exit60_bsw", "exit60_ssw",
+            "close_bid", "close_ask", "open_gap_bp",
+            "buy_settle_di", "buy_tail_bp", "sell_settle_di", "sell_tail_bp",
         )
     }
 
-    batch_sz = 8
     idx_off_snap = 0
     idx_off_drift = n_snap
     idx_off_l2 = idx_off_drift + 1
@@ -514,6 +663,26 @@ def _load_single_market_full(
     idx_off_leg = idx_off_w4m + n_w4_m
     s8_local_idx = list(W4_DAILY_COLS).index("w4_s8_t1_gain_overhang_x_gap_exhaustion")
 
+    tls = threading.local()
+
+    def _fetch_day_blobs(day: str) -> tuple[str, bytes, bytes, bytes, bytes, bytes | None]:
+        cli = getattr(tls, "s3", None)
+        if cli is None:
+            cli = make_wave4_readonly_s3(None, bucket="wenjie", max_bytes=256 * 1024 * 1024)
+            tls.s3 = cli
+        b_snap = cli.get_large(f"{snap_prefix}/{day}.parquet")
+        b_l2 = cli.get_large(f"{l2_prefix}/{day}.parquet")
+        b_w4m = cli.get_large(f"{S3_W4_TRACK2}/minute_features_w4_{mkt.lower()}/{day}.parquet")
+        b_rcpt: bytes | None = None
+        if mkt == "XSHE":
+            rel = legacy_meta["day_to_rel_shard_path"][day]
+            b_leg = cli.get_large(f"{S3_SZSE344_PREFIX}/{rel}")
+        else:
+            b_leg = cli.get_large(legacy_meta["day_to_s3_shard_key"][day])
+            b_rcpt = cli.get_large(legacy_meta["day_to_s3_receipt_key"][day])
+        return day, b_snap, b_l2, b_w4m, b_leg, b_rcpt
+
+    batch_sz = 8
     with ThreadPoolExecutor(max_workers=6) as pool:
         for b0 in range(0, len(dates), batch_sz):
             b_days = list(dates[b0 : b0 + batch_sz])
@@ -522,18 +691,22 @@ def _load_single_market_full(
                 if mkt == "XSHG":
                     if b_rcpt is None:
                         raise FileNotFoundError(f"SSE340 receipt 缺失: {d_s}")
-                    from hashlib import sha256 as _sha256
-
                     rcpt_doc = json.loads(b_rcpt.decode("utf-8"))
                     p_arts = [a for a in rcpt_doc.get("artifacts", ()) if a.get("role") == "panel"]
-                    if len(p_arts) != 1 or _sha256(b_leg).hexdigest() != str(p_arts[0]["sha256"]):
+                    if len(p_arts) != 1 or sha256(b_leg).hexdigest() != str(p_arts[0]["sha256"]):
                         raise RuntimeError(f"SSE340 receipt SHA-256 校验失败: {d_s}")
+                else:
+                    exp_sz_sha = legacy_meta.get("day_to_sha256", {}).get(d_s)
+                    if exp_sz_sha and sha256(b_leg).hexdigest() != exp_sz_sha:
+                        raise RuntimeError(f"SZSE344 shard SHA-256 校验失败: {d_s}")
 
                 snap_tbl = cat.read_parquet_bytes(b_snap, source_label=f"{snap_prefix}/{d_s}.parquet")
                 dec_all = snap_tbl["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
-                keep_m = np.isin(dec_all, list(KEEP_GRID_TIMES_NS)) | (
-                    (dec_all >= OPENING_ANCHOR_SLOT_V5_NS) & (dec_all <= 34_560_000_000_000)
-                )
+                # 排除 Snap v4 内已有的精确 09:35:05 行，确保与独立 09:35:05 v5 分片拼接零重复
+                keep_m = (
+                    np.isin(dec_all, list(KEEP_GRID_TIMES_NS))
+                    | ((dec_all > OPENING_ANCHOR_SLOT_V5_NS) & (dec_all <= 34_560_000_000_000))
+                ) & (dec_all != OPENING_ANCHOR_SLOT_V5_NS)
                 rows_keep = np.flatnonzero(keep_m)
                 sub = snap_tbl.take(pa.array(rows_keep, type=pa.int64()))
                 n_sub = sub.num_rows
@@ -544,23 +717,21 @@ def _load_single_market_full(
                 slots_sub = sub["slot_id"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
                 dec_sub = sub["decision_at_ns"].to_numpy(zero_copy_only=False).astype(np.int64, copy=False)
                 flags_sub = sub["state_flags"].to_numpy(zero_copy_only=False).astype(np.uint8, copy=False)
+                elf_sub = sub["exit_lock_flags"].to_numpy(zero_copy_only=False).astype(np.uint32, copy=False)
 
-                # 建立 09:35:00 行索引（供 sidecar 继承静态 auc/etf/exit 标签与计算 09:35:00->09:35:05 漂移）
                 row_3500_by_code: dict[str, int] = {}
-                timely_stock_by_code: dict[str, bool] = {}
                 for i, cs in enumerate(codes_sub):
                     if dec_sub[i] == 34_500_000_000_000:
                         row_3500_by_code[cs] = i
-                    if dec_sub[i] >= OPENING_ANCHOR_SLOT_V5_NS and (int(flags_sub[i]) & FLAG_OPEN5M_TIMELY) != 0:
-                        timely_stock_by_code[cs] = True
 
-                # 读取 sealed 09:35:05 v5 全截面 sidecar 分片
-                sc_map = _read_sidecar_day(open093505_cache_dir, d_s, mkt_prefixes, cat)
-                sc_pairs = [(cs, row_3500_by_code[cs], sc_map[cs]) for cs in sorted(sc_map.keys()) if cs in row_3500_by_code]
-                n_sc = len(sc_pairs)
+                # 独立 09:35:05 v5 全截面分片（零从 09:35:00 继承执行/标签/0x80！）
+                sc_codes, sc_arrs = _load_sidecar_day_standalone(
+                    open093505_cache_dir, d_s, sidecar_sha_map, mkt_prefixes, cat
+                )
+                n_sc = len(sc_codes)
                 n_tot = n_sub + n_sc
 
-                # L2 v3 连接（原 sub 按 (code, decision_at_ns)；sidecar 行继承同股 09:35:00 因果 L2）
+                # L2 v3 连接：原 sub 走精确 (code, decision_at_ns)，独立 sidecar 行走 <= 09:35:00 因果 L2
                 l2_tbl = cat.read_parquet_bytes(b_l2, source_label=f"{l2_prefix}/{d_s}.parquet")
                 l2_sub_mat, l2_sub_vm = _join_l2_by_code_decision_ns(
                     np.asarray(codes_sub, dtype=object), dec_sub, l2_tbl
@@ -569,13 +740,14 @@ def _load_single_market_full(
                 l2_vm = np.zeros(n_tot, dtype=np.float32)
                 l2_mat[:n_sub] = l2_sub_mat
                 l2_vm[:n_sub] = l2_sub_vm
-                if n_sc > 0:
-                    src_idxs = np.array([p[1] for p in sc_pairs], dtype=np.int64)
-                    l2_mat[n_sub:] = l2_sub_mat[src_idxs]
-                    l2_vm[n_sub:] = l2_sub_vm[src_idxs]
+                for j, cs in enumerate(sc_codes):
+                    ri35 = row_3500_by_code.get(cs)
+                    if ri35 is not None:
+                        l2_mat[n_sub + j] = l2_sub_mat[ri35]
+                        l2_vm[n_sub + j] = l2_sub_vm[ri35]
                 del l2_tbl, l2_sub_mat, l2_sub_vm
 
-                codes_tot = codes_sub + [p[0] for p in sc_pairs]
+                codes_tot = codes_sub + sc_codes
                 dec_tot = np.empty(n_tot, dtype=np.int64)
                 dec_tot[:n_sub] = dec_sub
                 dec_tot[n_sub:] = OPENING_ANCHOR_SLOT_V5_NS
@@ -584,13 +756,14 @@ def _load_single_market_full(
                 slot_tot[n_sub:] = OPENING_ANCHOR_SLOT_V5_ID
                 flags_tot = np.empty(n_tot, dtype=np.uint8)
                 flags_tot[:n_sub] = flags_sub
-                for j, (cs, _si, sd) in enumerate(sc_pairs):
-                    fl = int(sd["state_flags"])
-                    if int(sd["open5m_timely_stock"]) == 1 or timely_stock_by_code.get(cs, False):
-                        fl |= FLAG_OPEN5M_TIMELY
-                    flags_tot[n_sub + j] = fl
+                flags_tot[n_sub:] = sc_arrs["state_flags"].astype(np.uint8, copy=False)
+                elf_tot = np.empty(n_tot, dtype=np.uint32)
+                elf_tot[:n_sub] = elf_sub
+                elf_tot[n_sub:] = sc_arrs["exit_lock_flags"].astype(np.uint32, copy=False)
+                locf_tot = np.zeros(n_tot, dtype=np.uint8)
+                locf_tot[n_sub:] = sc_arrs["is_locf_resting_book"].astype(np.uint8, copy=False)
 
-                # W4 Track 2 分钟特征严格因果对齐（grid == / sidecar & wakeup backward <= 90s）
+                # W4 分钟特征严格因果对齐（grid == / wakeup & sidecar backward <= 90s）
                 w4m_tbl = cat.read_parquet_bytes(b_w4m, source_label=f"w4m/{d_s}")
                 is_grid_tot = np.isin(dec_tot, list(KEEP_GRID_TIMES_NS))
                 w4m_mat, _ab, _af, _w4ma = _vectorized_align_minute_table(
@@ -606,77 +779,108 @@ def _load_single_market_full(
                 )
                 del w4m_tbl
 
-                # 组装轻量基础数组（价格、入场价、退出报价、4段收益）
-                def _ext_col(
+                def _cat_col(
                     cname: str,
-                    src_idx: np.ndarray | None = None,
                     sub_tbl: pa.Table = sub,
+                    sc_map: dict[str, np.ndarray] = sc_arrs,
+                    n_t: int = n_tot,
+                    n_s: int = n_sub,
                 ) -> np.ndarray:
-                    arr = sub_tbl[cname].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-                    if src_idx is None:
-                        return arr
-                    out_c = np.empty(n_tot, dtype=np.float32)
-                    out_c[:n_sub] = arr
-                    if cname in SNAP_SIDECAR_OVERRIDE_COLS:
-                        out_c[n_sub:] = np.array([float(p[2][cname]) for p in sc_pairs], dtype=np.float32)
-                    else:
-                        out_c[n_sub:] = arr[src_idx]
+                    a = sub_tbl[cname].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                    b = sc_map[cname].astype(np.float32, copy=False)
+                    out_c = np.empty(n_t, dtype=np.float32)
+                    out_c[:n_s] = a
+                    out_c[n_s:] = b
                     return out_c
 
-                src_idx_sc = np.array([p[1] for p in sc_pairs], dtype=np.int64) if n_sc > 0 else np.empty(0, dtype=np.int64)
-                bid1 = _ext_col("pre_bid1", src_idx_sc)
-                ask1 = _ext_col("pre_ask1", src_idx_sc)
-                mid0 = _mid(bid1, ask1)
-                d10_ask = _ext_col("pre_d10_ask_rmb", src_idx_sc)
-                d10_bid = _ext_col("pre_d10_bid_rmb", src_idx_sc)
-                t1m = _ext_col("turnover_1m_rmb", src_idx_sc)
-                t3m = _ext_col("turnover_3m_rmb", src_idx_sc)
-                dist_lu = _ext_col("dist_to_limit_up_bp", src_idx_sc)
-                dist_ld = _ext_col("dist_to_limit_down_bp", src_idx_sc)
-                lu_px = np.where(np.isfinite(mid0) & np.isfinite(dist_lu), mid0 * (1.0 + dist_lu * 1e-4), mid0 * 1.10)
-                ld_px = np.where(np.isfinite(mid0) & np.isfinite(dist_ld), mid0 * (1.0 - dist_ld * 1e-4), mid0 * 0.90)
+                # 权威日频涨跌停与跨日 F5 开板结算（无涨跌幅日 has_limits=False，避免负跌停价）
+                lu_px = np.full(n_tot, np.nan, dtype=np.float64)
+                ld_px = np.full(n_tot, np.nan, dtype=np.float64)
+                has_lim = np.zeros(n_tot, dtype=bool)
+                b_sdi = np.full(n_tot, len(dates) + 10, dtype=np.int64)
+                b_tbp = np.full(n_tot, np.nan, dtype=np.float64)
+                s_sdi = np.full(n_tot, len(dates) + 10, dtype=np.int64)
+                s_tbp = np.full(n_tot, np.nan, dtype=np.float64)
+                for i, cs in enumerate(codes_tot):
+                    r_u = daily_ref_unseal.get(cs)
+                    if r_u is not None:
+                        lv_u = float(r_u["lu"][di])
+                        lv_d = float(r_u["ld"][di])
+                        if math.isfinite(lv_u) and math.isfinite(lv_d) and lv_u > 0.0 and lv_d > 0.0 and lv_u >= lv_d:
+                            lu_px[i] = lv_u
+                            ld_px[i] = lv_d
+                            has_lim[i] = True
+                        b_sdi[i] = int(r_u["buy_settle_di"][di])
+                        b_tbp[i] = float(r_u["buy_tail_bp"][di])
+                        s_sdi[i] = int(r_u["sell_settle_di"][di])
+                        s_tbp[i] = float(r_u["sell_tail_bp"][di])
 
-                en_ask = _ext_col("entry_next_snap_ask1", src_idx_sc)
-                en_bid = _ext_col("entry_next_snap_bid1", src_idx_sc)
-                en_bsw = np.nan_to_num(_ext_col("entry_buy_sweep_extra_bp", src_idx_sc), nan=0.0)
-                en_ssw = np.nan_to_num(_ext_col("entry_sell_sweep_extra_bp", src_idx_sc), nan=0.0)
-                en_vwap = _ext_col("entry_1m_vwap", src_idx_sc)
-                open_gap = _ext_col("open_gap_rclock_bp", src_idx_sc)
+                bid1 = _cat_col("pre_bid1")
+                ask1 = _cat_col("pre_ask1")
+                mid0 = _mid_with_limit_clamp(bid1, ask1, ld_px, lu_px)
+                d10_ask = _cat_col("pre_d10_ask_rmb")
+                d10_bid = _cat_col("pre_d10_bid_rmb")
+                t1m = _cat_col("turnover_1m_rmb")
+                t3m = _cat_col("turnover_3m_rmb")
+                en_ask = _cat_col("entry_next_snap_ask1")
+                en_bid = _cat_col("entry_next_snap_bid1")
+                en_bsw = np.nan_to_num(_cat_col("entry_buy_sweep_extra_bp"), nan=0.0)
+                en_ssw = np.nan_to_num(_cat_col("entry_sell_sweep_extra_bp"), nan=0.0)
+                en_vwap = _cat_col("entry_1m_vwap")
+                open_gap = _cat_col("open_gap_rclock_bp")
 
-                e5_b = _ext_col("exit_5m_bid1", src_idx_sc)
-                e5_a = _ext_col("exit_5m_ask1", src_idx_sc)
-                e15_b = _ext_col("exit_15m_bid1", src_idx_sc)
-                e15_a = _ext_col("exit_15m_ask1", src_idx_sc)
-                e60_b = _ext_col("exit_60m_bid1", src_idx_sc)
-                e60_a = _ext_col("exit_60m_ask1", src_idx_sc)
-                ec_b = _ext_col("close_1456_bid1", src_idx_sc)
-                ec_a = _ext_col("close_1456_ask1", src_idx_sc)
+                e5_b = _cat_col("exit_5m_bid1")
+                e5_a = _cat_col("exit_5m_ask1")
+                e5_bsw = np.nan_to_num(_cat_col("exit_5m_next_buy_sweep_extra_bp"), nan=0.0)
+                e5_ssw = np.nan_to_num(_cat_col("exit_5m_next_sell_sweep_extra_bp"), nan=0.0)
+                e15_b = _cat_col("exit_15m_bid1")
+                e15_a = _cat_col("exit_15m_ask1")
+                e15_bsw = np.nan_to_num(_cat_col("exit_15m_next_buy_sweep_extra_bp"), nan=0.0)
+                e15_ssw = np.nan_to_num(_cat_col("exit_15m_next_sell_sweep_extra_bp"), nan=0.0)
+                e60_b = _cat_col("exit_60m_bid1")
+                e60_a = _cat_col("exit_60m_ask1")
+                e60_bsw = np.nan_to_num(_cat_col("exit_60m_next_buy_sweep_extra_bp"), nan=0.0)
+                e60_ssw = np.nan_to_num(_cat_col("exit_60m_next_sell_sweep_extra_bp"), nan=0.0)
+                ec_b = _cat_col("close_1456_bid1")
+                ec_a = _cat_col("close_1456_ask1")
 
-                m5 = _mid(e5_b, e5_a)
-                m15 = _mid(e15_b, e15_a)
-                m60 = _mid(e60_b, e60_a)
-                mc = _mid(ec_b, ec_a)
-                seg0 = np.where((mid0 > 0) & (m5 > 0), (m5 / mid0 - 1.0) * 1e4, np.nan)
-                seg1 = np.where((m5 > 0) & (m15 > 0), (m15 / m5 - 1.0) * 1e4, np.nan)
-                seg2 = np.where((m15 > 0) & (m60 > 0), (m60 / m15 - 1.0) * 1e4, np.nan)
-                seg3 = np.where((m60 > 0) & (mc > 0), (mc / m60 - 1.0) * 1e4, np.nan)
-                seg_mat = np.column_stack([seg0, seg1, seg2, seg3]).astype(np.float32)
+                m5 = _mid_with_limit_clamp(e5_b, e5_a, ld_px, lu_px)
+                m15 = _mid_with_limit_clamp(e15_b, e15_a, ld_px, lu_px)
+                m60 = _mid_with_limit_clamp(e60_b, e60_a, ld_px, lu_px)
+                mc = _mid_with_limit_clamp(ec_b, ec_a, ld_px, lu_px)
 
-                # 单日基础特征矩阵（float32）
-                x_day = np.full((n_tot, n_base), np.nan, dtype=np.float32)
+                # 精确可加对数分段收益（供 M2）+ 精确复利累计简单收益（供 M4 结算）
+                log0 = np.where((mid0 > 0) & (m5 > 0), np.log(m5 / mid0) * 1e4, np.nan)
+                log1 = np.where((m5 > 0) & (m15 > 0), np.log(m15 / m5) * 1e4, np.nan)
+                log2 = np.where((m15 > 0) & (m60 > 0), np.log(m60 / m15) * 1e4, np.nan)
+                log3 = np.where((m60 > 0) & (mc > 0), np.log(mc / m60) * 1e4, np.nan)
+                log_seg_mat = np.column_stack([log0, log1, log2, log3]).astype(np.float32)
+
+                sim_mat = np.column_stack([
+                    np.where((mid0 > 0) & (m5 > 0), (m5 / mid0 - 1.0) * 1e4, np.nan),
+                    np.where((mid0 > 0) & (m15 > 0), (m15 / mid0 - 1.0) * 1e4, np.nan),
+                    np.where((mid0 > 0) & (m60 > 0), (m60 / mid0 - 1.0) * 1e4, np.nan),
+                    np.where((mid0 > 0) & (mc > 0), (mc / mid0 - 1.0) * 1e4, np.nan),
+                ]).astype(np.float32)
+
+                # 按需动态扩容单块 x_buf（常态下零 realloc）
+                if cur_row + n_tot > x_buf.shape[0]:
+                    new_cap = max(cur_row + n_tot, int(x_buf.shape[0] * 1.25))
+                    new_buf = np.empty((new_cap, n_total_cols), dtype=np.float32)
+                    new_buf[:cur_row] = x_buf[:cur_row]
+                    x_buf = new_buf
+
+                x_day = x_buf[cur_row : cur_row + n_tot, :n_base]
+                x_day.fill(np.nan)
                 for j, cname in enumerate(BASE_SNAP_FEATURES):
-                    x_day[:, idx_off_snap + j] = _ext_col(cname, src_idx_sc)
-                # 09:35:00 -> 09:35:05 实时漂移（仅 >= 09:35:05 行可见）
-                if n_sc > 0:
-                    mid_3500 = mid0[src_idx_sc]
-                    mid_3505 = mid0[n_sub:]
-                    x_day[n_sub:, idx_off_drift] = np.where(
-                        (mid_3500 > 0) & (mid_3505 > 0), (mid_3505 / mid_3500 - 1.0) * 1e4, np.nan
-                    ).astype(np.float32)
+                    x_day[:, idx_off_snap + j] = _cat_col(cname)
+                for j, cs in enumerate(sc_codes):
+                    ri35 = row_3500_by_code.get(cs)
+                    if ri35 is not None and mid0[ri35] > 0.0 and mid0[n_sub + j] > 0.0:
+                        x_day[n_sub + j, idx_off_drift] = float((mid0[n_sub + j] / mid0[ri35] - 1.0) * 1e4)
                 x_day[:, idx_off_l2 : idx_off_l2 + len(CUTOFF_L2_FEATURE_COLS)] = l2_mat
                 x_day[:, idx_off_l2 + len(CUTOFF_L2_FEATURE_COLS)] = l2_vm
 
-                # Barra-17 + 申万行业 id
                 ind_tot = np.full(n_tot, -1, dtype=np.int32)
                 b_entry = barra_by_day.get(d_s)
                 if b_entry is not None:
@@ -687,9 +891,8 @@ def _load_single_market_full(
                             x_day[i, idx_off_barra : idx_off_barra + n_barra] = b_mat[ri]
                             ind_tot[i] = b_inds[ri]
 
-                # W4 Track 2 日频（w4_s8 严锁 >= 09:35:05 且 timely_0x80）
                 w4d_entry = w4_daily_by_day.get(d_s)
-                unlocked = (dec_tot >= OPENING_ANCHOR_SLOT_V5_NS) & ((flags_tot & FLAG_OPEN5M_TIMELY) != 0)
+                unlocked = (dec_tot >= OPENING_ANCHOR_SLOT_V5_NS) & ((flags_tot & FLAG_OPEN5M_RCLOCK_TIMELY) != 0)
                 if w4d_entry is not None:
                     w_map, w_mat = w4d_entry
                     for i, cs in enumerate(codes_tot):
@@ -700,7 +903,6 @@ def _load_single_market_full(
                                 x_day[i, idx_off_w4d + s8_local_idx] = np.nan
                 x_day[:, idx_off_w4m : idx_off_w4m + n_w4_m] = w4m_mat
 
-                # 全量老因子（XSHE 全部 344 列 / XSHG 全部 340 列），严锁 >= 09:35:05 且 timely_0x80！
                 leg_tbl = cat.read_parquet_bytes(
                     b_leg, columns=["code", *legacy_cols], source_label=f"{mkt}_legacy/{d_s}"
                 )
@@ -710,12 +912,13 @@ def _load_single_market_full(
                     [leg_tbl[c].to_numpy(zero_copy_only=False).astype(np.float32, copy=False) for c in legacy_cols]
                 )
                 del leg_tbl
-                unl_rows = np.flatnonzero(unlocked)
+                has_leg_code = np.zeros(n_tot, dtype=bool)
                 leg_hit_r: list[int] = []
                 leg_hit_src: list[int] = []
-                for ri in unl_rows.tolist():
+                for ri in np.flatnonzero(unlocked).tolist():
                     li = leg_map.get(codes_tot[ri])
                     if li is not None:
+                        has_leg_code[ri] = True
                         leg_hit_r.append(ri)
                         leg_hit_src.append(li)
                 if leg_hit_r:
@@ -724,7 +927,6 @@ def _load_single_market_full(
                     ]
                 del leg_mat
 
-                # 映射代码到全市场唯一整数（XSHE 0.. / XSHG 100000..）
                 c_idx = np.empty(n_tot, dtype=np.int64)
                 b_arr = np.empty(n_tot, dtype=np.uint8)
                 for i, cs in enumerate(codes_tot):
@@ -736,7 +938,7 @@ def _load_single_market_full(
                     c_idx[i] = cid
                     b_arr[i] = _board_id_from_code_str(cs, mkt)
 
-                day_x_slices.append(x_day)
+                cur_row += n_tot
                 meta_lists["day_idx"].append(np.full(n_tot, di, dtype=np.int64))
                 meta_lists["code_idx"].append(c_idx)
                 meta_lists["board_id"].append(b_arr)
@@ -744,6 +946,9 @@ def _load_single_market_full(
                 meta_lists["decision_ns"].append(dec_tot)
                 meta_lists["slot_id"].append(slot_tot)
                 meta_lists["state_flags"].append(flags_tot)
+                meta_lists["exit_lock_flags"].append(elf_tot)
+                meta_lists["has_leg_code"].append(has_leg_code)
+                meta_lists["is_locf_book"].append(locf_tot)
                 meta_lists["mid_px"].append(mid0.astype(np.float32))
                 meta_lists["bid1_px"].append(bid1)
                 meta_lists["ask1_px"].append(ask1)
@@ -753,41 +958,44 @@ def _load_single_market_full(
                 meta_lists["turnover_3m"].append(t3m)
                 meta_lists["lu_px"].append(lu_px.astype(np.float32))
                 meta_lists["ld_px"].append(ld_px.astype(np.float32))
+                meta_lists["has_limits"].append(has_lim)
                 meta_lists["en_buy_px"].append(en_ask)
                 meta_lists["en_sell_px"].append(en_bid)
                 meta_lists["en_buy_sw_bp"].append(en_bsw)
                 meta_lists["en_sell_sw_bp"].append(en_ssw)
                 meta_lists["en_1m_vwap"].append(en_vwap)
-                meta_lists["seg_ret_bp"].append(seg_mat)
+                meta_lists["log_seg_ret_bp"].append(log_seg_mat)
+                meta_lists["cum_simple_ret_bp"].append(sim_mat)
                 meta_lists["exit5_bid"].append(e5_b)
                 meta_lists["exit5_ask"].append(e5_a)
+                meta_lists["exit5_bsw"].append(e5_bsw)
+                meta_lists["exit5_ssw"].append(e5_ssw)
                 meta_lists["exit15_bid"].append(e15_b)
                 meta_lists["exit15_ask"].append(e15_a)
+                meta_lists["exit15_bsw"].append(e15_bsw)
+                meta_lists["exit15_ssw"].append(e15_ssw)
                 meta_lists["exit60_bid"].append(e60_b)
                 meta_lists["exit60_ask"].append(e60_a)
+                meta_lists["exit60_bsw"].append(e60_bsw)
+                meta_lists["exit60_ssw"].append(e60_ssw)
                 meta_lists["close_bid"].append(ec_b)
                 meta_lists["close_ask"].append(ec_a)
                 meta_lists["open_gap_bp"].append(open_gap)
+                meta_lists["buy_settle_di"].append(b_sdi)
+                meta_lists["buy_tail_bp"].append(b_tbp.astype(np.float32))
+                meta_lists["sell_settle_di"].append(s_sdi)
+                meta_lists["sell_tail_bp"].append(s_tbp.astype(np.float32))
                 del snap_tbl, sub, b_snap, b_l2, b_w4m, b_leg, b_rcpt
 
-    # 5. 单块预分配 X_full（一次 malloc，x_base 为零拷贝视图）
-    total_rows = int(sum(s.shape[0] for s in day_x_slices))
-    x_full = np.empty((total_rows, n_total_cols), dtype=np.float32)
-    cur = 0
-    for i in range(len(day_x_slices)):
-        sl = day_x_slices[i]
-        nr = sl.shape[0]
-        x_full[cur : cur + nr, :n_base] = sl
-        cur += nr
-        day_x_slices[i] = None  # type: ignore[assignment]
-    del day_x_slices
-    gc.collect()
+    total_rows = cur_row
+    x_full = x_buf[:total_rows]
 
     out: dict[str, Any] = {
         "market": mkt,
         "dates": list(dates),
         "n_rows": total_rows,
         "n_base_cols": n_base,
+        "n_track_a_buy_cols": n_track_a_buy,
         "n_total_cols": n_total_cols,
         "n_legacy_cols": n_legacy,
         "base_feature_names": base_feature_names,
@@ -795,35 +1003,35 @@ def _load_single_market_full(
         "x_full": x_full,
     }
     for k, arr_list in meta_lists.items():
-        if k == "seg_ret_bp":
+        if k in ("log_seg_ret_bp", "cum_simple_ret_bp"):
             out[k] = np.vstack(arr_list).astype(np.float64)
-        elif k in ("day_idx", "code_idx", "board_id", "industry_id", "decision_ns", "slot_id", "state_flags"):
+        elif k in ("day_idx", "code_idx", "board_id", "industry_id", "decision_ns", "slot_id", "state_flags", "exit_lock_flags", "has_leg_code", "is_locf_book", "has_limits", "buy_settle_di", "sell_settle_di"):
             out[k] = np.concatenate(arr_list)
         else:
             out[k] = np.concatenate(arr_list).astype(np.float64)
         meta_lists[k] = []
     del meta_lists
 
-    # 原地分离平静零态 vs 缺数/停牌（零整矩阵副本！）
+    # 原地平静零态分离（仅在解锁、双边有效、未停牌且确实有该日老因子分片行时补 0.0）
     buy_ok, sell_ok = detect_valid_two_sided_book(
-        out["bid1_px"], out["ask1_px"], np.ones(total_rows), np.ones(total_rows), out["lu_px"], out["ld_px"]
+        out["bid1_px"], out["ask1_px"], np.ones(total_rows), np.ones(total_rows),
+        np.where(out["has_limits"], out["lu_px"], np.inf),
+        np.where(out["has_limits"], out["ld_px"], 0.0),
     )
     is_halted = (out["state_flags"] & 4) != 0
-    valid_calm = (~is_halted) & (buy_ok | sell_ok)
-    sparse_cols = list(range(idx_off_leg, idx_off_leg + n_legacy))
-    if np.any(valid_calm):
-        for ci in sparse_cols:
+    unlocked_all = (out["decision_ns"] >= OPENING_ANCHOR_SLOT_V5_NS) & ((out["state_flags"] & FLAG_OPEN5M_RCLOCK_TIMELY) != 0)
+    calm_fill_ok = unlocked_all & (~is_halted) & buy_ok & sell_ok & out["has_leg_code"]
+    if np.any(calm_fill_ok):
+        for ci in range(idx_off_leg, idx_off_leg + n_legacy):
             col_v = x_full[:, ci]
-            fill_m = valid_calm & np.isnan(col_v)
-            if np.any(fill_m):
-                col_v[fill_m] = 0.0
-    # 严守 09:35:00 及未及时股票的 legacy 与 w4_s8 仍为 NaN（不得被静默填 0）
-    locked_rows = ~((out["decision_ns"] >= OPENING_ANCHOR_SLOT_V5_NS) & ((out["state_flags"] & FLAG_OPEN5M_TIMELY) != 0))
-    if np.any(locked_rows):
-        x_full[locked_rows, idx_off_leg : idx_off_leg + n_legacy] = np.nan
-        x_full[locked_rows, idx_off_w4d + s8_local_idx] = np.nan
+            fm = calm_fill_ok & np.isnan(col_v)
+            if np.any(fm):
+                col_v[fm] = 0.0
+    if np.any(~unlocked_all):
+        x_full[~unlocked_all, idx_off_leg : idx_off_leg + n_legacy] = np.nan
+        x_full[~unlocked_all, idx_off_w4d + s8_local_idx] = np.nan
 
-    # 原地填充 Track A 增强列 [n_base : n_total_cols]
+    # 填充 Track A 增强列 [n_base : n_track_a_buy]
     wr_c = n_base
     for _sname, f54i, pmap in f54_groups:
         anc = x_full[:, idx_off_leg + f54i]
@@ -841,209 +1049,296 @@ def _load_single_market_full(
         x_full[:, wr_c] = tr_c.astype(np.float32)
         x_full[:, wr_c + 1] = sur_c.astype(np.float32)
         wr_c += 2
-    # 隔夜行业残差跳空（严格同日 <= 09:30 开盘价与 Barra 行业均值）
+
+    # 隔夜行业残差跳空（动态行业步长，防 >1000 行业碰撞）
     og = out["open_gap_bp"]
     d_arr = out["day_idx"]
     ind_arr = out["industry_id"]
+    ind_stride = max(1000, len(industry_vocab) + 1)
     resid_gap = np.full(total_rows, np.nan, dtype=np.float32)
     m_3500 = (out["decision_ns"] == 34_500_000_000_000) & np.isfinite(og) & (ind_arr >= 0)
-    ind_tot_keys = d_arr * 1000 + np.maximum(0, ind_arr)
     if np.any(m_3500):
-        m_valid_g = np.isfinite(og) & (ind_arr >= 0)
+        ind_tot_keys = d_arr * ind_stride + np.maximum(0, ind_arr)
         key_max = int(np.max(ind_tot_keys)) + 1
         sum_k = np.bincount(ind_tot_keys[m_3500], weights=og[m_3500], minlength=key_max)
         cnt_k = np.bincount(ind_tot_keys[m_3500], minlength=key_max)
-        has_mu = m_valid_g & (cnt_k[ind_tot_keys] >= 2)
+        has_mu = np.isfinite(og) & (ind_arr >= 0) & (cnt_k[ind_tot_keys] >= 2)
         if np.any(has_mu):
             resid_gap[has_mu] = (-(og[has_mu] - sum_k[ind_tot_keys[has_mu]] / cnt_k[ind_tot_keys[has_mu]])).astype(np.float32)
     x_full[:, wr_c] = resid_gap
     wr_c += 1
-    # 条件冲击弹性 + 十档深度非对称 + 独立卖先力竭分
+
+    # 有符号条件冲击弹性 + 十档深度非对称 + 卖先买盘力竭分
     ret1m = x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("ret_1m_bp")].astype(np.float64)
-    fl_m = np.maximum(0.1, np.nan_to_num(out["turnover_1m"], nan=0.0) / 1e6)
-    x_full[:, wr_c] = np.clip(np.abs(ret1m) / fl_m, 0.0, 200.0).astype(np.float32)
+    fl_s = x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("snap_flow_signed_60s")].astype(np.float64)
+    abs_fl = np.maximum(0.1, np.abs(np.nan_to_num(fl_s, nan=0.0)))
+    x_full[:, wr_c] = np.where(np.isfinite(fl_s), np.clip(np.abs(ret1m) / abs_fl, 0.0, 200.0), np.nan).astype(np.float32)
     wr_c += 1
     bd = np.maximum(0.0, np.nan_to_num(out["d10_bid_rmb"], nan=0.0))
     ad = np.maximum(0.0, np.nan_to_num(out["d10_ask_rmb"], nan=0.0))
     x_full[:, wr_c] = ((bd - ad) / np.maximum(1.0, bd + ad)).astype(np.float32)
     wr_c += 1
     uw = np.nan_to_num(x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("rclock_5m_upper_wick_ratio")], nan=0.0)
-    rf = np.nan_to_num(-x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("ret_3m_bp")] / 100.0, nan=0.0)
-    lbd = np.nan_to_num(-x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("snap_flow_signed_60s")], nan=0.0)
+    rf = np.nan_to_num(x_full[:, idx_off_w4m + list(W4_MINUTE_COLS).index("w4_s5_intraday_high_retest_fail_count")], nan=0.0)
+    lbd = np.nan_to_num(-fl_s, nan=0.0)
+    br = np.nan_to_num(-x_full[:, idx_off_w4m + list(W4_MINUTE_COLS).index("w4_s7_concept_and_market_limit_up_breadth_loo")], nan=0.0)
+    lu_for_ban = np.where(out["has_limits"], out["lu_px"], np.inf)
     sell_score, sell_limit_ban = compute_sell_exhaustion_score_with_limit_ban(
         upper_wick_ratio=uw,
         retest_fail_count=rf,
         large_buy_decay=lbd,
-        sector_limit_up_breadth_drop=np.zeros(total_rows, dtype=np.float64),
+        sector_limit_up_breadth_drop=br,
         mid_px=out["mid_px"],
-        limit_up_px=out["lu_px"],
+        limit_up_px=lu_for_ban,
         min_dist_to_limit_up_bp=150.0,
     )
     x_full[:, wr_c] = sell_score.astype(np.float32)
     wr_c += 1
-    assert wr_c == n_total_cols, f"Track A 列写入不对齐: {wr_c} != {n_total_cols}"
+    assert wr_c == n_track_a_buy
+
+    # 填充 5 个卖先非线性 ReLU 铰链列 [n_track_a_buy : n_total_cols]
+    for src_nm in SELL_HINGE_SOURCE_COLS:
+        if src_nm in W4_MINUTE_COLS:
+            src_col = x_full[:, idx_off_w4m + list(W4_MINUTE_COLS).index(src_nm)]
+        else:
+            src_col = x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index(src_nm)]
+        x_full[:, wr_c] = np.where(np.isfinite(src_col), np.maximum(0.0, src_col), np.nan).astype(np.float32)
+        wr_c += 1
+    assert wr_c == n_total_cols
 
     out["sell_limit_ban"] = sell_limit_ban
     out["valid_book"] = buy_ok | sell_ok
     out["is_halted"] = is_halted
     out["is_st"] = (out["state_flags"] & 2) != 0
     out["prior_sigma_bp"] = compute_causal_stock_slot_sigma_bp(
-        out["seg_ret_bp"][:, 0], out["day_idx"], out["code_idx"], out["slot_id"], out["board_id"], lookback_days=20
+        out["log_seg_ret_bp"][:, 0], out["day_idx"], out["code_idx"], out["slot_id"], out["board_id"], lookback_days=20
     )
+    out["turn_surge_col"] = x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("rclock_5m_turn_surge_ratio")].copy()
     out["load_seconds"] = round(time.monotonic() - t0, 2)
     return out
+
+
+def _calibrate_passive_fold(
+    *,
+    tr_idx: np.ndarray,
+    bid1: np.ndarray,
+    ask1: np.ndarray,
+    en_buy_px: np.ndarray,
+    en_sell_px: np.ndarray,
+    prior_sigma: np.ndarray,
+) -> PassiveExecutionCalibration:
+    """严格基于训练折（< va_lo）真实 t0+3s 挂单成交触达率与逆向漂移标定被动挂单参数。"""
+    sp_ticks = (ask1[tr_idx] - bid1[tr_idx]) / 0.01
+    b_fill = np.isfinite(en_sell_px[tr_idx]) & np.isfinite(bid1[tr_idx]) & (bid1[tr_idx] > 0) & (en_sell_px[tr_idx] <= bid1[tr_idx] + 1e-4)
+    s_fill = np.isfinite(en_buy_px[tr_idx]) & np.isfinite(ask1[tr_idx]) & (ask1[tr_idx] > 0) & (en_buy_px[tr_idx] >= ask1[tr_idx] - 1e-4)
+    touch = 0.5 * (b_fill.astype(np.float64) + s_fill.astype(np.float64))
+
+    def _rate(mask: np.ndarray, fb: float) -> float:
+        if int(np.sum(mask)) < 200:
+            return fb
+        return float(np.clip(np.mean(touch[mask]), 0.25, 0.90))
+
+    r1 = _rate(sp_ticks <= 1.25, 0.72)
+    r2 = _rate((sp_ticks > 1.25) & (sp_ticks <= 2.5), 0.58)
+    rw = _rate(sp_ticks > 2.5, 0.44)
+    # 未触达时的逆向移动相对事前波动率系数
+    miss_buy = (~b_fill) & np.isfinite(en_buy_px[tr_idx]) & (en_buy_px[tr_idx] > 0) & (bid1[tr_idx] > 0)
+    if int(np.sum(miss_buy)) >= 200:
+        adv_bp = np.maximum(0.0, (en_buy_px[tr_idx][miss_buy] / bid1[tr_idx][miss_buy] - 1.0) * 1e4)
+        sig_s = np.maximum(8.0, np.minimum(120.0, prior_sigma[tr_idx][miss_buy] * 0.25))
+        adv_coef = float(np.clip(np.nanmedian(adv_bp / sig_s), 0.08, 0.65))
+    else:
+        adv_coef = 0.18
+    return PassiveExecutionCalibration(
+        fill_rate_1tick=r1,
+        fill_rate_2tick=r2,
+        fill_rate_wide=rw,
+        adverse_miss_bp_per_sigma=adv_coef,
+        exit_passive_cost_bp_floor=0.0,
+        max_tick_burden_skip_bp=18.0,
+    )
 
 
 def _fit_market_folds_parallel(
     *,
     data: dict[str, Any],
-    x_mat: np.ndarray,
+    x_buy_mat: np.ndarray,
+    x_sell_mat: np.ndarray | None,
     folds: list[tuple[int, int, int, int]],
     model_tag: str,
     fit_independent_sell: bool,
     slot_filter_mask: np.ndarray | None = None,
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> list[dict[str, Any]]:
-    """按 8 路线程池 × 2 核 BLAS 并行拟合各独立折叠，返回每折预测包与索引。"""
+    """全量行（无 20k 截断）8×2 核并行拟合各折预测包与因果风险率。"""
     day_idx = data["day_idx"]
     board_id = data["board_id"]
-    dec_ns = data["decision_ns"]
-    slot_id = data["slot_id"]
-    mid_px = data["mid_px"]
     bid1 = data["bid1_px"]
     ask1 = data["ask1_px"]
     lu_px = data["lu_px"]
     ld_px = data["ld_px"]
-    seg_ret = data["seg_ret_bp"]
+    has_lim = data["has_limits"]
+    elf = data["exit_lock_flags"]
+    log_seg_ret = data["log_seg_ret_bp"]
     prior_sigma = data["prior_sigma_bp"]
     valid_book = data["valid_book"]
     if slot_filter_mask is not None:
         valid_book = valid_book & slot_filter_mask
 
-    # 各期限锁板判定（买先看卖一/买一是否封跌停无法平仓；卖先看买一/卖一是否封涨停无法买回）
+    # 真实锁板检测：同时核验 C++ exit_lock_flags 位与盘口空侧/触板价（彻底治愈空卖盘 0.0 漏判！）
+    def _lk_buy(b_arr: np.ndarray, bit: int) -> np.ndarray:
+        return valid_book & (((elf & bit) != 0) | (~np.isfinite(b_arr)) | (b_arr <= 0.0) | (has_lim & (b_arr <= ld_px + 1e-4)))
+
+    def _lk_sell(a_arr: np.ndarray, bit: int) -> np.ndarray:
+        return valid_book & (((elf & bit) != 0) | (~np.isfinite(a_arr)) | (a_arr <= 0.0) | (has_lim & (a_arr >= lu_px - 1e-4)))
+
     lock_buy_h = np.vstack([
-        valid_book & np.isfinite(data["exit5_bid"]) & (data["exit5_bid"] <= ld_px + 1e-4),
-        valid_book & np.isfinite(data["exit15_bid"]) & (data["exit15_bid"] <= ld_px + 1e-4),
-        valid_book & np.isfinite(data["exit60_bid"]) & (data["exit60_bid"] <= ld_px + 1e-4),
-        valid_book & np.isfinite(data["close_bid"]) & (data["close_bid"] <= ld_px + 1e-4),
+        _lk_buy(data["exit5_bid"], _EXIT_LOCK_BUY_BITS[0]),
+        _lk_buy(data["exit15_bid"], _EXIT_LOCK_BUY_BITS[1]),
+        _lk_buy(data["exit60_bid"], _EXIT_LOCK_BUY_BITS[2]),
+        _lk_buy(data["close_bid"], _EXIT_LOCK_BUY_BITS[3]),
     ])
     lock_sell_h = np.vstack([
-        valid_book & np.isfinite(data["exit5_ask"]) & (data["exit5_ask"] >= lu_px - 1e-4),
-        valid_book & np.isfinite(data["exit15_ask"]) & (data["exit15_ask"] >= lu_px - 1e-4),
-        valid_book & np.isfinite(data["exit60_ask"]) & (data["exit60_ask"] >= lu_px - 1e-4),
-        valid_book & np.isfinite(data["close_ask"]) & (data["close_ask"] >= lu_px - 1e-4),
+        _lk_sell(data["exit5_ask"], _EXIT_LOCK_SELL_BITS[0]),
+        _lk_sell(data["exit15_ask"], _EXIT_LOCK_SELL_BITS[1]),
+        _lk_sell(data["exit60_ask"], _EXIT_LOCK_SELL_BITS[2]),
+        _lk_sell(data["close_ask"], _EXIT_LOCK_SELL_BITS[3]),
     ])
     lock_buy_any = lock_buy_h[2] | lock_buy_h[3]
     lock_sell_any = lock_sell_h[2] | lock_sell_h[3]
-    all_fin_seg = np.all(np.isfinite(seg_ret), axis=1)
+    tr_fin_seg = np.all(np.isfinite(log_seg_ret), axis=1)
+
+    def _board_hazard(hist_nz: np.ndarray, is_lck_arr: np.ndarray, te_b: np.ndarray) -> np.ndarray:
+        rates: dict[int, float] = {}
+        glob = (float(np.sum(is_lck_arr[hist_nz])) + 1.0) / (float(len(hist_nz)) + 500.0)
+        for bid_i in (0, 1, 2, 3):
+            mb = board_id[hist_nz] == bid_i
+            rates[bid_i] = (float(np.sum(is_lck_arr[hist_nz[mb]])) + 1.0) / (float(np.sum(mb)) + 500.0)
+        return np.array([rates.get(int(bi), glob) for bi in te_b], dtype=np.float64)
 
     def _run_one_fold(f_bounds: tuple[int, int, int, int]) -> dict[str, Any] | None:
         tr_lo, va_lo, te_lo, te_hi = f_bounds
-        tr_idx = np.flatnonzero(valid_book & (day_idx >= tr_lo) & (day_idx < va_lo) & all_fin_seg)
-        va_idx = np.flatnonzero(valid_book & (day_idx >= va_lo) & (day_idx < te_lo) & all_fin_seg)
-        te_idx = np.flatnonzero(valid_book & (day_idx >= te_lo) & (day_idx < te_hi) & all_fin_seg)
+        tr_idx = np.flatnonzero(valid_book & (day_idx >= tr_lo) & (day_idx < va_lo) & tr_fin_seg)
+        va_idx = np.flatnonzero(valid_book & (day_idx >= va_lo) & (day_idx < te_lo) & tr_fin_seg)
+        # Keep limit-locked and halted rows in te_idx instead of filtering by future exit finiteness
+        te_idx = np.flatnonzero(valid_book & (day_idx >= te_lo) & (day_idx < te_hi))
         if len(tr_idx) < 30 or len(va_idx) < 15 or len(te_idx) < 5:
             return None
-        fold_rt = RuntimeInvocationLedger() if runtime_ledger is not None else None
-        tr_sub = stratified_unbiased_subsample(tr_idx, day_idx, board_id, dec_ns, max_rows=20_000)
-        va_sub = stratified_unbiased_subsample(va_idx, day_idx, board_id, dec_ns, max_rows=10_000)
-        hist_buy_nz = np.flatnonzero((day_idx < (te_lo - 1)) & lock_buy_any)
-        hist_buy_boards = [_BOARD_LABELS[int(board_id[i])] for i in hist_buy_nz]
 
+        fold_rt = RuntimeInvocationLedger() if runtime_ledger is not None else None
+        hist_all_nz = np.flatnonzero(valid_book & (day_idx < (te_lo - 1)))
+        hist_buy_nz = np.flatnonzero((day_idx < (te_lo - 1)) & lock_buy_any)
         km_buy = fit_right_censored_km_prior(
             day_idx=day_idx[hist_buy_nz],
-            settle_day_idx=day_idx[hist_buy_nz],
+            settle_day_idx=data["buy_settle_di"][hist_buy_nz],
             is_locked=np.ones(len(hist_buy_nz), dtype=bool),
             cutoff_limit_ret_bp=np.zeros(len(hist_buy_nz)),
-            realized_ret_bp=np.full(len(hist_buy_nz), -180.0),
-            board_labels=hist_buy_boards,
+            realized_ret_bp=-data["buy_tail_bp"][hist_buy_nz],
+            board_labels=[_BOARD_LABELS[int(board_id[i])] for i in hist_buy_nz],
             fold_start_day_idx=te_lo,
             purge_days=1,
             min_obs=5,
         )
+        haz_buy_te = _board_hazard(hist_all_nz, lock_buy_any, board_id[te_idx])
         te_boards = [_BOARD_LABELS[int(board_id[i])] for i in te_idx]
         buy_pkt: PredictionPacket = fit_predict_segments_fold(
             model_slot=f"{model_tag}_buy",
-            x_train=x_mat[tr_sub],
-            y_seg_train_bp=seg_ret[tr_sub],
-            sigma_train_bp=prior_sigma[tr_sub],
-            x_val=x_mat[va_sub],
-            y_seg_val_bp=seg_ret[va_sub],
-            sigma_val_bp=prior_sigma[va_sub],
-            day_val=day_idx[va_sub],
-            x_test=x_mat[te_idx],
+            x_train=x_buy_mat[tr_idx],
+            y_seg_train_bp=log_seg_ret[tr_idx],
+            sigma_train_bp=prior_sigma[tr_idx],
+            x_val=x_buy_mat[va_idx],
+            y_seg_val_bp=log_seg_ret[va_idx],
+            sigma_val_bp=prior_sigma[va_idx],
+            day_val=day_idx[va_idx],
+            x_test=x_buy_mat[te_idx],
             sigma_test_bp=prior_sigma[te_idx],
             day_test=day_idx[te_idx],
             km_prior=km_buy,
             test_board_labels=te_boards,
-            day_train=day_idx[tr_sub],
-            slot_train=slot_id[tr_sub],
-            slot_val=slot_id[va_sub],
+            day_train=day_idx[tr_idx],
+            slot_train=data["slot_id"][tr_idx],
+            slot_val=data["slot_id"][va_idx],
             enforce_cross_sectional_demean=True,
             alpha_base=40.0,
+            hazard_test_prob=haz_buy_te,
             runtime_ledger=fold_rt,
         )
+
         sell_pkt: PredictionPacket | None = None
-        if fit_independent_sell:
+        if fit_independent_sell and x_sell_mat is not None:
             hist_sell_nz = np.flatnonzero((day_idx < (te_lo - 1)) & lock_sell_any)
-            hist_sell_boards = [_BOARD_LABELS[int(board_id[i])] for i in hist_sell_nz]
             km_sell = fit_right_censored_km_prior(
                 day_idx=day_idx[hist_sell_nz],
-                settle_day_idx=day_idx[hist_sell_nz],
+                settle_day_idx=data["sell_settle_di"][hist_sell_nz],
                 is_locked=np.ones(len(hist_sell_nz), dtype=bool),
                 cutoff_limit_ret_bp=np.zeros(len(hist_sell_nz)),
-                realized_ret_bp=np.full(len(hist_sell_nz), -180.0),
-                board_labels=hist_sell_boards,
+                realized_ret_bp=-data["sell_tail_bp"][hist_sell_nz],
+                board_labels=[_BOARD_LABELS[int(board_id[i])] for i in hist_sell_nz],
                 fold_start_day_idx=te_lo,
                 purge_days=1,
                 min_obs=5,
             )
+            haz_sell_te = _board_hazard(hist_all_nz, lock_sell_any, board_id[te_idx])
             sell_pkt = fit_predict_segments_fold(
                 model_slot="sell_exhaustion",
-                x_train=x_mat[tr_sub],
-                y_seg_train_bp=-seg_ret[tr_sub],
-                sigma_train_bp=prior_sigma[tr_sub],
-                x_val=x_mat[va_sub],
-                y_seg_val_bp=-seg_ret[va_sub],
-                sigma_val_bp=prior_sigma[va_sub],
-                day_val=day_idx[va_sub],
-                x_test=x_mat[te_idx],
+                x_train=x_sell_mat[tr_idx],
+                y_seg_train_bp=-log_seg_ret[tr_idx],
+                sigma_train_bp=prior_sigma[tr_idx],
+                x_val=x_sell_mat[va_idx],
+                y_seg_val_bp=-log_seg_ret[va_idx],
+                sigma_val_bp=prior_sigma[va_idx],
+                day_val=day_idx[va_idx],
+                x_test=x_sell_mat[te_idx],
                 sigma_test_bp=prior_sigma[te_idx],
                 day_test=day_idx[te_idx],
                 km_prior=km_sell,
                 test_board_labels=te_boards,
-                day_train=day_idx[tr_sub],
-                slot_train=slot_id[tr_sub],
-                slot_val=slot_id[va_sub],
+                day_train=day_idx[tr_idx],
+                slot_train=data["slot_id"][tr_idx],
+                slot_val=data["slot_id"][va_idx],
                 enforce_cross_sectional_demean=True,
                 alpha_base=40.0,
+                hazard_test_prob=haz_sell_te,
                 runtime_ledger=fold_rt,
             )
 
-        # 收集严格 <= te_lo - 1 的本折个股容量指标（合并双市场构建 PIT Top-400 集中底仓）
-        hc = data["code_idx"][tr_sub]
-        uniq_c = np.unique(hc)
+        passive_cal = _calibrate_passive_fold(
+            tr_idx=tr_idx,
+            bid1=bid1,
+            ask1=ask1,
+            en_buy_px=data["en_buy_px"],
+            en_sell_px=data["en_sell_px"],
+            prior_sigma=prior_sigma,
+        )
+
+        # Compute causal capacity metrics over the full <= te_lo-1 universe
+        hc = data["code_idx"][tr_idx]
+        ord_hc = np.argsort(hc, kind="mergesort")
+        hc_s = hc[ord_hc]
+        uniq_c, start_i = np.unique(hc_s, return_index=True)
+        end_i = np.append(start_i[1:], len(hc_s))
+        dep_tr = (data["d10_ask_rmb"] + data["d10_bid_rmb"])[tr_idx][ord_hc]
+        px_tr = data["mid_px"][tr_idx][ord_hc]
+        lk_tr = (lock_buy_any | lock_sell_any)[tr_idx][ord_hc]
+        sig_tr = prior_sigma[tr_idx][ord_hc]
+        ind_tr = data["industry_id"][tr_idx][ord_hc]
         cap_rows = []
-        dep_tr = (data["d10_ask_rmb"] + data["d10_bid_rmb"])[tr_sub]
-        px_tr = mid_px[tr_sub]
-        lk_tr = (lock_buy_any | lock_sell_any)[tr_sub]
-        sig_tr = prior_sigma[tr_sub]
-        ind_tr = data["industry_id"][tr_sub]
-        for c_id in uniq_c:
-            mc = hc == c_id
+        for k_u, cid in enumerate(uniq_c.tolist()):
+            s0, s1 = int(start_i[k_u]), int(end_i[k_u])
             cap_rows.append((
-                int(c_id),
-                float(np.nanmedian(sig_tr[mc])),
-                float(np.nanmedian(dep_tr[mc])),
-                float(np.nanmedian(px_tr[mc])),
-                float(np.mean(lk_tr[mc])),
-                int(ind_tr[mc][0]),
+                int(cid),
+                float(np.nanmedian(sig_tr[s0:s1])),
+                float(np.nanmedian(dep_tr[s0:s1])),
+                float(np.nanmedian(px_tr[s0:s1])),
+                float(np.mean(lk_tr[s0:s1])),
+                int(ind_tr[s0]),
             ))
         return {
             "bounds": f_bounds,
             "te_idx": te_idx,
             "buy_pkt": buy_pkt,
             "sell_pkt": sell_pkt,
+            "passive_cal": passive_cal,
             "cap_rows": cap_rows,
             "lock_buy_h": lock_buy_h[:, te_idx],
             "lock_sell_h": lock_sell_h[:, te_idx],
@@ -1079,19 +1374,21 @@ def _emit_market_orders(
     oid_start: int,
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> dict[str, Any]:
-    """从单市场折叠预测包生成严格纵向同尺的候选订单与诊断序列（100% 意图单全分母）。"""
+    """纵向同尺生成订单：p_fill 严格对齐 M3/M4，真实跨日 F5 尾损，午休感知 exit_decision_ns_v4。"""
     dates = data["dates"]
+    n_days_tot = len(dates)
     day_idx = data["day_idx"]
     code_idx = data["code_idx"]
     board_id = data["board_id"]
     dec_ns = data["decision_ns"]
     slot_id = data["slot_id"]
+    sf_arr = data["state_flags"]
     mid_px = data["mid_px"]
     bid1 = data["bid1_px"]
     ask1 = data["ask1_px"]
     lu_px = data["lu_px"]
     ld_px = data["ld_px"]
-    seg_ret = data["seg_ret_bp"]
+    has_lim = data["has_limits"]
     prior_sigma = data["prior_sigma_bp"]
     en_buy_px = data["en_buy_px"]
     en_sell_px = data["en_sell_px"]
@@ -1100,8 +1397,14 @@ def _emit_market_orders(
     en_1m_vwap = data["en_1m_vwap"]
     sell_limit_ban = data["sell_limit_ban"]
     turnover_3m = data["turnover_3m"]
-    ret5m_idx = BASE_SNAP_FEATURES.index("ret_5m_bp")
-    ret5m_col = data["x_full"][:, ret5m_idx]
+    turn_surge = data["turn_surge_col"]
+    cum_simple_all = data["cum_simple_ret_bp"]
+    ret5m_col = data["x_full"][:, BASE_SNAP_FEATURES.index("ret_5m_bp")]
+
+    ex_bids = (data["exit5_bid"], data["exit15_bid"], data["exit60_bid"], data["close_bid"])
+    ex_asks = (data["exit5_ask"], data["exit15_ask"], data["exit60_ask"], data["close_ask"])
+    ex_bsws = (data["exit5_bsw"], data["exit15_bsw"], data["exit60_bsw"], np.zeros(len(mid_px)))
+    ex_ssws = (data["exit5_ssw"], data["exit15_ssw"], data["exit60_ssw"], np.zeros(len(mid_px)))
 
     use_track_a_sell = bool(variant_cfg.get("use_track_a_sell", False))
     use_passive = bool(variant_cfg.get("use_passive", False))
@@ -1109,7 +1412,6 @@ def _emit_market_orders(
     top_pct_quota = float(variant_cfg.get("top_pct_quota", 0.05))
     extra_lat = float(variant_cfg.get("extra_latency_slip_bp", 0.0))
     extra_tk = float(variant_cfg.get("extra_tick_stress", 0.0))
-    passive_cal = PassiveExecutionCalibration()
 
     orders: list[LedgerIntentOrder] = []
     oid = oid_start
@@ -1122,16 +1424,17 @@ def _emit_market_orders(
     passive_full_pnls: list[float] = []
     skipped_high_tick_cnt = 0
     skipped_neg_ev_cnt = 0
+    skipped_entry_lock_cnt = 0
     n_intents = 0
 
     for fo in fold_outputs:
         te_idx = fo["te_idx"]
         bpkt: PredictionPacket = fo["buy_pkt"]
         spkt: PredictionPacket | None = fo["sell_pkt"]
+        passive_cal: PassiveExecutionCalibration = fo["passive_cal"]
         lock_buy_h = fo["lock_buy_h"]
         lock_sell_h = fo["lock_sell_h"]
 
-        # 买先 & 卖先各自的累积 LCB 与最优持仓期限 h*（方差可加 RSS 标准误）
         buy_lcb_all = bpkt.total_gross_lcb_bp
         buy_opt_h_all = bpkt.optimal_horizon_idx
         buy_rank_all = bpkt.cs_rank_pct
@@ -1142,15 +1445,14 @@ def _emit_market_orders(
             sell_seg_lcb_mat = spkt.segment_lcb_bp
             sell_haz_all = spkt.hazard_prob
             sell_tail_all = spkt.expected_tail_loss_bp
+            sell_km = spkt.km_prior
         else:
-            # Base 模式卖先：严格有符号 -cum_mu - cum_se * z_eff（绝不截零或取 abs）
-            z_vec = np.array([bpkt.z_eff_by_seg[k] for k in ("0_5m", "5_15m", "15_45m", "45m_close")])
+            z_vec = np.array([bpkt.z_eff_by_seg[k] for k in SEGMENT_NAMES], dtype=np.float64)
             cum_mu_sell = -np.cumsum(bpkt.segment_mean_bp, axis=1)
             cum_se = np.sqrt(np.cumsum(bpkt.segment_se_bp ** 2, axis=1))
             cum_lcb_sell = cum_mu_sell - cum_se * z_vec[None, :]
             sell_opt_h_all = np.argmax(cum_lcb_sell, axis=1).astype(np.int64)
             sell_lcb_all = cum_lcb_sell[np.arange(len(te_idx)), sell_opt_h_all]
-            # 按当日截面计算卖先排名
             sell_rank_all = np.full(len(te_idx), np.nan, dtype=np.float64)
             d_te = day_idx[te_idx]
             for dv in np.unique(d_te):
@@ -1165,9 +1467,9 @@ def _emit_market_orders(
             sell_seg_lcb_mat = -bpkt.segment_mean_bp - bpkt.segment_se_bp * z_vec[None, :]
             sell_haz_all = bpkt.hazard_prob
             sell_tail_all = bpkt.expected_tail_loss_bp
+            sell_km = bpkt.km_prior
 
-        # 对称截面去均值（仅用于 Q4 残差属性控制与覆盖率曲线）
-        cum_ret_by_h = np.cumsum(seg_ret[te_idx], axis=1)
+        cum_ret_by_h = cum_simple_all[te_idx]
         dm_by_h = np.column_stack([
             demean_by_day_and_slot(cum_ret_by_h[:, h], day_idx[te_idx], slot_id[te_idx])
             for h in range(4)
@@ -1180,10 +1482,8 @@ def _emit_market_orders(
                 s_ok = False
             if not b_ok and not s_ok:
                 continue
-            if b_ok and s_ok:
-                choose_buy = float(buy_lcb_all[loc_i]) >= float(sell_lcb_all[loc_i])
-            else:
-                choose_buy = b_ok
+            choose_buy = (float(buy_lcb_all[loc_i]) >= float(sell_lcb_all[loc_i])) if (b_ok and s_ok) else b_ok
+            b_lbl = _BOARD_LABELS[int(board_id[gi])]
 
             if choose_buy:
                 side = Side.BUY_FIRST
@@ -1194,14 +1494,18 @@ def _emit_market_orders(
                 tail_v = float(bpkt.expected_tail_loss_bp[loc_i])
                 real_mid_gross = float(cum_ret_by_h[loc_i, h_opt])
                 real_mid_dm = float(dm_by_h[loc_i, h_opt])
+                en_locked = bool(int(sf_arr[gi]) & FLAG_ENTRY_NEXT_BUY_LOCKED)
                 en_px_real = float(en_1m_vwap[gi]) if use_1m_vwap_entry else float(en_buy_px[gi])
                 sw_extra = 0.0 if use_1m_vwap_entry else float(en_buy_sw[gi])
-                real_en_slip = (
-                    ((en_px_real / mid_px[gi]) - 1.0) * 1e4 + sw_extra
-                    if (math.isfinite(en_px_real) and en_px_real > 0 and mid_px[gi] > 0)
-                    else 0.5 * ((ask1[gi] - bid1[gi]) / mid_px[gi]) * 1e4
-                )
                 is_lck = bool(lock_buy_h[h_opt, loc_i])
+                if is_lck:
+                    settle_d = int(data["buy_settle_di"][gi])
+                    t_raw = float(data["buy_tail_bp"][gi])
+                    raw_f5_tail = t_raw if (settle_d < n_days_tot and math.isfinite(t_raw)) else float(bpkt.km_prior.lookup_bp(b_lbl))
+                else:
+                    raw_f5_tail = 0.0
+                en_valid = (not en_locked) and math.isfinite(en_px_real) and en_px_real > 0.0 and mid_px[gi] > 0.0
+                real_en_slip = (((en_px_real / mid_px[gi]) - 1.0) * 1e4 + sw_extra) if en_valid else float("nan")
             else:
                 side = Side.SELL_FIRST
                 h_opt = int(sell_opt_h_all[loc_i])
@@ -1211,21 +1515,29 @@ def _emit_market_orders(
                 tail_v = float(sell_tail_all[loc_i])
                 real_mid_gross = float(-cum_ret_by_h[loc_i, h_opt])
                 real_mid_dm = float(-dm_by_h[loc_i, h_opt])
+                en_locked = bool(int(sf_arr[gi]) & FLAG_ENTRY_NEXT_SELL_LOCKED)
                 en_px_real = float(en_1m_vwap[gi]) if use_1m_vwap_entry else float(en_sell_px[gi])
                 sw_extra = 0.0 if use_1m_vwap_entry else float(en_sell_sw[gi])
-                real_en_slip = (
-                    ((mid_px[gi] / en_px_real) - 1.0) * 1e4 + sw_extra
-                    if (math.isfinite(en_px_real) and en_px_real > 0 and mid_px[gi] > 0)
-                    else 0.5 * ((ask1[gi] - bid1[gi]) / mid_px[gi]) * 1e4
-                )
                 is_lck = bool(lock_sell_h[h_opt, loc_i])
+                if is_lck:
+                    settle_d = int(data["sell_settle_di"][gi])
+                    t_raw = float(data["sell_tail_bp"][gi])
+                    raw_f5_tail = t_raw if (settle_d < n_days_tot and math.isfinite(t_raw)) else float(sell_km.lookup_bp(b_lbl))
+                else:
+                    raw_f5_tail = 0.0
+                en_valid = (not en_locked) and math.isfinite(en_px_real) and en_px_real > 0.0 and mid_px[gi] > 0.0
+                real_en_slip = (((mid_px[gi] / en_px_real) - 1.0) * 1e4 + sw_extra) if en_valid else float("nan")
 
-            if not math.isfinite(real_mid_gross) or abs(real_mid_gross) > 2500.0:
+            if not math.isfinite(real_mid_gross):
                 continue
-            real_en_slip = float(np.clip(real_en_slip, -50.0, 200.0))
             n_intents += 1
+            if not en_valid:
+                skipped_entry_lock_cnt += 1
+                continue
 
-            # 100% 意图单全分母对比：被动挂单 vs 主动硬扫
+            ts_r = float(turn_surge[gi]) if math.isfinite(turn_surge[gi]) else 1.0
+            f_regime = "burst" if ts_r >= 2.0 else ("active" if ts_r >= 1.0 else "calm")
+
             active_dec = select_microstructure_execution(
                 side=side,
                 board_code=_BOARD_CODES[int(board_id[gi])],
@@ -1243,6 +1555,7 @@ def _emit_market_orders(
                 force_active_sweep=True,
                 min_net_edge_bp=-9999.0,
                 optimal_gross_lcb_bp=opt_lcb,
+                flow_regime=f_regime,
                 runtime_ledger=runtime_ledger,
             )
             passive_dec = select_microstructure_execution(
@@ -1262,8 +1575,8 @@ def _emit_market_orders(
                 force_active_sweep=False,
                 min_net_edge_bp=-9999.0,
                 optimal_gross_lcb_bp=opt_lcb,
+                flow_regime=f_regime,
             )
-            # 实际正期望入场门控：严格 min_net_edge_bp = 0.0
             ex_dec = select_microstructure_execution(
                 side=side,
                 board_code=_BOARD_CODES[int(board_id[gi])],
@@ -1281,29 +1594,49 @@ def _emit_market_orders(
                 force_active_sweep=(not use_passive),
                 min_net_edge_bp=0.0,
                 optimal_gross_lcb_bp=opt_lcb,
+                flow_regime=f_regime,
                 runtime_ledger=runtime_ledger,
             )
 
-            exit_slip_real = (
-                max(1.5, 0.25 * max(active_dec.tick_burden_bp, ((ask1[gi] - bid1[gi]) / mid_px[gi]) * 1e4))
-                + 0.5 * extra_tk * active_dec.tick_burden_bp
-            )
-            active_pnl = real_mid_gross - (real_en_slip + extra_lat) - exit_slip_real - FEE_ROUNDTRIP_BP
+            # 退出滑点严格使用真实退出时刻报价半点差 + 退出扫单冲击（绝不拿 t0 点差冒充！）
+            eb_ex = float(ex_bids[h_opt][gi])
+            ea_ex = float(ex_asks[h_opt][gi])
+            if math.isfinite(eb_ex) and math.isfinite(ea_ex) and eb_ex > 0.0 and ea_ex >= eb_ex:
+                exit_mid = 0.5 * (eb_ex + ea_ex)
+                ex_sp_bp = ((ea_ex - eb_ex) / exit_mid) * 1e4
+            else:
+                ex_sp_bp = active_dec.tick_burden_bp
+            ex_sw = float(ex_ssws[h_opt][gi]) if side == Side.BUY_FIRST else float(ex_bsws[h_opt][gi])
+            exit_slip_real = 0.5 * ex_sp_bp + ex_sw + 0.5 * extra_tk * active_dec.tick_burden_bp
+
+            active_pnl = real_mid_gross - (real_en_slip + extra_lat) - exit_slip_real - FEE_ROUNDTRIP_BP - raw_f5_tail
+            pf_p = passive_dec.expected_fill_prob
             passive_pnl = (
-                passive_dec.expected_fill_prob * (real_mid_gross - exit_slip_real - FEE_ROUNDTRIP_BP)
-                - passive_dec.adverse_d04_penalty_bp
+                pf_p * (real_mid_gross - exit_slip_real - FEE_ROUNDTRIP_BP - raw_f5_tail)
+                - passive_dec.entry_cost_bp
             )
             active_full_pnls.append(active_pnl)
             passive_full_pnls.append(passive_pnl)
 
-            use_slip_en = (
-                passive_dec.entry_cost_bp
-                if (use_passive and ex_dec.action == ExecutionAction.PASSIVE_POST_1L)
-                else (real_en_slip + extra_lat)
-            )
+            is_passive_exec = use_passive and (ex_dec.action == ExecutionAction.PASSIVE_POST_1L)
+            if is_passive_exec:
+                # Scale passive PnL by p_fill to stay on the same full-denominator unit as M3
+                pf_e = ex_dec.expected_fill_prob
+                ord_gross = pf_e * real_mid_gross
+                ord_en_slip = ex_dec.entry_cost_bp
+                ord_ex_slip = pf_e * exit_slip_real
+                ord_fee = pf_e * FEE_ROUNDTRIP_BP
+                ord_tail = pf_e * raw_f5_tail
+            else:
+                ord_gross = real_mid_gross
+                ord_en_slip = real_en_slip + extra_lat
+                ord_ex_slip = exit_slip_real
+                ord_fee = FEE_ROUNDTRIP_BP
+                ord_tail = raw_f5_tail
+
             sig_scores.append(opt_lcb)
-            real_gross_dm.append(real_mid_dm)
-            cost_est.append(use_slip_en + exit_slip_real + FEE_ROUNDTRIP_BP)
+            real_gross_dm.append(real_mid_dm if math.isfinite(real_mid_dm) else real_mid_gross)
+            cost_est.append(ord_en_slip + ord_ex_slip + ord_fee + ord_tail)
             sig_days.append(int(day_idx[gi]))
             ctrl_rows.append([
                 1.0 / max(0.5, float(mid_px[gi])),
@@ -1319,28 +1652,31 @@ def _emit_market_orders(
                     skipped_neg_ev_cnt += 1
                 continue
 
-            dur_ns = _HORIZON_DUR_NS[h_opt]
-            exit_ns_exact = CLOSE_FORCE_EXIT_NS if dur_ns == 0 else min(CLOSE_FORCE_EXIT_NS, int(dec_ns[gi]) + dur_ns)
+            # 午休感知退出时钟（复用权威 panel_v4_schema.exit_decision_ns_v4）
+            exit_ns_exact = int(exit_decision_ns_v4(np.array([int(dec_ns[gi])], dtype=np.int64), _V4_HORIZON_MAP[h_opt])[0])
+            exit_ns_exact = min(CLOSE_FORCE_EXIT_NS, exit_ns_exact)
+            lu_safe = float(lu_px[gi]) if has_lim[gi] else float("nan")
+            ld_safe = float(ld_px[gi]) if has_lim[gi] else float("nan")
             orders.append(
                 LedgerIntentOrder(
                     order_id=oid,
                     date=dates[int(day_idx[gi])],
                     decision_ns=int(dec_ns[gi]),
                     code_idx=int(code_idx[gi]),
-                    board_label=_BOARD_LABELS[int(board_id[gi])],
+                    board_label=b_lbl,
                     side=side,
                     notional_rmb=50_000.0,
                     mid_px=float(mid_px[gi]),
-                    limit_up_px=float(lu_px[gi]),
-                    limit_down_px=float(ld_px[gi]),
+                    limit_up_px=lu_safe,
+                    limit_down_px=ld_safe,
                     expected_net_edge_bp=float(ex_dec.expected_net_edge_bp),
-                    realized_mid_gross_bp=real_mid_gross,
-                    entry_slip_bp=float(use_slip_en),
-                    exit_slip_bp=float(exit_slip_real),
-                    fee_bp=FEE_ROUNDTRIP_BP,
+                    realized_mid_gross_bp=ord_gross,
+                    entry_slip_bp=float(ord_en_slip),
+                    exit_slip_bp=float(ord_ex_slip),
+                    fee_bp=float(ord_fee),
                     exit_ns=exit_ns_exact,
                     is_exit_locked=is_lck,
-                    f5_tail_loss_bp=(180.0 if is_lck and board_id[gi] in (0, 2) else (360.0 if is_lck else 0.0)),
+                    f5_tail_loss_bp=float(ord_tail),
                     session_bucket=classify_session_bucket(int(dec_ns[gi])),
                     price_tick_tier=classify_price_tick_tier(float(mid_px[gi])),
                     exec_mode=ex_dec.action.value,
@@ -1354,6 +1690,7 @@ def _emit_market_orders(
         "n_intents": n_intents,
         "skipped_high_tick_cnt": skipped_high_tick_cnt,
         "skipped_neg_ev_cnt": skipped_neg_ev_cnt,
+        "skipped_entry_lock_cnt": skipped_entry_lock_cnt,
         "active_full_pnls": active_full_pnls,
         "passive_full_pnls": passive_full_pnls,
         "sig_scores": sig_scores,
@@ -1365,83 +1702,49 @@ def _emit_market_orders(
 
 
 def _build_table3_anonymized_cards(l_res: LedgerRunResult) -> list[dict[str, Any]]:
-    """从真实账簿成交与拒单中抽取 20 张完全匿名微观解剖卡（零 6 位证券代码）。"""
     cards: list[dict[str, Any]] = []
     settled = l_res.settled_trades
     by_net = sorted(settled, key=lambda t: t.net_trade_bp, reverse=True)
     for t in by_net[:5]:
         cards.append({
-            "category": "最佳盈利单",
-            "order_id": int(t.order_id),
-            "date": t.date,
-            "session_bucket": t.session_bucket,
-            "board_label": t.board_label,
-            "price_tick_tier": t.price_tick_tier,
-            "side": "买先" if t.side == Side.BUY_FIRST else "卖先",
-            "exec_mode": t.exec_mode,
-            "gross_mid_bp": round(t.gross_mid_bp, 2),
-            "entry_slip_bp": round(t.entry_slip_bp, 2),
-            "exit_slip_bp": round(t.exit_slip_bp, 2),
-            "fee_bp": round(t.fee_bp, 2),
-            "f5_tail_loss_bp": round(t.f5_tail_loss_bp, 2),
-            "net_trade_bp": round(t.net_trade_bp, 2),
+            "category": "最佳盈利单", "order_id": int(t.order_id), "date": t.date,
+            "session_bucket": t.session_bucket, "board_label": t.board_label, "price_tick_tier": t.price_tick_tier,
+            "side": "买先" if t.side == Side.BUY_FIRST else "卖先", "exec_mode": t.exec_mode,
+            "gross_mid_bp": round(t.gross_mid_bp, 2), "entry_slip_bp": round(t.entry_slip_bp, 2),
+            "exit_slip_bp": round(t.exit_slip_bp, 2), "fee_bp": round(t.fee_bp, 2),
+            "f5_tail_loss_bp": round(t.f5_tail_loss_bp, 2), "net_trade_bp": round(t.net_trade_bp, 2),
             "reason": "filled_top_winner",
         })
     for t in reversed(by_net[-5:]):
         cards.append({
-            "category": "最大亏损单",
-            "order_id": int(t.order_id),
-            "date": t.date,
-            "session_bucket": t.session_bucket,
-            "board_label": t.board_label,
-            "price_tick_tier": t.price_tick_tier,
-            "side": "买先" if t.side == Side.BUY_FIRST else "卖先",
-            "exec_mode": t.exec_mode,
-            "gross_mid_bp": round(t.gross_mid_bp, 2),
-            "entry_slip_bp": round(t.entry_slip_bp, 2),
-            "exit_slip_bp": round(t.exit_slip_bp, 2),
-            "fee_bp": round(t.fee_bp, 2),
-            "f5_tail_loss_bp": round(t.f5_tail_loss_bp, 2),
-            "net_trade_bp": round(t.net_trade_bp, 2),
+            "category": "最大亏损单", "order_id": int(t.order_id), "date": t.date,
+            "session_bucket": t.session_bucket, "board_label": t.board_label, "price_tick_tier": t.price_tick_tier,
+            "side": "买先" if t.side == Side.BUY_FIRST else "卖先", "exec_mode": t.exec_mode,
+            "gross_mid_bp": round(t.gross_mid_bp, 2), "entry_slip_bp": round(t.entry_slip_bp, 2),
+            "exit_slip_bp": round(t.exit_slip_bp, 2), "fee_bp": round(t.fee_bp, 2),
+            "f5_tail_loss_bp": round(t.f5_tail_loss_bp, 2), "net_trade_bp": round(t.net_trade_bp, 2),
             "reason": "filled_worst_loser",
         })
     locked = sorted([t for t in settled if t.is_exit_locked], key=lambda t: t.f5_tail_loss_bp, reverse=True)
     for t in locked[:5]:
         cards.append({
-            "category": "涨跌停锁板单",
-            "order_id": int(t.order_id),
-            "date": t.date,
-            "session_bucket": t.session_bucket,
-            "board_label": t.board_label,
-            "price_tick_tier": t.price_tick_tier,
-            "side": "买先" if t.side == Side.BUY_FIRST else "卖先",
-            "exec_mode": t.exec_mode,
-            "gross_mid_bp": round(t.gross_mid_bp, 2),
-            "entry_slip_bp": round(t.entry_slip_bp, 2),
-            "exit_slip_bp": round(t.exit_slip_bp, 2),
-            "fee_bp": round(t.fee_bp, 2),
-            "f5_tail_loss_bp": round(t.f5_tail_loss_bp, 2),
-            "net_trade_bp": round(t.net_trade_bp, 2),
+            "category": "涨跌停锁板单", "order_id": int(t.order_id), "date": t.date,
+            "session_bucket": t.session_bucket, "board_label": t.board_label, "price_tick_tier": t.price_tick_tier,
+            "side": "买先" if t.side == Side.BUY_FIRST else "卖先", "exec_mode": t.exec_mode,
+            "gross_mid_bp": round(t.gross_mid_bp, 2), "entry_slip_bp": round(t.entry_slip_bp, 2),
+            "exit_slip_bp": round(t.exit_slip_bp, 2), "fee_bp": round(t.fee_bp, 2),
+            "f5_tail_loss_bp": round(t.f5_tail_loss_bp, 2), "net_trade_bp": round(t.net_trade_bp, 2),
             "reason": "exit_limit_locked",
         })
     rej_sorted = sorted(l_res.rejected_orders, key=lambda r: abs(r.expected_net_edge_bp), reverse=True)
     for r in rej_sorted[:5]:
         cards.append({
-            "category": "高跳负/影子价拒单",
-            "order_id": int(r.order_id),
-            "date": r.date,
-            "session_bucket": classify_session_bucket(r.decision_ns),
-            "board_label": r.board_label,
-            "price_tick_tier": "拒单拦截",
-            "side": "买先" if r.side == Side.BUY_FIRST else "卖先",
-            "exec_mode": "rejected",
-            "gross_mid_bp": round(r.gross_mid_bp, 2),
-            "entry_slip_bp": 0.0,
-            "exit_slip_bp": 0.0,
-            "fee_bp": 0.0,
-            "f5_tail_loss_bp": 0.0,
-            "net_trade_bp": 0.0,
-            "reason": r.reason,
+            "category": "高跳负/影子价拒单", "order_id": int(r.order_id), "date": r.date,
+            "session_bucket": classify_session_bucket(r.decision_ns), "board_label": r.board_label,
+            "price_tick_tier": "拒单拦截", "side": "买先" if r.side == Side.BUY_FIRST else "卖先",
+            "exec_mode": "rejected", "gross_mid_bp": round(r.gross_mid_bp, 2),
+            "entry_slip_bp": 0.0, "exit_slip_bp": 0.0, "fee_bp": 0.0, "f5_tail_loss_bp": 0.0,
+            "net_trade_bp": 0.0, "reason": r.reason,
         })
     return cards
 
@@ -1460,18 +1763,13 @@ def _build_dynamic_weights_by_date(
             continue
         c_arr = np.array([r[0] for r in rows], dtype=np.int64)
         if template_name == CONCENTRATED_CAPACITY_BASKET:
-            p_vol = np.array([r[1] for r in rows], dtype=np.float64)
-            p_dep = np.array([r[2] for r in rows], dtype=np.float64)
-            p_px = np.array([r[3] for r in rows], dtype=np.float64)
-            p_lk = np.array([r[4] for r in rows], dtype=np.float64)
-            p_ind = np.array([r[5] for r in rows], dtype=np.int64)
             w_fold = build_concentrated_capacity_basket_weights(
                 code_indices=c_arr,
-                prior_vol_bp=p_vol,
-                prior_depth_rmb=p_dep,
-                prior_mid_px=p_px,
-                prior_lock_rate=p_lk,
-                industry_ids=p_ind,
+                prior_vol_bp=np.array([r[1] for r in rows], dtype=np.float64),
+                prior_depth_rmb=np.array([r[2] for r in rows], dtype=np.float64),
+                prior_mid_px=np.array([r[3] for r in rows], dtype=np.float64),
+                prior_lock_rate=np.array([r[4] for r in rows], dtype=np.float64),
+                industry_ids=np.array([r[5] for r in rows], dtype=np.int64),
                 top_k=min(400, len(c_arr)),
             )
         else:
@@ -1480,8 +1778,7 @@ def _build_dynamic_weights_by_date(
         _tr, _va, te_lo, te_hi = fb
         for di in range(te_lo, min(te_hi, len(dates))):
             w_by_date[dates[di]] = w_fold
-    first_w = next(iter(w_by_date.values()), {})
-    return w_by_date, first_w
+    return w_by_date, next(iter(w_by_date.values()), {})
 
 
 def _merge_and_run_ledger(
@@ -1497,28 +1794,22 @@ def _merge_and_run_ledger(
     fallback_weights: dict[int, float],
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> tuple[LedgerRunResult, dict[str, Any]]:
-    # 集中底仓模式下严格仅消费落入当日 PIT 篮子的信号
-    if template_name == CONCENTRATED_CAPACITY_BASKET:
-        filt_orders = [o for o in orders if o.code_idx in weights_by_date.get(o.date, fallback_weights)]
-    else:
-        filt_orders = orders
+    filt_orders = (
+        [o for o in orders if o.code_idx in weights_by_date.get(o.date, fallback_weights)]
+        if template_name == CONCENTRATED_CAPACITY_BASKET
+        else orders
+    )
     cfg = make_standard_portfolio_config(
-        template_name,
-        f_fut=f_fut,
+        template_name, f_fut=f_fut,
         enable_internal_netting=enable_internal_netting,
         enable_t1_shadow_price=enable_t1_shadow_price,
     )
     l_res = run_unified_t1_ledger(
-        orders=filt_orders,
-        dates=eval_dates,
-        base_weights=fallback_weights,
-        base_weights_by_date=weights_by_date,
-        config=cfg,
-        runtime_ledger=runtime_ledger,
+        orders=filt_orders, dates=eval_dates, base_weights=fallback_weights,
+        base_weights_by_date=weights_by_date, config=cfg, runtime_ledger=runtime_ledger,
     )
     scope = f"{eval_dates[0]}..{eval_dates[-1]} ({len(eval_dates)}d)" if eval_dates else "0d"
-    t1 = build_table1_paired_row(label, l_res, scope_label=scope)
-    return l_res, t1
+    return l_res, build_table1_paired_row(label, l_res, scope_label=scope)
 
 
 def main() -> None:
@@ -1536,6 +1827,13 @@ def main() -> None:
     dates = _select_dates(all_dates, args.mode)
     assert_dev_max_date(dates, max_allowed=DEV_MAX_DATE, context=f"run_{args.mode}")
     ext_calendar = _build_ext_calendar(s3, cat, all_dates)
+    daily_ref_unseal = _load_daily_ref_unseal_tables(s3, cat, dates)
+
+    sidecar_coll_path = args.open093505_cache_dir / "collection.json"
+    sidecar_sha_map: dict[str, str] = {}
+    if sidecar_coll_path.is_file():
+        sc_doc = json.loads(sidecar_coll_path.read_text(encoding="utf-8"))
+        sidecar_sha_map = {str(k): str(v) for k, v in (sc_doc.get("day_to_sha256") or {}).items()}
 
     sse_meta, sse_filter_audit = filter_sse340_collection_before_open(
         s3.get_large(S3_SSE340_COLLECTION), max_date=DEV_MAX_DATE
@@ -1577,13 +1875,13 @@ def main() -> None:
         "+ABC_AllMkt_90_10Cash": {"use_a": True, "use_track_a_sell": True, "use_passive": True, "tpl": ALL_MKT_90_SPOT_10_CASH, "f_fut": 0.0, "net": True, "lam": True},
         "+ABC_Stressed_2s_HalfTick": {"use_a": True, "use_track_a_sell": True, "use_passive": True, "tpl": CONCENTRATED_CAPACITY_BASKET, "f_fut": 0.10, "net": True, "lam": True, "extra_latency_slip_bp": 2.5, "extra_tick_stress": 0.5},
         "Anchor_093500_D4b_1mVWAP": {"use_a": False, "use_track_a_sell": False, "use_passive": False, "use_1m_vwap_entry": True, "tpl": ALL_MKT_90_SPOT_10_CASH, "f_fut": 0.0, "net": False, "lam": False, "timing": "093500"},
-        "Anchor_093505_v5_FullCS": {"use_a": True, "use_track_a_sell": True, "use_passive": True, "tpl": ALL_MKT_90_SPOT_10_CASH, "f_fut": 0.0, "net": False, "lam": False, "timing": "093505"},
+        "Anchor_093505_v5_Clean": {"use_a": True, "use_track_a_sell": True, "use_passive": True, "tpl": ALL_MKT_90_SPOT_10_CASH, "f_fut": 0.0, "net": False, "lam": False, "timing": "093505"},
         "Anchor_094000_DelayedGrid": {"use_a": True, "use_track_a_sell": True, "use_passive": True, "tpl": ALL_MKT_90_SPOT_10_CASH, "f_fut": 0.0, "net": False, "lam": False, "timing": "094000"},
     }
 
     combined_orders: dict[str, list[LedgerIntentOrder]] = {k: [] for k in variant_defs}
     variant_meta: dict[str, dict[str, Any]] = {
-        k: {"n_intents": 0, "skipped_high_tick": 0, "skipped_neg_ev": 0, "act_pnls": [], "pas_pnls": [], "scores": [], "gross": [], "cost": [], "days": [], "ctrl": []}
+        k: {"n_intents": 0, "skipped_high_tick": 0, "skipped_neg_ev": 0, "skipped_entry_lock": 0, "act_pnls": [], "pas_pnls": [], "scores": [], "gross": [], "cost": [], "days": [], "ctrl": []}
         for k in variant_defs
     }
     cap_rows_by_fold: dict[tuple[int, int, int, int], list[tuple[int, float, float, float, float, int]]] = {}
@@ -1594,7 +1892,6 @@ def main() -> None:
     rt_ledger = RuntimeInvocationLedger()
     oid_cursor = 1
 
-    # 分市场顺序执行：先深市(344全列)，释放后再沪市(340全列)
     for mkt, l_meta in (("XSHE", sz_meta), ("XSHG", sse_meta)):
         mkt_data = _load_single_market_full(
             mkt=mkt,
@@ -1603,78 +1900,72 @@ def main() -> None:
             cat=cat,
             legacy_meta=l_meta,
             ext_calendar=ext_calendar,
+            daily_ref_unseal=daily_ref_unseal,
             open093505_cache_dir=args.open093505_cache_dir,
+            sidecar_sha_map=sidecar_sha_map,
             industry_vocab=industry_vocab,
             code_vocab_global=code_vocab_global,
         )
         print(
             f"[LOAD-{mkt}] rows={mkt_data['n_rows']} base_cols={mkt_data['n_base_cols']} "
-            f"total_cols={mkt_data['n_total_cols']} legacy={mkt_data['n_legacy_cols']} load_s={mkt_data['load_seconds']}",
+            f"track_a_buy={mkt_data['n_track_a_buy_cols']} total_cols={mkt_data['n_total_cols']} "
+            f"legacy={mkt_data['n_legacy_cols']} load_s={mkt_data['load_seconds']}",
             flush=True,
         )
         market_stats[mkt] = {
             "n_rows": mkt_data["n_rows"],
             "n_features_base": mkt_data["n_base_cols"],
-            "n_features_track_a": mkt_data["n_total_cols"],
+            "n_features_track_a": mkt_data["n_track_a_buy_cols"],
+            "n_features_track_a_sell": mkt_data["n_total_cols"],
             "n_legacy_cols": mkt_data["n_legacy_cols"],
             "load_seconds": mkt_data["load_seconds"],
         }
-        day_idx_arr = mkt_data["day_idx"]
         yr_by_di = np.array([int(d[:4]) for d in dates], dtype=np.int32)
-        yr_rows = yr_by_di[day_idx_arr]
-        b_rows = mkt_data["board_id"]
-        halted_rows = mkt_data["is_halted"]
-        st_rows = mkt_data["is_st"]
-        bv_rows = mkt_data["valid_book"]
-        post_rows = mkt_data["decision_ns"] >= OPENING_ANCHOR_SLOT_V5_NS
-        exch_tag = "XSHG" if mkt == "XSHG" else "XSHE"
+        yr_rows = yr_by_di[mkt_data["day_idx"]]
         buckets_f: dict[str, dict[str, Any]] = {}
         for yr in np.unique(yr_rows).tolist():
             my = yr_rows == yr
             cnt_y = int(np.sum(my))
-            h_y = int(np.sum(halted_rows[my]))
-            s_y = int(np.sum(st_rows[my]))
-            v_y = int(np.sum(bv_rows[my]))
-            p_y = int(np.sum(post_rows[my]))
-            buckets_f[f"{exch_tag}_{int(yr)}"] = {
-                "rows": cnt_y,
-                "halted_rows": h_y,
-                "st_rows": s_y,
-                "book_valid_rows": v_y,
-                "post_093505_rows": p_y,
-                "halted_rate": h_y / max(1, cnt_y),
-                "st_rate": s_y / max(1, cnt_y),
-                "book_valid_rate": v_y / max(1, cnt_y),
+            h_y = int(np.sum(mkt_data["is_halted"][my]))
+            s_y = int(np.sum(mkt_data["is_st"][my]))
+            v_y = int(np.sum(mkt_data["valid_book"][my]))
+            p_y = int(np.sum(mkt_data["decision_ns"][my] >= OPENING_ANCHOR_SLOT_V5_NS))
+            buckets_f[f"{mkt}_{int(yr)}"] = {
+                "rows": cnt_y, "halted_rows": h_y, "st_rows": s_y, "book_valid_rows": v_y, "post_093505_rows": p_y,
+                "halted_rate": h_y / max(1, cnt_y), "st_rate": s_y / max(1, cnt_y), "book_valid_rate": v_y / max(1, cnt_y),
             }
         funnels[mkt] = {"by_exchange_year": buckets_f, "total_rows": int(mkt_data["n_rows"])}
 
         x_full = mkt_data["x_full"]
-        x_base = x_full[:, : mkt_data["n_base_cols"]]  # 零拷贝视图
+        x_base = x_full[:, : mkt_data["n_base_cols"]]
+        x_a_buy = x_full[:, : mkt_data["n_track_a_buy_cols"]]
         base_folds = _fit_market_folds_parallel(
-            data=mkt_data, x_mat=x_base, folds=folds, model_tag=f"{mkt}_base", fit_independent_sell=False, runtime_ledger=rt_ledger
+            data=mkt_data, x_buy_mat=x_base, x_sell_mat=None, folds=folds,
+            model_tag=f"{mkt}_base", fit_independent_sell=False, runtime_ledger=rt_ledger,
         )
         a_folds = _fit_market_folds_parallel(
-            data=mkt_data, x_mat=x_full, folds=folds, model_tag=f"{mkt}_track_a", fit_independent_sell=True, runtime_ledger=rt_ledger
+            data=mkt_data, x_buy_mat=x_a_buy, x_sell_mat=x_full, folds=folds,
+            model_tag=f"{mkt}_track_a", fit_independent_sell=True, runtime_ledger=rt_ledger,
         )
         for fo in base_folds:
             cap_rows_by_fold.setdefault(fo["bounds"], []).extend(fo["cap_rows"])
 
-        # 三刻全截面早盘锚点对照（09:35:00 D4b参考 / 09:35:05 v5全截面 / 09:40:00 延迟对照）
-        t_masks = {
-            "093500": mkt_data["decision_ns"] == 34_500_000_000_000,
-            "093505": mkt_data["decision_ns"] == OPENING_ANCHOR_SLOT_V5_NS,
-            "094000": mkt_data["decision_ns"] == 34_800_000_000_000,
-        }
         timing_folds: dict[str, list[dict[str, Any]]] = {}
         if args.mode in ("l0_30d", "full425d"):
             timing_folds["093500"] = _fit_market_folds_parallel(
-                data=mkt_data, x_mat=x_base, folds=folds, model_tag=f"{mkt}_t3500", fit_independent_sell=False, slot_filter_mask=t_masks["093500"]
+                data=mkt_data, x_buy_mat=x_base, x_sell_mat=None, folds=folds,
+                model_tag=f"{mkt}_t3500", fit_independent_sell=False,
+                slot_filter_mask=(mkt_data["decision_ns"] == 34_500_000_000_000),
             )
             timing_folds["093505"] = _fit_market_folds_parallel(
-                data=mkt_data, x_mat=x_full, folds=folds, model_tag=f"{mkt}_t3505", fit_independent_sell=True, slot_filter_mask=t_masks["093505"]
+                data=mkt_data, x_buy_mat=x_a_buy, x_sell_mat=x_full, folds=folds,
+                model_tag=f"{mkt}_t3505", fit_independent_sell=True,
+                slot_filter_mask=(mkt_data["decision_ns"] == OPENING_ANCHOR_SLOT_V5_NS),
             )
             timing_folds["094000"] = _fit_market_folds_parallel(
-                data=mkt_data, x_mat=x_full, folds=folds, model_tag=f"{mkt}_t0940", fit_independent_sell=True, slot_filter_mask=t_masks["094000"]
+                data=mkt_data, x_buy_mat=x_a_buy, x_sell_mat=x_full, folds=folds,
+                model_tag=f"{mkt}_t0940", fit_independent_sell=True,
+                slot_filter_mask=(mkt_data["decision_ns"] == 34_800_000_000_000),
             )
 
         for vname, vcfg in variant_defs.items():
@@ -1694,6 +1985,7 @@ def main() -> None:
             vm["n_intents"] += em["n_intents"]
             vm["skipped_high_tick"] += em["skipped_high_tick_cnt"]
             vm["skipped_neg_ev"] += em["skipped_neg_ev_cnt"]
+            vm["skipped_entry_lock"] += em["skipped_entry_lock_cnt"]
             vm["act_pnls"].extend(em["active_full_pnls"])
             vm["pas_pnls"].extend(em["passive_full_pnls"])
             vm["scores"].extend(em["sig_scores"])
@@ -1702,7 +1994,7 @@ def main() -> None:
             vm["days"].extend(em["sig_days"])
             vm["ctrl"].extend(em["ctrl_rows"])
 
-        del x_base, x_full, base_folds, a_folds, timing_folds, mkt_data
+        del x_base, x_a_buy, x_full, base_folds, a_folds, timing_folds, mkt_data
         gc.collect()
 
     eval_dates = sorted({dates[di] for (_tr, _va, te_lo, te_hi) in folds for di in range(te_lo, min(te_hi, len(dates)))})
@@ -1720,13 +2012,9 @@ def main() -> None:
             continue
         is_conc = vcfg["tpl"] == CONCENTRATED_CAPACITY_BASKET
         lr, t1 = _merge_and_run_ledger(
-            label=vname,
-            eval_dates=eval_dates,
-            orders=combined_orders[vname],
-            template_name=vcfg["tpl"],
-            f_fut=vcfg["f_fut"],
-            enable_internal_netting=vcfg["net"],
-            enable_t1_shadow_price=vcfg["lam"],
+            label=vname, eval_dates=eval_dates, orders=combined_orders[vname],
+            template_name=vcfg["tpl"], f_fut=vcfg["f_fut"],
+            enable_internal_netting=vcfg["net"], enable_t1_shadow_price=vcfg["lam"],
             weights_by_date=(w_conc if is_conc else w_all_mkt),
             fallback_weights=(fb_conc if is_conc else fb_all_mkt),
             runtime_ledger=rt_ledger,
@@ -1737,19 +2025,14 @@ def main() -> None:
     base_lr = ledger_results["Baseline_Clean_AllMkt_90_10"]
     abc_lr = ledger_results["+ABC_Full_Modular_System"]
     abc_stress_lr = ledger_results["+ABC_Stressed_2s_HalfTick"]
-    paired_hac = {}
-    for k in (
-        "+A_Unbound_TraitSurprise_SellBan",
-        "+B_TickAware_PassiveSelector",
-        "+C_Top400_Netting_ShadowPrice",
-        "+AB_Factors_And_PassiveExec",
-        "+ABC_Full_Modular_System",
-        "+ABC_AllMkt_100_0Cash",
-        "+ABC_AllMkt_90_10Cash",
-    ):
-        paired_hac[k] = run_paired_hac_comparison(
-            ledger_results[k].daily_pure_t0_net_bp, base_lr.daily_pure_t0_net_bp
+    paired_hac = {
+        k: run_paired_hac_comparison(ledger_results[k].daily_pure_t0_net_bp, base_lr.daily_pure_t0_net_bp)
+        for k in (
+            "+A_Unbound_TraitSurprise_SellBan", "+B_TickAware_PassiveSelector",
+            "+C_Top400_Netting_ShadowPrice", "+AB_Factors_And_PassiveExec",
+            "+ABC_Full_Modular_System", "+ABC_AllMkt_100_0Cash", "+ABC_AllMkt_90_10Cash",
         )
+    }
 
     vm_abc = variant_meta["+ABC_Full_Modular_System"]
     red_team = run_red_team_four_questions(
@@ -1776,30 +2059,32 @@ def main() -> None:
     table2_abc = build_table2_bias_matrix(abc_lr.settled_trades, n_days=len(eval_dates))
     table3_abc = _build_table3_anonymized_cards(abc_lr)
 
-    # 成本阶梯（0bp / 真实执行成本 / 压力劣化成本）
-    gross_only_daily = [
-        (sum(t.notional_rmb * t.gross_mid_bp * 1e-4 for t in abc_lr.settled_trades if t.date == d) / INITIAL_EQUITY_RMB) * 1e4
-        for d in eval_dates
-    ]
+    gross_by_day: dict[str, float] = {}
+    for t in abc_lr.settled_trades:
+        gross_by_day[t.date] = gross_by_day.get(t.date, 0.0) + t.notional_rmb * t.gross_mid_bp * 1e-4
+    gross_only_daily = [(gross_by_day.get(d, 0.0) / INITIAL_EQUITY_RMB) * 1e4 for d in eval_dates]
     cost_ladder = {
         "zero_cost_daily_bp": float(np.mean(gross_only_daily)) if gross_only_daily else 0.0,
         "real_cost_daily_bp": float(abc_lr.mean_pure_t0_net_bp),
         "stressed_cost_daily_bp": float(abc_stress_lr.mean_pure_t0_net_bp),
     }
 
+    non_const_req = ["stratified_phi_table"]
+    if len(set(round(v, 4) for v in rt_ledger.samples.get("km_right_censored_hazard", []))) >= 2:
+        non_const_req.append("km_right_censored_hazard")
     rt_ledger.assert_active(
         ["stratified_phi_table", "post_selection_shrinkage", "km_right_censored_hazard", "bellman_segment_lcb"],
-        require_non_constant=["stratified_phi_table"],
+        require_non_constant=non_const_req,
     )
 
     timing_comp = {
         k: table1_rows[k]
-        for k in ("Anchor_093500_D4b_1mVWAP", "Anchor_093505_v5_FullCS", "Anchor_094000_DelayedGrid")
+        for k in ("Anchor_093500_D4b_1mVWAP", "Anchor_093505_v5_Clean", "Anchor_094000_DelayedGrid")
         if k in table1_rows
     }
 
     receipt = {
-        "schema": "t0_modular.dev_experiment_receipt.v2",
+        "schema": "t0_modular.dev_experiment_receipt.v3",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "mode": args.mode,
         "max_date_verified": assert_dev_max_date(dates, max_allowed=DEV_MAX_DATE),
@@ -1814,13 +2099,9 @@ def main() -> None:
         "orthogonal_matrix_table1": [
             table1_rows[k]
             for k in (
-                "Baseline_Clean_AllMkt_90_10",
-                "+A_Unbound_TraitSurprise_SellBan",
-                "+B_TickAware_PassiveSelector",
-                "+C_Top400_Netting_ShadowPrice",
-                "+AB_Factors_And_PassiveExec",
-                "+ABC_Full_Modular_System",
-                "+ABC_Stressed_2s_HalfTick",
+                "Baseline_Clean_AllMkt_90_10", "+A_Unbound_TraitSurprise_SellBan",
+                "+B_TickAware_PassiveSelector", "+C_Top400_Netting_ShadowPrice",
+                "+AB_Factors_And_PassiveExec", "+ABC_Full_Modular_System", "+ABC_Stressed_2s_HalfTick",
             )
         ],
         "multi_basket_horse_race": [
@@ -1833,6 +2114,7 @@ def main() -> None:
                 "n_intents": variant_meta[k]["n_intents"],
                 "skipped_high_tick": variant_meta[k]["skipped_high_tick"],
                 "skipped_neg_ev": variant_meta[k]["skipped_neg_ev"],
+                "skipped_entry_lock": variant_meta[k]["skipped_entry_lock"],
                 "filled_trades": len(lr.settled_trades),
                 "internal_netting_count": lr.internal_netting_count,
                 "shadow_price_reject_count": lr.shadow_price_reject_count,

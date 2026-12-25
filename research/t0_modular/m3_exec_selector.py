@@ -201,6 +201,7 @@ def select_microstructure_execution(
     fee_bp: float = FEE_ROUNDTRIP_BP,
     min_net_edge_bp: float = 0.0,
     optimal_gross_lcb_bp: float | None = None,
+    flow_regime: str = "calm",
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> ExecutionDecision:
     """根据四段纯中价收益、最小跳数负担与盘口宽度，在 100% 意图单分母下选择执行动作。"""
@@ -217,7 +218,7 @@ def select_microstructure_execution(
         eff_phi = phi_table.lookup(
             board_code=board_code,
             side=side,
-            flow_regime="calm",
+            flow_regime=flow_regime,
             signal_strength_abs_bp=abs(total_gross_lcb),
             runtime_ledger=runtime_ledger,
         )
@@ -237,13 +238,14 @@ def select_microstructure_execution(
     p_fill = passive_cal.fill_probability(spread_ticks)
     sig_scale = max(8.0, min(120.0, float(prior_sigma_bp) * 0.25))
     d04_miss_penalty = passive_cal.adverse_miss_bp_per_sigma * sig_scale + 0.5 * eff_spread_bp
-    # 全意图单期望净收益 = p_fill * (毛利 - 被动入/出成本 - 税费 - 尾险) - (1 - p_fill) * D04_追撤/逆向损耗
+    # 全意图单期望净收益 = p_fill * (毛利 - 被动入/出成本 - 税费 - 尾险) - (1 - p_fill) * (D04_追撤/逆向损耗 + 额外延迟滑点)
     passive_fill_entry_cost = max(0.0, 0.5 * float(extra_tick_stress) * tau_bp)
+    miss_total_penalty = d04_miss_penalty + float(extra_latency_slip_bp)
     passive_net_full_denom = (
         p_fill * (total_gross_lcb - passive_fill_entry_cost - passive_exit_cost - float(fee_bp) - risk_cost_bp)
-        - (1.0 - p_fill) * (d04_miss_penalty + float(extra_latency_slip_bp))
+        - (1.0 - p_fill) * miss_total_penalty
     )
-    eff_passive_entry_slip = p_fill * passive_fill_entry_cost + (1.0 - p_fill) * d04_miss_penalty
+    eff_passive_entry_slip = p_fill * passive_fill_entry_cost + (1.0 - p_fill) * miss_total_penalty
 
     # 极端高跳负（如 <5.5 元，1 跳 > 18 bp）且净毛利不足覆盖时直接拒单
     if tau_bp > passive_cal.max_tick_burden_skip_bp and max(active_net, passive_net_full_denom) <= float(min_net_edge_bp):
@@ -291,7 +293,7 @@ def select_microstructure_execution(
             total_roundtrip_slip_bp=eff_passive_entry_slip + passive_exit_cost,
             fee_bp=float(fee_bp) * p_fill,
             expected_fill_prob=p_fill,
-            adverse_d04_penalty_bp=(1.0 - p_fill) * d04_miss_penalty,
+            adverse_d04_penalty_bp=(1.0 - p_fill) * miss_total_penalty,
             tick_burden_bp=tau_bp,
             spread_ticks=spread_ticks,
             eff_phi=eff_phi,

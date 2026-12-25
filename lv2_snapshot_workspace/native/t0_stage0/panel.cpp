@@ -1128,7 +1128,8 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
 
             const std::uint8_t combined_mask = static_cast<std::uint8_t>(off_mask | def_mask);
             if (combined_mask != 0) {
-                targets.push_back(DecisionTarget{eff_k, combined_mask, nearest_diurnal_slot(eff_k)});
+                targets.push_back(DecisionTarget{
+                    eff_k, combined_mask, UseV5Grid ? nearest_diurnal_slot_v5(eff_k) : nearest_diurnal_slot(eff_k)});
                 if (off_mask != 0) {
                     if constexpr (IsV4) {
                         if (c_turn) last_turn_wake_eff = eff_k;

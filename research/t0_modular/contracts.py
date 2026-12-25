@@ -52,13 +52,13 @@ DECISION_CUTOFFS_NS_V5: tuple[int, ...] = (
     (14 * 60 + 50) * MINUTE_NS,
 )
 
-# 四段无重叠前向可加中价特质收益区间。
-SEGMENT_NAMES: tuple[str, ...] = ("0_5m", "5_15m", "15_45m", "45m_close")
+# 四段无重叠前向可加中价特质收益区间（与 panel.hpp::exit_decision_ns 0->5m->15m->60m->close 对齐）。
+SEGMENT_NAMES: tuple[str, ...] = ("0_5m", "5_15m", "15_60m", "60m_close")
 SEGMENT_DURATIONS_MIN: dict[str, float] = {
     "0_5m": 5.0,
     "5_15m": 10.0,
-    "15_45m": 30.0,
-    "45m_close": 180.0,
+    "15_60m": 45.0,
+    "60m_close": 120.0,
 }
 
 # 标准底仓模板标识（明确区分 90% 现货+10% 现金 与 100% 现货+0 现金）。
@@ -68,9 +68,9 @@ CSI1000_HEDGED_BASE = "CSI1000_HEDGED_BASE"
 CSI500_HEDGED_BASE = "CSI500_HEDGED_BASE"
 CONCENTRATED_CAPACITY_BASKET = "CONCENTRATED_CAPACITY_BASKET"
 
-# 严格拦截 6 位 A 股证券代码出机或落入脱敏报告。
+# 严格拦截 6 位 A 股证券代码出机或落入脱敏报告（含 004/602/606/609 预留号段）。
 _SECURITY_CODE_RE = re.compile(
-    r"(?<!\d)(?:000|001|002|003|300|301|302|600|601|603|605|688|689)\d{3}(?!\d)"
+    r"(?<!\d)(?:000|001|002|003|004|300|301|302|600|601|602|603|605|606|609|688|689)\d{3}(?!\d)"
 )
 
 
@@ -225,8 +225,8 @@ def assert_dev_max_date(dates: Sequence[str] | np.ndarray, *, max_allowed: str =
 
 
 def assert_zero_security_codes(payload: Any, *, context: str = "receipt") -> None:
-    """递归检查任意 JSON 可序列化对象，确保不含 6 位 A 股证券代码。"""
-    text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+    """递归检查任意 JSON 可序列化对象，确保不含 6 位 A 股证券代码或 NaN/Inf。"""
+    text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False, allow_nan=False)
     hits = _SECURITY_CODE_RE.findall(text)
     if hits:
         uniq = sorted(set(hits))[:5]

@@ -614,3 +614,58 @@ def test_longitudinal_horizon_identity_and_dynamic_pit_weights() -> None:
     )
     assert float(sig_out[5]) == pytest.approx(float(sig_alt[5]))
 
+
+def test_audit_regressions_netting_split_locked_freeze_passive_and_nan_ridge() -> None:
+    """回归覆盖：内生对冲拆分零裸敞口、锁板禁盘中释放、被动 p_fill 纵向一致、分块 NaN 感知岭回归。"""
+    from research.t0_modular.m2_pure_prediction import fit_group_weighted_ridge_multi
+
+    # 1. 内生对冲 (matched, residual) 拆分 + 锁板腿禁止盘中提前释放资金
+    o_buy_open = LedgerIntentOrder(
+        order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="创业板", side=Side.BUY_FIRST, notional_rmb=30_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=OPENING_ANCHOR_SLOT_V5_NS + 60 * 60_000_000_000,
+    )
+    # 反向卖先 50k：只有 30k 可内生对冲，其余 20k 必须校验老仓；base_weights 不含 code 10 -> 只能成交 30k！
+    o_sell_oversize = LedgerIntentOrder(
+        order_id=2, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS + 60_000_000_000, code_idx=10,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=20.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    res_split = run_unified_t1_ledger(
+        orders=[o_buy_open, o_sell_oversize], dates=["2024-05-14"], base_weights={99: 1.0},
+        config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0, enable_internal_netting=True),
+    )
+    assert res_split.settled_trades[1].notional_rmb == pytest.approx(30_000.0)
+    assert res_split.inventory_reject_count == 1
+    assert res_split.max_conservation_err_rmb < 1e-6
+
+    # 2. M3/M4 被动挂单纵向同尺：含 (1 - p_fill) * extra_latency_slip_bp
+    phi_tbl = _make_synthetic_phi_table()
+    pdec = select_microstructure_execution(
+        side=Side.BUY_FIRST, board_code="300", mid_px=15.0, bid1_px=14.98, ask1_px=15.01,
+        seg_lcb_bp=(10.0, 10.0, 10.0, 10.0), hazard_prob=0.0, expected_tail_loss_bp=0.0,
+        prior_sigma_bp=30.0, phi_table=phi_tbl, extra_latency_slip_bp=2.5,
+        optimal_gross_lcb_bp=40.0, flow_regime="active",
+    )
+    assert pdec.action.value == "passive_post_1l"
+    pf = pdec.expected_fill_prob
+    reconstructed_net = pf * (40.0 - pdec.exit_cost_bp - FEE_ROUNDTRIP_BP) - pdec.entry_cost_bp
+    assert reconstructed_net == pytest.approx(pdec.expected_net_edge_bp, abs=1e-9)
+
+    # 3. 分块 NaN 感知岭回归：缺失 NaN 不得拉偏有限观测均值，分块 float32 预测精度一致
+    rng = np.random.default_rng(77)
+    x_clean = rng.normal(loc=10.0, scale=2.0, size=(1200, 4)).astype(np.float32)
+    y_multi = np.column_stack([2.0 * x_clean[:, 0] - x_clean[:, 1], -x_clean[:, 0] + 3.0 * x_clean[:, 2]])
+    x_nan = x_clean.copy()
+    x_nan[:200, 0] = np.nan
+    models = fit_group_weighted_ridge_multi(x_nan, y_multi, alpha_base=1.0, chunk_rows=256)
+    assert abs(float(models[0].col_means[0]) - 10.0) < 0.3
+    pred_chunk = models[0].predict(x_nan, chunk_rows=128)
+    assert pred_chunk.shape == (1200,) and np.all(np.isfinite(pred_chunk))
+
+    # 4. NaN/Inf 必须被 assert_zero_security_codes 拦截
+    with pytest.raises(ValueError):
+        assert_zero_security_codes({"bad": float("nan")})
+
