@@ -74,6 +74,57 @@ S3_W4_TRACK2 = "outputs/sirui/imported/wangly/t0fp-wave4/track2-sell-factors-240
 S3_W4_TRACK2_LEGACY = "outputs/sirui/imported/wangly/t0fp-wave4/track2-sell-factors-20261223"
 S3_BARRA_PIT = WENJIE_BARRA_PIT_S3_PREFIX
 S3_SSE340_COLLECTION = WENJIE_SSE340_COLLECTION_S3_KEY
+S3_SZSE344_DEV425_PREFIX = "outputs/sirui/imported/wangly/t0fp-anchor/szse344-dev425-20261225"
+S3_SZSE344_DEV425_COLLECTION = f"{S3_SZSE344_DEV425_PREFIX}/collection.json"
+SZSE344_EXPECTED_COL_COUNT = 344
+SZSE344_DEFAULT_UNLOCK_CLOCK_NS = UNLOCK_NS_OPEN5M_0935_PLUS5S
+
+
+def filter_szse344_collection_before_open(
+    raw_collection_bytes: bytes,
+    *,
+    max_date: str = DEV_MAX_DATE,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """打开任何 SZSE-344 分片前校验交易所、列数与日期防火墙（严格 <= max_date）。"""
+    max_d = validate_iso_date(str(max_date)[:10])
+    doc = json.loads(raw_collection_bytes.decode("utf-8"))
+    if str(doc.get("exchange", "")).upper() != "XSHE":
+        raise PITContractError(f"SZSE344 collection.json 交易所不符: {doc.get('exchange')!r}")
+    cols = [str(c) for c in doc.get("columns", ())]
+    if len(cols) != SZSE344_EXPECTED_COL_COUNT:
+        raise PITContractError(f"SZSE344 collection.json 列数不符: {len(cols)} != {SZSE344_EXPECTED_COL_COUNT}")
+    all_dates = [validate_iso_date(str(d)[:10]) for d in doc.get("dates", ())]
+    kept_dates = [d for d in all_dates if d <= max_d]
+    if not kept_dates:
+        raise PITContractError(f"SZSE344 collection.json 过滤 <= {max_d} 后无可用日期")
+    day_rel = doc.get("day_to_rel_shard_path") or {}
+    day_sha = doc.get("day_to_sha256") or {}
+    safe_day_rel: dict[str, str] = {}
+    for d in kept_dates:
+        if d in day_rel:
+            rp = str(day_rel[d]).replace("\\", "/")
+            if rp.startswith("/") or ".." in rp.split("/"):
+                raise PITContractError(f"SZSE344 shard 相对路径非法: {rp!r}")
+            safe_day_rel[d] = rp
+    filtered = {
+        "exchange": "XSHE",
+        "columns": cols,
+        "dates": kept_dates,
+        "unlock_clock_ns": int(doc.get("unlock_clock_ns", SZSE344_DEFAULT_UNLOCK_CLOCK_NS)),
+        "day_to_rel_shard_path": safe_day_rel,
+        "day_to_sha256": {d: str(day_sha[d]) for d in kept_dates if d in day_sha},
+        "source_collection_sha256": sha256(raw_collection_bytes).hexdigest(),
+    }
+    audit = {
+        "schema": "t0fp.anchor.szse344_preopen_filter_audit.v1",
+        "max_date_boundary": max_d,
+        "source_day_count": len(all_dates),
+        "kept_day_count": len(kept_dates),
+        "excluded_post_max_date_count": len(all_dates) - len(kept_dates),
+        "column_count": len(cols),
+        "source_collection_sha256": filtered["source_collection_sha256"],
+    }
+    return filtered, audit
 
 
 def is_morning_0935_static_col(name: str) -> bool:
@@ -849,8 +900,9 @@ def estimate_wave4_attach_extra_cols(
     *,
     attach_barra17: bool = True,
     attach_sse340: bool | None = None,
+    attach_szse344: bool = False,
 ) -> int:
-    """预估原地挂载 W4 10 + Barra17 + 去重后 SSE340 所需的额外列宽（供单缓冲 SharedMemory 一次性分配）。"""
+    """预估原地挂载 W4 10 + Barra17 + SSE340/SZSE344 所需的额外列宽（供单缓冲 SharedMemory 一次性分配）。"""
     mkt = str(market).strip().upper()
     use_sse = (mkt == "XSHG") if attach_sse340 is None else bool(attach_sse340)
     extra = len(W4_ALL_10_COLS) + (len(BARRA_17_STYLE_COLS) if attach_barra17 else 0)
@@ -873,6 +925,8 @@ def estimate_wave4_attach_extra_cols(
             extra += int(sse_kept_cnt)
         else:
             extra += int(SSE340_EXPECTED_COL_COUNT)
+    if mkt == "XSHE" and attach_szse344:
+        extra += int(SZSE344_EXPECTED_COL_COUNT)
     return int(extra)
 
 
@@ -885,6 +939,8 @@ def attach_wave4_track2_features_to_panel(
     merged_feature_manifest: Mapping[str, Any] | None = None,
     attach_barra17: bool = True,
     attach_sse340: bool = True,
+    attach_szse344: bool = False,
+    szse344_s3_prefix: str = S3_SZSE344_DEV425_PREFIX,
     keep_existing_base_causal_cols: bool = True,
     prefetch_workers: int = 8,
     x_shm_spec: tuple[str, tuple[int, ...], str] | None = None,
@@ -952,7 +1008,26 @@ def attach_wave4_track2_features_to_panel(
         sse_cols_to_attach = [c for c in sse_allowed if c not in orig_idx or c in dropped_clone_set]
         # 既有列中若误含被 W4-P12 剔除的 SSE 克隆列，后续 retained_orig 会将其排除
 
-    # 3. 确定最终列布局：保留既有合法列（排除 dropped_clones）+ 新增 W4 / Barra17 / 去重后 SSE340
+    # 2b. 预加载深市原版 SZSE344 开发期封存集合元信息（严格 <= max_date，零截断零压缩）
+    filtered_sz_coll: dict[str, Any] | None = None
+    sz_filter_audit: dict[str, Any] | None = None
+    sz_all_344_set: set[str] = set()
+    sz_cols_to_attach: list[str] = []
+    sz_s3_pref = str(szse344_s3_prefix).rstrip("/")
+    if mkt == "XSHE" and attach_szse344:
+        raw_sz_coll = s3_get(f"{sz_s3_pref}/collection.json")
+        if raw_sz_coll is None:
+            raise FileNotFoundError(f"SZSE344 collection.json 缺失: {sz_s3_pref}/collection.json")
+        filtered_sz_coll, sz_filter_audit = filter_szse344_collection_before_open(
+            raw_sz_coll, max_date=max_d
+        )
+        del raw_sz_coll
+        sz_all_cols = [str(c) for c in filtered_sz_coll["columns"]]
+        sz_all_344_set = set(sz_all_cols)
+        assert_feature_columns_whitelist_and_blacklist(sz_all_cols, whitelist=sz_all_344_set)
+        sz_cols_to_attach = [c for c in sz_all_cols if c not in orig_idx]
+
+    # 3. 确定最终列布局：保留既有合法列（排除 dropped_clones）+ 新增 W4 / Barra17 / SSE340 / SZSE344
     retained_orig: list[str] = []
     excluded_clones_from_existing: list[str] = []
     for c in orig_names:
@@ -977,8 +1052,9 @@ def attach_wave4_track2_features_to_panel(
         else []
     )
     sse_cols_to_attach = [c for c in sse_cols_to_attach if c not in retained_set]
+    sz_cols_to_attach = [c for c in sz_cols_to_attach if c not in retained_set]
 
-    final_cols = [*retained_orig, *w4_cols_to_attach, *barra_cols_to_attach, *sse_cols_to_attach]
+    final_cols = [*retained_orig, *w4_cols_to_attach, *barra_cols_to_attach, *sse_cols_to_attach, *sz_cols_to_attach]
     assert_no_post_entry_depth_leakage(final_cols)
     col_pos = {c: j for j, c in enumerate(final_cols)}
 
@@ -1148,16 +1224,20 @@ def attach_wave4_track2_features_to_panel(
         sse_pre_unlock_masked = 0
         sse_matched_rows = 0
         sse_dst_positions = [col_pos[c] for c in sse_cols_to_attach]
+        sz_days_verified = 0
+        sz_pre_unlock_masked = 0
+        sz_matched_rows = 0
+        sz_dst_positions = [col_pos[c] for c in sz_cols_to_attach]
 
         use_prefetch = (
             int(prefetch_workers) > 1
             and len(bundle.dates) >= 4
             and type(s3) in (LargeObjectNativeS3, LocalMirrorNativeS3)
-            and (bool(w4_min_needed) or bool(sse_cols_to_attach))
+            and (bool(w4_min_needed) or bool(sse_cols_to_attach) or bool(sz_cols_to_attach))
         )
         tls_s3 = threading.local()
 
-        def _fetch_day(d_str: str) -> tuple[str, bytes | None, bytes | None, bytes | None]:
+        def _fetch_day(d_str: str) -> tuple[str, bytes | None, bytes | None, bytes | None, bytes | None]:
             cli = getattr(tls_s3, "cli", None)
             if cli is None:
                 cli = (
@@ -1176,11 +1256,18 @@ def attach_wave4_track2_features_to_panel(
                     raise PITContractError(f"SSE340 缺少日期 {d_str} 的 shard/receipt key")
                 b_sse = cli.get_large(str(sk))
                 b_sser = cli.get_large(str(rk))
-            return d_str, b_w4m, b_sse, b_sser
+            b_sz = None
+            if sz_cols_to_attach and filtered_sz_coll is not None:
+                rel_sz = filtered_sz_coll["day_to_rel_shard_path"].get(d_str)
+                if not rel_sz:
+                    raise PITContractError(f"SZSE344 缺少日期 {d_str} 的分片路径")
+                b_sz = cli.get_large(f"{sz_s3_pref}/{rel_sz}")
+            return d_str, b_w4m, b_sse, b_sser, b_sz
 
-        def _process_day(di: int, d_str: str, b_w4m: bytes | None, b_sse: bytes | None, b_sser: bytes | None) -> None:
+        def _process_day(di: int, d_str: str, b_w4m: bytes | None, b_sse: bytes | None, b_sser: bytes | None, b_sz: bytes | None) -> None:
             nonlocal min_hits, min_misses, min_lunch_blocked, min_stale_blocked
             nonlocal unlock_masked, rclock0935_masked_values, sse_days_verified, sse_pre_unlock_masked, sse_matched_rows
+            nonlocal sz_days_verified, sz_pre_unlock_masked, sz_matched_rows
             rows_d = rows_by_day[di]
             if len(rows_d) == 0:
                 return
@@ -1307,6 +1394,59 @@ def attach_wave4_track2_features_to_panel(
                 del s_mat, code_to_sse_row
                 sse_days_verified += 1
 
+            if sz_cols_to_attach and filtered_sz_coll is not None:
+                if b_sz is None:
+                    raise FileNotFoundError(f"SZSE344 分片缺失: {d_str}")
+                exp_sha = str(filtered_sz_coll["day_to_sha256"].get(d_str, ""))
+                if not exp_sha or sha256(b_sz).hexdigest() != exp_sha:
+                    raise PITContractError(f"SZSE344 分片 SHA-256 校验失败: {d_str}")
+                rel_sz = str(filtered_sz_coll["day_to_rel_shard_path"][d_str])
+                sz_tbl = catalog.read_parquet_bytes(
+                    b_sz,
+                    columns=["date", "code", *sz_cols_to_attach],
+                    partition_date=d_str,
+                    source_label=f"{sz_s3_pref}/{rel_sz}",
+                    date_col="date",
+                )
+                sz_vocab, sz_vidx = _arrow_codes_to_vocab_and_idx(sz_tbl["code"])
+                sz_mat = np.empty((sz_tbl.num_rows, len(sz_cols_to_attach)), dtype=np.float32)
+                for k_j, c_nm in enumerate(sz_cols_to_attach):
+                    sz_mat[:, k_j] = sz_tbl[c_nm].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                del sz_tbl
+                code_to_sz_row: dict[str, int] = {}
+                dup_sz = 0
+                for r_i, v_i in enumerate(sz_vidx.tolist()):
+                    c_key = sz_vocab[v_i]
+                    if c_key in code_to_sz_row:
+                        dup_sz += 1
+                    else:
+                        code_to_sz_row[c_key] = r_i
+                if dup_sz > 0:
+                    raise PITContractError(f"SZSE344 分片存在重复 (date, code): date={d_str}, dup={dup_sz}")
+                u_c, u_inv = np.unique(codes_d, return_inverse=True)
+                u_map = np.fromiter((code_to_sz_row.get(str(c), -1) for c in u_c), dtype=np.int64, count=len(u_c))
+                hit_pos = u_map[u_inv]
+                u_clk_sz = int(filtered_sz_coll["unlock_clock_ns"])
+                unlocked = dec_d >= u_clk_sz
+                timely_ok = (~not_timely_d) if has_rclock_timely_flag else np.ones(len(rows_d), dtype=bool)
+                ok_unlk = (hit_pos >= 0) & unlocked & timely_ok
+                ok_pre = (hit_pos >= 0) & (~unlocked)
+                ok_cong = (hit_pos >= 0) & unlocked & (~timely_ok)
+                sz_pre_unlock_masked += int(np.count_nonzero(ok_pre)) * len(sz_cols_to_attach)
+                rclock0935_masked_values += int(np.count_nonzero(ok_cong)) * len(sz_cols_to_attach)
+                if np.any(ok_unlk):
+                    r_ok = rows_d[ok_unlk]
+                    p_ok = hit_pos[ok_unlk]
+                    w_ok = decay_w_d[ok_unlk] if decay_w_d is not None else None
+                    for k_j, dst_j in enumerate(sz_dst_positions):
+                        col_vals = sz_mat[p_ok, k_j]
+                        if w_ok is not None:
+                            col_vals = (col_vals * w_ok).astype(np.float32, copy=False)
+                        new_X[r_ok, dst_j] = col_vals
+                    sz_matched_rows += int(np.count_nonzero(ok_unlk))
+                del sz_mat, code_to_sz_row
+                sz_days_verified += 1
+
             # 同步对既有 retained_orig 中受 09:35:05 拥堵门禁约束的静态列（如 morning_szse344 / *_0935）补一次屏蔽
             if has_rclock_timely_flag and np.any(not_timely_d):
                 r_nt = rows_d[not_timely_d]
@@ -1321,29 +1461,30 @@ def attach_wave4_track2_features_to_panel(
                 for i0 in range(0, len(bundle.dates), batch_sz):
                     batch = list(range(i0, min(len(bundle.dates), i0 + batch_sz)))
                     fetched = list(pool.map(lambda idx: _fetch_day(bundle.dates[idx]), batch))
-                    for di_b, (ds_b, b_w4m, b_sse, b_sser) in zip(batch, fetched):
-                        _process_day(di_b, ds_b, b_w4m, b_sse, b_sser)
+                    for di_b, (ds_b, b_w4m, b_sse, b_sser, b_sz) in zip(batch, fetched):
+                        _process_day(di_b, ds_b, b_w4m, b_sse, b_sser, b_sz)
                     del fetched
         else:
             for di, d_str in enumerate(bundle.dates):
                 if len(rows_by_day[di]) == 0:
                     continue
-                ds_b, b_w4m, b_sse, b_sser = _fetch_day(d_str)
-                _process_day(di, ds_b, b_w4m, b_sse, b_sser)
+                ds_b, b_w4m, b_sse, b_sser, b_sz = _fetch_day(d_str)
+                _process_day(di, ds_b, b_w4m, b_sse, b_sser, b_sz)
 
         lut_w4_d = None
         gc.collect()
 
-        # 6. 分列精准计数汇报（W4 / W3 / Barra17 / SSE340 / 基础因果列）
+        # 6. 分列精准计数汇报（W4 / W3 / Barra17 / SSE340 / SZSE344 / 基础因果列）
         w4_set = set(W4_ALL_10_COLS)
         b17_set = set(BARRA_17_STYLE_COLS)
         w3_retained = [c for c in retained_orig if c.startswith("w3_")]
         w4_final = [c for c in final_cols if c in w4_set]
         b17_final = [c for c in final_cols if c in b17_set]
         sse_final = [c for c in final_cols if c in sse_all_340_set]
+        sz_final = [c for c in final_cols if c in sz_all_344_set]
         base_causal_final = [
             c for c in final_cols
-            if c not in w4_set and c not in b17_set and c not in sse_all_340_set and c not in set(w3_retained)
+            if c not in w4_set and c not in b17_set and c not in sse_all_340_set and c not in sz_all_344_set and c not in set(w3_retained)
         ]
 
     finally:
@@ -1359,7 +1500,7 @@ def attach_wave4_track2_features_to_panel(
             _malloc_trim_os()
 
     return {
-        "attached_count": len(w4_cols_to_attach) + len(barra_cols_to_attach) + len(sse_cols_to_attach),
+        "attached_count": len(w4_cols_to_attach) + len(barra_cols_to_attach) + len(sse_cols_to_attach) + len(sz_cols_to_attach),
         "w4_cols_attached": len(w4_cols_to_attach),
         "w4_total_present": len(w4_final),
         "w3_admitted_retained_count": len(w3_retained),
@@ -1367,6 +1508,14 @@ def attach_wave4_track2_features_to_panel(
         "barra17_total_present": len(b17_final),
         "sse340_cols_attached": len(sse_cols_to_attach),
         "sse340_total_present": len(sse_final),
+        "sse340_present_cols": list(sse_final),
+        "szse344_cols_attached": len(sz_cols_to_attach),
+        "szse344_total_present": len(sz_final),
+        "szse344_present_cols": list(sz_final),
+        "szse344_preopen_filter_audit": sz_filter_audit,
+        "szse344_days_sha_verified": int(sz_days_verified),
+        "szse344_matched_unlocked_rows": int(sz_matched_rows),
+        "szse344_pre_unlock_masked_values": int(sz_pre_unlock_masked),
         "base_causal_cols_retained_count": len(base_causal_final),
         "total_feature_count_after_attach": len(final_cols),
         "x_in_place_shm": bool(x_shm_spec is not None),

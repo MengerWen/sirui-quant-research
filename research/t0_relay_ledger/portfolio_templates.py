@@ -1888,6 +1888,7 @@ def scan_warmup_capital_curves(
     return payload
 
 
+
 # =============================================================================
 # P10-3 + Opus (3)② 正式 308 日评估矩阵 (7×4+Legacy+100/0) 与 TrialLedger 接口
 # =============================================================================
@@ -2511,6 +2512,7 @@ def run_formal_oof_evaluation_matrix(
     return payload
 
 
+
 def run_fair_portfolio_race(
     *,
     dates: Sequence[str],
@@ -2680,3 +2682,84 @@ def run_fair_portfolio_race(
     }
     assert_zero_security_codes(payload)
     return payload
+
+
+def build_t0_capacity_concentrated_weights(
+    *,
+    as_of_date: str,
+    dates_all: Sequence[str],
+    candidate_codes: Sequence[str],
+    combined_vol_bp: Mapping[str, Mapping[str, float]],
+    combined_depth_rmb: Mapping[str, Mapping[str, float]],
+    combined_turnover_3m: Mapping[str, Mapping[str, float]] | None = None,
+    top_k: int = 350,
+    lookback_days: int = 20,
+    max_weight_per_stock: float = 0.015,
+) -> tuple[dict[str, float], dict[str, Any]]:
+    """严格因果（仅使用 < as_of_date 历史窗）构造高 T0 容量精选实物底仓权重。
+
+    在候选宽基成分内，按 `事前 20 日波动率(bp) * sqrt(事前十档深度/成交额代理)` 优选 Top `top_k` 只股票，
+    用于与 1,800 只市值加权薄底仓做跟踪误差约束下的单变量底仓对照。
+    """
+    as_of = validate_iso_date(str(as_of_date)[:10])
+    hist_dates = [d for d in sorted(str(x)[:10] for x in dates_all) if d < as_of][-int(max(1, lookback_days)) :]
+    if not hist_dates:
+        return {}, {"as_of_date": as_of, "hist_days": 0, "selected_count": 0, "top_k": int(top_k)}
+
+    scored: list[tuple[float, str]] = []
+    for raw_c in sorted({str(c).strip() for c in candidate_codes}):
+        vols: list[float] = []
+        deps: list[float] = []
+        for hd in hist_dates:
+            vv = (combined_vol_bp.get(hd) or {}).get(raw_c)
+            if vv is not None and math.isfinite(float(vv)) and float(vv) > 0.0:
+                vols.append(float(vv))
+            dv = (combined_depth_rmb.get(hd) or {}).get(raw_c)
+            if dv is not None and math.isfinite(float(dv)) and float(dv) > 0.0:
+                deps.append(float(dv))
+            elif combined_turnover_3m is not None:
+                tv = (combined_turnover_3m.get(hd) or {}).get(raw_c)
+                if tv is not None and math.isfinite(float(tv)) and float(tv) > 0.0:
+                    deps.append(0.5 * float(tv))
+        if not vols or not deps:
+            continue
+        med_vol = float(np.median(vols))
+        med_dep = float(np.median(deps))
+        cap_score = med_vol * math.sqrt(max(0.0, med_dep))
+        if math.isfinite(cap_score) and cap_score > 0.0:
+            scored.append((cap_score, raw_c))
+
+    scored.sort(key=lambda kv: (-kv[0], kv[1]))
+    picked = scored[: max(1, int(top_k))]
+    if not picked:
+        return {}, {"as_of_date": as_of, "hist_days": len(hist_dates), "selected_count": 0, "top_k": int(top_k)}
+
+    # 按评分平方根温和加权并施加单票上限，再归一化至 1.0
+    raw_w = {c: math.sqrt(max(sc, 1e-12)) for sc, c in picked}
+    w_sum = sum(raw_w.values())
+    weights = {c: v / w_sum for c, v in raw_w.items()}
+    cap = float(max_weight_per_stock)
+    if cap > 0.0 and cap * len(weights) >= 1.0:
+        for _ in range(len(weights)):
+            over = {c: w for c, w in weights.items() if w > cap + 1e-12}
+            if not over:
+                break
+            excess = sum(w - cap for w in over.values())
+            under = [c for c in weights if c not in over]
+            under_sum = sum(weights[c] for c in under)
+            if not under or under_sum <= 0.0:
+                break
+            for c in over:
+                weights[c] = cap
+            for c in under:
+                weights[c] += excess * (weights[c] / under_sum)
+    final_sum = sum(weights.values())
+    weights = {c: v / final_sum for c, v in weights.items()}
+    return weights, {
+        "as_of_date": as_of,
+        "hist_days": len(hist_dates),
+        "candidates_scored": len(scored),
+        "selected_count": len(weights),
+        "top_k": int(top_k),
+        "max_weight": max(weights.values()),
+    }

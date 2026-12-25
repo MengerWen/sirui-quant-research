@@ -575,6 +575,20 @@ def test_inv2_no_70k_dead_cap_stratified_phi_and_piecewise_exit(tmp_path: Path) 
         pre_d10_ask_rmb=np.array([6_000_000.0], dtype=np.float32),
         pre_d10_bid_rmb=np.array([6_000_000.0], dtype=np.float32),
     )
+    sigs_v3_default, _ = _build_signals_from_predictions(
+        market="XSHG", side="buy", regime="grid18", test_rows=np.array([0]),
+        bundle=b_v3,
+        pred_entry_lcb_by_h={"15m": np.array([60.0])},
+        pred_haz_by_h={"15m": np.array([0.01])},
+        r7_by_market_board=tbl_v2.r7_by_market_board,
+        lim_up={"2024-06-24": {"688001": 504.0}},
+        lim_dn={"2024-06-24": {"688001": 336.0}},
+        phi_val=0.70,
+        exec_cost_phi_table=tbl_v2,
+        book_model=book_model,
+    )
+    assert len(sigs_v3_default) == 1
+    assert sigs_v3_default[0].suggested_order_rmb <= 100_000.0
     sigs_v3, _ = _build_signals_from_predictions(
         market="XSHG", side="buy", regime="grid18", test_rows=np.array([0]),
         bundle=b_v3,
@@ -586,6 +600,7 @@ def test_inv2_no_70k_dead_cap_stratified_phi_and_piecewise_exit(tmp_path: Path) 
         phi_val=0.70,
         exec_cost_phi_table=tbl_v2,
         book_model=book_model,
+        max_entry_notional_rmb=1_000_000.0,
     )
     assert len(sigs_v3) == 1
     assert sigs_v3[0].pre_opp_l2_depth_rmb == pytest.approx(6_000_000.0)
@@ -1166,7 +1181,7 @@ def test_inv6_step4b_crash_reentry_lock_and_atomic_trial_ledger(tmp_path: Path) 
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
             workers=1, threads_per_worker=1, git_revision="rev_a",
-            authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=crash_deps,
+            authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=crash_deps,
         )
     assert not (stage_out / "trial_ledger_xshe_wave4.json").exists()
     assert not (stage_out / "trial_ledger_xshg_wave4.json").exists()
@@ -1181,14 +1196,14 @@ def test_inv6_step4b_crash_reentry_lock_and_atomic_trial_ledger(tmp_path: Path) 
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
             workers=1, threads_per_worker=1, git_revision="rev_b",
-            authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=base_deps,
+            authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=base_deps,
         )
 
     # 3) 同 git_revision 成功断点续跑并原子转正（8->9 / 3->4，finalized=True）
     rcpt = execute_wave4_stage(
         stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
         workers=1, threads_per_worker=1, git_revision="rev_a",
-        authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=base_deps,
+        authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=base_deps,
     )
     assert rcpt["passed"] is True
     assert rcpt["trial_counts_post"] == {"XSHE": 9, "XSHG": 4}
@@ -1199,7 +1214,7 @@ def test_inv6_step4b_crash_reentry_lock_and_atomic_trial_ledger(tmp_path: Path) 
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
             workers=1, threads_per_worker=1, git_revision="rev_a",
-            authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=base_deps,
+            authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=base_deps,
         )
 
 
@@ -2088,6 +2103,7 @@ def test_inv9_w4_listingage_unlock_xshg_snap_v3_flat_key_and_step4b_isolation(
         threads_per_worker=1,
         git_revision="rev_iso",
         authorize_step4b_exam=True,
+        allow_formal_trial_ledger_burn=True,
         watch_max_hours=9.0,
         step4b_deps={
             "all_dates": all_d,
@@ -2241,10 +2257,11 @@ def test_r1_p0_2_stock_ex_ante_sweep_curve_and_t3_depth_truncation() -> None:
     )
 
     fb_curve = (np.array([0.0, 100_000.0]), np.array([2.0, 10.0]))
-    # 个股事前阶梯构造 + 单调外推至 pre_d10_rmb
+    # 个股事前阶梯构造 + 超出 100k 锚点严格凸二次递增惩罚
     xs, ys = build_stock_ex_ante_sweep_curve(3.0, 9.0, 250_000.0, base_half_spread_bp=2.0, fallback_book_curve=fb_curve)
     np.testing.assert_allclose(xs, [0.0, 25_000.0, 100_000.0, 250_000.0])
-    np.testing.assert_allclose(ys, [2.0, 5.0, 11.0, 23.0])
+    assert float(ys[3]) > 23.0
+    np.testing.assert_allclose(ys, [2.0, 5.0, 11.0, 35.375])
 
     # 缺失时回退 book.json
     got_fb = build_stock_ex_ante_sweep_curve(float("nan"), 9.0, 250_000.0, base_half_spread_bp=2.0, fallback_book_curve=fb_curve)
@@ -2318,17 +2335,30 @@ def test_r1_p0_4_inline_horizon_shortening_and_dynamic_bellman() -> None:
             "60m": {"exit_at_ns": t_ex, "exit_snap_ns": t_ex},
         },
         w4_expected_f5_tail_loss_bp_by_h={"5m": 220.0, "60m": 220.0},
-        w4_bellman_checkpoints=({
-            "sub_t_ns": t_ck,
-            "clock_source": "unified_intraday",
-            "mark_price": 10.01,
-            "sub_cont_map": {"15m": -40.0},
-            "sub_haz_map": {"15m": 0.10},
-            "c_sweep_now_bp": 4.0,
-            "c_maker_by_horizon_bp": 2.0,
-            "sub_exit_locked_t3": False,
-            "sub_exit_exec_px": 10.01,
-        },),
+        w4_bellman_checkpoints=(
+            {
+                "sub_t_ns": t_ck,
+                "clock_source": "unified_intraday",
+                "mark_price": 10.01,
+                "sub_cont_map": {"15m": -40.0},
+                "sub_haz_map": {"15m": 0.10},
+                "c_sweep_now_bp": 4.0,
+                "c_maker_by_horizon_bp": 2.0,
+                "sub_exit_locked_t3": False,
+                "sub_exit_exec_px": 10.01,
+            },
+            {
+                "sub_t_ns": t_ck + 60 * 1_000_000_000,
+                "clock_source": "unified_intraday",
+                "mark_price": 10.01,
+                "sub_cont_map": {"15m": -40.0},
+                "sub_haz_map": {"15m": 0.10},
+                "c_sweep_now_bp": 4.0,
+                "c_maker_by_horizon_bp": 2.0,
+                "sub_exit_locked_t3": False,
+                "sub_exit_exec_px": 10.01,
+            },
+        ),
     )
     ld = DynamicT1RelayLedger(
         current_date="2024-06-24", initial_equity_rmb=100_000_000.0,
@@ -2581,6 +2611,7 @@ def test_v1_inline_bellman_stop_ioc_sweep_identity_and_future_invariance() -> No
             w4_bellman_checkpoints=(
                 {**ck_base, "sub_t_ns": t_ck_hold, "sub_cont_map": {"15m": 30.0}, "sub_haz_map": {"15m": 0.01}},
                 {**ck_base, "sub_t_ns": t_ck_exit, "sub_cont_map": {"15m": -45.0}, "sub_haz_map": {"15m": 0.12}},
+                {**ck_base, "sub_t_ns": t_ck_exit + 60 * 1_000_000_000, "sub_cont_map": {"15m": -45.0}, "sub_haz_map": {"15m": 0.12}},
             ),
         )
         ld_bm = DynamicT1RelayLedger(

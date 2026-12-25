@@ -30,6 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RULES_2023_PATH = REPO_ROOT / "docs" / "sse-original-order-v2" / "rules-2023.json"
 DEFAULT_PHI_SYNTHETIC = 0.70
 MAX_CALIBRATION_NOTIONAL_RMB = 100_000.0
+DEFAULT_MAX_CALIBRATED_ENTRY_SWEEP_RMB = 100_000.0
 DEFAULT_CALIBRATED_MAKER_CAP_V1_RMB = 100_000.0
 DEFAULT_CALIBRATED_MAKER_CAP_V2_RMB = 300_000.0
 MAX_ENTRY_SWEEP_NOTIONAL_RMB = 1_000_000.0
@@ -622,7 +623,10 @@ def build_stock_ex_ante_sweep_curve(
     if pre_d10_rmb is not None and math.isfinite(float(pre_d10_rmb)) and float(pre_d10_rmb) > 100_000.0:
         d10 = float(pre_d10_rmb)
         slope = max((s100 - s25) / 75_000.0, 0.0)
-        s_d10 = max(s100, s100 + slope * (d10 - 100_000.0))
+        # 超出 100k 标定锚点后施加严格凸二次递增惩罚，杜绝低档斜率线性外推低估大单冲击
+        excess_rmb = d10 - 100_000.0
+        util_ex = excess_rmb / 100_000.0
+        s_d10 = max(s100, s100 + slope * excess_rmb * (1.0 + 0.5 * util_ex) + 1.5 * util_ex * util_ex)
         xs = np.array([0.0, 25_000.0, 100_000.0, d10], dtype=np.float64)
         ys = np.array([hs, hs + s25, hs + s100, hs + s_d10], dtype=np.float64)
     else:

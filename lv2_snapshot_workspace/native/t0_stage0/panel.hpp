@@ -454,6 +454,7 @@ struct PanelDiag {
     U closing_auction_frames_excluded{};
     U auc_virtual_frames_used{};
     U next_snap_found_count{};
+    U next_snap_locf_count{};
     U next_snap_locked_count{};
     U next_snap_e_le_tdec_skipped{};
     U next_snap_r_le_tdec_skipped{};

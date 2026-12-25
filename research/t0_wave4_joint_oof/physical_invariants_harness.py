@@ -472,6 +472,28 @@ def _snapshot_causal_decisions(
                 "sub_exit_locked_t3": False,
                 "f5_settle_px": bm_post_val,
             },
+            {
+                "sub_t_ns": t0 + 300 * SECOND_NS,
+                "clock_source": "unified_intraday",
+                "mark_price": 10.00,
+                "sub_pre_bid1": 9.99,
+                "sub_pre_ask1": 10.01,
+                "sub_spread_bp": 20.0,
+                "sub_pre_d10_opp_rmb": 400_000.0,
+                "sub_pre_sweep_25k_bp": 3.0,
+                "sub_pre_sweep_100k_bp": 12.0,
+                "ld_px": ld_d0,
+                "lu_px": lu_d0,
+                "sub_cont_map": {"15m": -45.0},
+                "sub_haz_map": {"15m": 0.12},
+                "c_sweep_now_bp": (99999.0 if poison_future else 1.0),
+                "c_maker_by_horizon_bp": (99999.0 if poison_future else 1.0),
+                "sub_exit_touch_px": bm_post_val,
+                "sub_exit_sweep_extra_bp": bm_post_sw,
+                "sub_exit_d10_rmb": bm_post_d10,
+                "sub_exit_locked_t3": False,
+                "f5_settle_px": bm_post_val,
+            },
         ),
     )
     ld_bm = DynamicT1RelayLedger(
@@ -495,7 +517,7 @@ def _snapshot_causal_decisions(
         enable_w4_waterfilling_q_star=True,
     )
     bellman_inline_stops = int(res_bm["summary"]["w4_inline_bellman_stops"])
-    assert bellman_inline_stops == 1 and len(ld_bm.w4_inline_bellman_eval_trace) == 2
+    assert bellman_inline_stops == 1 and len(ld_bm.w4_inline_bellman_eval_trace) == 3
     bellman_decisions_sig = tuple(
         (
             int(r["sub_t_ns"]),

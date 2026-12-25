@@ -445,6 +445,7 @@ NextSnapTaker query_next_snap_taker(const std::vector<EventPoint>& e_stream,
 
     const I max_e = std::min(t_req + next_snap_max_wait_e_ns, pm_auction_ns - 1);
     const I max_r = t_req + next_snap_max_wait_r_ns;
+    bool skipped_future_delayed = false;
     for (auto it = it_gt; it != e_stream.end(); ++it) {
         if (it->e > max_e) break;
         require(it->e > t_req && it->e < pm_auction_ns, "next_snap event-time bound violated");
@@ -453,7 +454,10 @@ NextSnapTaker query_next_snap_taker(const std::vector<EventPoint>& e_stream,
             if (record_entry_diag) ++diag.next_snap_r_le_tdec_skipped;
             continue;
         }
-        if (it->r > max_r) continue;
+        if (it->r > max_r) {
+            skipped_future_delayed = true;
+            continue;
+        }
 
         const auto& snap = raw_rows[it->raw_idx];
         out.avail_ns = std::max(it->e, it->r);
@@ -491,6 +495,43 @@ NextSnapTaker query_next_snap_taker(const std::vector<EventPoint>& e_stream,
                 std::min(diag.next_snap_min_r_minus_tdec_ns, it->r - t_req);
         }
         return out;
+    }
+
+    // Fallback to causal resting L10 book (LOCF) when no new snapshot arrives within 15s
+    // during continuous auction (a quiet book is NOT limit-locked or halted).
+    // Strictly require e <= t_req && r <= t_req, no newer delayed packet skipped, and <= 120s staleness.
+    if (!skipped_future_delayed && t_req < pm_auction_ns) {
+        constexpr I max_locf_staleness_ns = 120 * sec;
+        const I sess_open_ns = (t_req < am_close_ns) ? am_open_ns : pm_open_ns;
+        const I min_locf_e_ns = std::max(sess_open_ns, t_req - max_locf_staleness_ns);
+        auto it_locf = std::upper_bound(
+            e_stream.begin(), e_stream.end(), t_req,
+            [](I t, const EventPoint& p) { return t < p.e; });
+        while (it_locf != e_stream.begin()) {
+            --it_locf;
+            if (it_locf->e < min_locf_e_ns) break;
+            if (it_locf->r == missing || it_locf->r < 0 || it_locf->r > t_req) continue;
+            if (it_locf->e >= pm_auction_ns) continue;
+
+            const auto& snap = raw_rows[it_locf->raw_idx];
+            out.avail_ns = std::max(it_locf->e, it_locf->r);
+            out.ask1 = it_locf->ask1_ok ? static_cast<float>(it_locf->ask1_px) : 0.0f;
+            out.bid1 = it_locf->bid1_ok ? static_cast<float>(it_locf->bid1_px) : 0.0f;
+            const auto [buy_lock, buy_extra] =
+                sweep_ten_levels(snap.levels[0], snap.total_qty[0], true, taker_sweep_notional_rmb);
+            const auto [sell_lock, sell_extra] =
+                sweep_ten_levels(snap.levels[1], snap.total_qty[1], false, taker_sweep_notional_rmb);
+            out.buy_locked = buy_lock;
+            out.sell_locked = sell_lock;
+            out.buy_sweep_extra_bp = buy_extra;
+            out.sell_sweep_extra_bp = sell_extra;
+            out.next_d10_ask_rmb =
+                static_cast<float>(compute_side_l10_notional_rmb(snap.levels[0], true, snap.total_qty[0]));
+            out.next_d10_bid_rmb =
+                static_cast<float>(compute_side_l10_notional_rmb(snap.levels[1], false, snap.total_qty[1]));
+            if (record_entry_diag) ++diag.next_snap_locf_count;
+            return out;
+        }
     }
 
     if (record_entry_diag) ++diag.next_snap_locked_count;

@@ -60,7 +60,9 @@ class StoppingAndReplacementConfig:
     switch_hysteresis_rmb: float = 50.0
     close_cutoff_ns: int = CLOSE_CUTOFF_NS_145657
     waiting_option_buffer_rmb: float = 0.0
-    bellman_hysteresis_checks_m: int = 1
+    bellman_hysteresis_checks_m: int = 2
+    min_spread_buffer_mult: float = 0.5
+    min_buffer_bp: float = 3.0
     default_f5_tail_loss_bp_10pct: float = 350.0
     default_f5_tail_loss_bp_20pct: float = 600.0
 
@@ -77,6 +79,10 @@ class StoppingAndReplacementConfig:
             raise ValueError(f"waiting_option_buffer_rmb 必须为非负有限数: {self.waiting_option_buffer_rmb}")
         if int(self.bellman_hysteresis_checks_m) < 1:
             raise ValueError(f"bellman_hysteresis_checks_m 必须 >= 1: {self.bellman_hysteresis_checks_m}")
+        if not (math.isfinite(self.min_spread_buffer_mult) and self.min_spread_buffer_mult >= 0.0):
+            raise ValueError(f"min_spread_buffer_mult 必须为非负有限数: {self.min_spread_buffer_mult}")
+        if not (math.isfinite(self.min_buffer_bp) and self.min_buffer_bp >= 0.0):
+            raise ValueError(f"min_buffer_bp 必须为非负有限数: {self.min_buffer_bp}")
         if not (math.isfinite(self.default_f5_tail_loss_bp_10pct) and self.default_f5_tail_loss_bp_10pct >= 0.0):
             raise ValueError("default_f5_tail_loss_bp_10pct 必须为非负有限数")
         if not (math.isfinite(self.default_f5_tail_loss_bp_20pct) and self.default_f5_tail_loss_bp_20pct >= 0.0):
@@ -234,6 +240,8 @@ def evaluate_bellman_continuation_rmb(
     consecutive_neg_checks: int = 0,
     cfg: StoppingAndReplacementConfig | None = None,
     sunk_entry_cost_bp_must_be_zero: float = 0.0,
+    spread_bp: float | None = None,
+    is_urgent_defensive: bool = False,
 ) -> dict[str, Any]:
     """P0-3 / R1-P0-4：统一人民币 Bellman 净延续价值方程（支持分期限统一 fold_km E[L_F5]）：
 
@@ -327,10 +335,18 @@ def evaluate_bellman_continuation_rmb(
     best_mu_bp, best_p_lock, best_cm_bp, best_e_f5_bp = meta_by_h[best_h]
     haz_term_bp = best_p_lock * best_e_f5_bp
     is_haz_dom = bool(haz_term_bp >= max(1.0, abs(best_mu_bp)))
-    thresh_rmb = -float(eff_cfg.waiting_option_buffer_rmb)
+    eff_sp_bp = float(spread_bp) if (spread_bp is not None and math.isfinite(float(spread_bp)) and float(spread_bp) >= 0.0) else 0.0
+    spread_buf_bp = max(float(eff_cfg.min_buffer_bp), float(eff_cfg.min_spread_buffer_mult) * eff_sp_bp)
+    # 仅在等待缓冲默认未显式调大时生效点差比例下限；近涨跌停紧急防守唤醒或锁死风险主导允许 1 次立即逃生
+    thresh_rmb = -max(float(eff_cfg.waiting_option_buffer_rmb), notional * 1e-4 * spread_buf_bp)
+    req_checks = (
+        1
+        if (is_urgent_defensive or clock_source == "defensive_wakeup" or is_haz_dom)
+        else int(eff_cfg.bellman_hysteresis_checks_m)
+    )
     if best_dv_rmb < thresh_rmb:
         new_cnt = int(consecutive_neg_checks) + 1
-        if new_cnt >= int(eff_cfg.bellman_hysteresis_checks_m):
+        if new_cnt >= req_checks:
             return {
                 "action": "exit",
                 "reason": "bellman_escape",

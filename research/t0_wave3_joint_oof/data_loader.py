@@ -1168,7 +1168,15 @@ def load_market_panel_compact(
     chunks_b20: list[np.ndarray] = []
     chunks_bh: dict[str, list[np.ndarray]] = {h: [] for h in beta_h_present_horizons}
     chunks_exit: dict[str, dict[str, list[np.ndarray]]] = {
-        h: {k: [] for k in ("bid1", "ask1", "vwap_1m", "next_bid1", "next_ask1", "buy_locked", "sell_locked", "exit_at_ns")}
+        h: {
+            k: []
+            for k in (
+                "bid1", "ask1", "vwap_1m", "next_bid1", "next_ask1",
+                "buy_locked", "sell_locked",
+                "buy_locked_1m", "sell_locked_1m", "buy_locked_next", "sell_locked_next",
+                "exit_at_ns",
+            )
+        }
         for h in horizons
     }
 
@@ -1567,27 +1575,49 @@ def load_market_panel_compact(
                     if h_src_name not in HORIZON_NAMES_V2 or f"exit_{h_src_name}_bid1" not in snap_col_names:
                         continue
                     hi = HORIZON_NAMES_V2.index(h_src_name)
-                    chunks_exit[h]["bid1"].append(snap_tbl[f"exit_{h_src_name}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
-                    chunks_exit[h]["ask1"].append(snap_tbl[f"exit_{h_src_name}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False))
+                    ex_b = snap_tbl[f"exit_{h_src_name}_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                    ex_a = snap_tbl[f"exit_{h_src_name}_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                    ex_nb = (
+                        snap_tbl[f"exit_{h_src_name}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                        if f"exit_{h_src_name}_next_bid1" in snap_col_names
+                        else np.full(n, np.nan, dtype=np.float32)
+                    )
+                    ex_na = (
+                        snap_tbl[f"exit_{h_src_name}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
+                        if f"exit_{h_src_name}_next_ask1" in snap_col_names
+                        else np.full(n, np.nan, dtype=np.float32)
+                    )
+                    chunks_exit[h]["bid1"].append(ex_b)
+                    chunks_exit[h]["ask1"].append(ex_a)
                     chunks_exit[h]["vwap_1m"].append(
                         snap_tbl[f"exit_{h_src_name}_vwap_1m"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
                         if f"exit_{h_src_name}_vwap_1m" in snap_col_names
                         else np.full(n, np.nan, dtype=np.float32)
                     )
-                    chunks_exit[h]["next_bid1"].append(
-                        snap_tbl[f"exit_{h_src_name}_next_bid1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-                        if f"exit_{h_src_name}_next_bid1" in snap_col_names
-                        else np.full(n, np.nan, dtype=np.float32)
-                    )
-                    chunks_exit[h]["next_ask1"].append(
-                        snap_tbl[f"exit_{h_src_name}_next_ask1"].to_numpy(zero_copy_only=False).astype(np.float32, copy=False)
-                        if f"exit_{h_src_name}_next_ask1" in snap_col_names
-                        else np.full(n, np.nan, dtype=np.float32)
-                    )
-                    b_lck = ((elf & exit_1m_buy_bit(hi)) != 0) | ((elf & exit_next_buy_bit(hi)) != 0)
-                    s_lck = ((elf & exit_1m_sell_bit(hi)) != 0) | ((elf & exit_next_sell_bit(hi)) != 0)
+                    chunks_exit[h]["next_bid1"].append(ex_nb)
+                    chunks_exit[h]["next_ask1"].append(ex_na)
+                    b_lck_1m = (elf & exit_1m_buy_bit(hi)) != 0
+                    s_lck_1m = (elf & exit_1m_sell_bit(hi)) != 0
+                    b_lck_nx = (elf & exit_next_buy_bit(hi)) != 0
+                    s_lck_nx = (elf & exit_next_sell_bit(hi)) != 0
+                    # 物理真锁死判定：
+                    # 1) 全天停牌必锁死；
+                    # 2) t_exit 与 t_exit+3s 均无有效挂单必锁死；
+                    # 3) 若 t_exit+3s 无有效挂单且下一整分钟仍封死（b_lck_1m/s_lck_1m），也视为真锁死（防止 [t_exit, t_exit+60s] 间刚封板漏判）；
+                    # 4) 仅当 15s 无新快照但静止盘口有效且下一整分钟未封死时，视作安静盘口不误判锁死。
+                    ex_a_miss = ~np.isfinite(ex_a) | (ex_a <= 0.0)
+                    ex_na_miss = ~np.isfinite(ex_na) | (ex_na <= 0.0)
+                    ex_b_miss = ~np.isfinite(ex_b) | (ex_b <= 0.0)
+                    ex_nb_miss = ~np.isfinite(ex_nb) | (ex_nb <= 0.0)
+                    halted_d = (sf & np.uint8(FLAG_L1_HALTED)) != 0
+                    b_lck = halted_d | (ex_a_miss & ex_na_miss) | (ex_na_miss & b_lck_1m)
+                    s_lck = halted_d | (ex_b_miss & ex_nb_miss) | (ex_nb_miss & s_lck_1m)
                     chunks_exit[h]["buy_locked"].append(b_lck)
                     chunks_exit[h]["sell_locked"].append(s_lck)
+                    chunks_exit[h]["buy_locked_1m"].append(b_lck_1m)
+                    chunks_exit[h]["sell_locked_1m"].append(s_lck_1m)
+                    chunks_exit[h]["buy_locked_next"].append(b_lck_nx)
+                    chunks_exit[h]["sell_locked_next"].append(s_lck_nx)
                     use_v4_clk = is_day_snap_v4 or bool(np.any(dec > PM_WAKE_MAX_V2_NS))
                     chunks_exit[h]["exit_at_ns"].append(
                         np.asarray(
@@ -1695,7 +1725,7 @@ def load_market_panel_compact(
     del chunks_vm, chunks_tk
     grid_mask_all = all_tk == 0
     exit_data_by_horizon = {
-        h: {k: np.concatenate(vs) for k, vs in d.items()}
+        h: {k: np.concatenate(vs) for k, vs in d.items() if vs and len(vs) == len(chunks_d)}
         for h, d in chunks_exit.items()
         if d["bid1"] and len(d["bid1"]) == len(chunks_d)
     }

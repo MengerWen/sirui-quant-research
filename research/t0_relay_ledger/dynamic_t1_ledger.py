@@ -4329,6 +4329,7 @@ class DynamicT1RelayLedger:
             meta_map = sig_base.w4_horizon_exec_meta
             if meta_map and sel_h in meta_map:
                 hm = meta_map[sel_h]
+                is_h_f5_locked = bool(hm.get("is_exit_f5_locked", False))
                 for mk in (
                     "exit_at_ns",
                     "exit_snap_ns",
@@ -4342,7 +4343,9 @@ class DynamicT1RelayLedger:
                     "exec_mode",
                     "entry_filled_ratio",
                 ):
-                    if mk in hm and hm[mk] is not None:
+                    if mk in ("f5_settle_date", "f5_settle_clock_ns", "f5_settle_px") and not is_h_f5_locked:
+                        upd_kw[mk] = None
+                    elif mk in hm and hm[mk] is not None:
                         upd_kw[mk] = hm[mk]
             return replace(sig_base, **upd_kw)
 
@@ -5713,6 +5716,8 @@ class DynamicT1RelayLedger:
                     lambda_t_bp_per_min=float(self._last_lambda_t_bp_per_min),
                     consecutive_neg_checks=prev_cnt,
                     cfg=w4_bellman_cfg,
+                    spread_bp=ck.get("sub_spread_bp"),
+                    is_urgent_defensive=(str(ck.get("clock_source", "")) == "defensive_wakeup"),
                 )
                 bellman_hysteresis_by_lid[lid] = int(bm_res.get("new_consecutive_neg_checks", 0))
                 trace_rec: dict[str, Any] | None = None
@@ -6164,8 +6169,6 @@ class DynamicT1RelayLedger:
                             )
                             if ca_next:
                                 for c_ca, ca_rec in ca_next.items():
-                                    if c_ca in base_marks or c_ca in self.last_mark_px:
-                                        continue
                                     old_p_raw = raw_prev_close.get(c_ca)
                                     if old_p_raw is None:
                                         continue
@@ -6181,9 +6184,9 @@ class DynamicT1RelayLedger:
                                         continue
                                     raw_prev_close[c_ca] = max(TICK_SIZE_RMB, (old_p - cd_ca) / sm_ca)
                             ref_m = {
-                                **raw_prev_close,
-                                **self.last_mark_px,
                                 **base_marks,
+                                **self.last_mark_px,
+                                **raw_prev_close,
                             }
                             base_mv_cur = math.fsum(
                                 float(q_b) * float(ref_m.get(c_b, 0.0))

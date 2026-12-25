@@ -61,6 +61,7 @@ from research.t0_relay_ledger.portfolio_templates import (
     WAVE2_LEGACY_ARM_NAME,
     _summarize_daily_series_hac,
     build_portfolio_template,
+    build_t0_capacity_concentrated_weights,
     record_wave3_joint_oof_trial_ledgers,
     run_formal_oof_evaluation_matrix,
     scan_warmup_capital_curves,
@@ -156,6 +157,7 @@ from research.t0_wave3_synth.universe_slice_attrib import (
 
 from .continuous_sizing import (
     DEFAULT_CALIBRATED_MAKER_CAP_V1_RMB,
+    DEFAULT_MAX_CALIBRATED_ENTRY_SWEEP_RMB,
     DEFAULT_PHI_SYNTHETIC,
     MAX_ENTRY_SWEEP_NOTIONAL_RMB,
     StratifiedExecCostAndPhiTable,
@@ -193,9 +195,16 @@ from .decay_curve_engine import (
     fit_predict_wave4_asymmetric_fold,
 )
 from .feature_mount import (
+    S3_SZSE344_DEV425_PREFIX,
     attach_wave4_track2_features_to_panel,
     estimate_wave4_attach_extra_cols,
+    is_morning_0935_static_col,
     mount_and_screen_wenjie_track2_warmup,
+)
+from .physics_probes import (
+    assert_financial_physics_invariants,
+    assert_formal_trial_ledger_burn_guard,
+    count_legacy_factor_columns,
 )
 from .stopping_and_replacement import (
     CLOSE_CUTOFF_NS_145657,
@@ -895,6 +904,167 @@ def _subsample_indices(idx: np.ndarray, max_rows: int | None) -> np.ndarray:
     return idx[::step][: int(max_rows)]
 
 
+OPENING_ANCHOR_SLOT_ID = 2  # decision_cutoffs[2] = 09:40:00 (earliest full-universe grid slot >= 09:35:05)
+INTRADAY_ROLLING_START_NS = (9 * 60 + 45) * 60 * 1_000_000_000  # 09:45:00
+
+
+def _subsample_indices_stratified_by_day(
+    idx: np.ndarray,
+    day_idx_all: np.ndarray,
+    max_rows: int | None,
+) -> np.ndarray:
+    """按交易日分层均匀抽样，杜绝高波/高唤醒日垄断训练集。"""
+    if max_rows is None or len(idx) <= int(max_rows):
+        return idx
+    cap = max(1, int(max_rows))
+    d_sub = np.asarray(day_idx_all[idx], dtype=np.int64)
+    uniq_d = np.unique(d_sub)
+    if len(uniq_d) == 0:
+        return idx[:0]
+    per_day = max(1, cap // len(uniq_d))
+    parts: list[np.ndarray] = []
+    for dv in uniq_d.tolist():
+        m = np.flatnonzero(d_sub == dv)
+        rows_d = idx[m]
+        if len(rows_d) > per_day:
+            step = max(1, len(rows_d) // per_day)
+            rows_d = rows_d[::step][:per_day]
+        parts.append(rows_d)
+    out = np.concatenate(parts) if parts else idx[:0]
+    if len(out) > cap:
+        step = max(1, len(out) // cap)
+        out = out[::step][:cap]
+    return np.sort(out)
+
+
+def _compute_causal_prior_sigma_by_h(
+    bundle: Any,
+    avail_hs: Sequence[str],
+    *,
+    lookback_days: int = 20,
+) -> tuple[dict[str, np.ndarray], float]:
+    """用严格 < T 的 20 日波动率构造分期限因果事前尺度 sigma_h_bp（下界 8 bp，上界 500 bp）。"""
+    n_rows = int(len(bundle.day_idx))
+    n_d = len(bundle.dates)
+    n_c = len(bundle.codes_vocab)
+    is_20_b = (bundle.board_code == 1) | (bundle.board_code == 3)
+    fallback_day_vol = np.where(is_20_b, 300.0, 180.0).astype(np.float64)
+    prior_day_vol = fallback_day_vol.copy()
+    if n_d > 0 and n_c > 0 and getattr(bundle, "daily_vol_bp", None):
+        vol_mat = np.full((n_d, n_c), np.nan, dtype=np.float64)
+        c_to_i = {str(c): i for i, c in enumerate(bundle.codes_vocab)}
+        for di, ds in enumerate(bundle.dates):
+            dv = bundle.daily_vol_bp.get(str(ds)[:10]) or {}
+            for code_s, val in dv.items():
+                ci = c_to_i.get(str(code_s))
+                if ci is not None and val is not None and math.isfinite(float(val)) and float(val) > 0.0:
+                    vol_mat[di, ci] = float(val)
+        causal_mat = np.full((n_d, n_c), np.nan, dtype=np.float64)
+        for di in range(1, n_d):
+            lo = max(0, di - int(lookback_days))
+            win = vol_mat[lo:di, :]
+            if win.shape[0] > 0:
+                valid_cnt = np.sum(np.isfinite(win), axis=0)
+                has_v = valid_cnt > 0
+                if np.any(has_v):
+                    causal_mat[di, has_v] = np.nanmedian(win[:, has_v], axis=0)
+        row_v = causal_mat[bundle.day_idx.astype(np.int64, copy=False), bundle.code_id.astype(np.int64, copy=False)]
+        prior_day_vol = np.where(np.isfinite(row_v) & (row_v > 0.0), row_v, fallback_day_vol)
+
+    out_by_h: dict[str, np.ndarray] = {}
+    for h in avail_hs:
+        h_min = float(_HORIZON_TO_MINUTES.get(h, 60.0))
+        scale_h = math.sqrt(max(h_min, 1.0) / 240.0)
+        out_by_h[h] = np.clip(prior_day_vol * scale_h, 8.0, 500.0).astype(np.float32, copy=False)
+    ref_h = "60m" if "60m" in out_by_h else (avail_hs[-1] if avail_hs else "")
+    if ref_h and n_rows > 0:
+        arr_r = out_by_h[ref_h].astype(np.float64)
+        iqr_bp = float(np.quantile(arr_r, 0.75) - np.quantile(arr_r, 0.25))
+        if not math.isfinite(iqr_bp) or iqr_bp <= 0.0:
+            iqr_bp = float(np.median(arr_r))
+    else:
+        iqr_bp = 40.0
+    return out_by_h, iqr_bp
+
+
+def _calibrate_phi_from_bundle_warmup(
+    bundle: Any,
+    *,
+    warmup_cutoff_date: str = WARMUP_CUTOFF_DATE,
+    quantile: float = 0.20,
+) -> dict[str, Any]:
+    """用预热期 (<= 2024-06-28) 真实十档前后深度比标定盘口留存系数 phi（严禁硬传 None）。"""
+    d_arr = np.asarray(bundle.dates, dtype=object)[bundle.day_idx.astype(np.int64, copy=False)]
+    in_wu = np.fromiter((str(d)[:10] <= warmup_cutoff_date for d in d_arr), dtype=bool, count=len(d_arr))
+    en_b = np.asarray(bundle.entry_next_snap_bid1, dtype=np.float64)
+    en_a = np.asarray(bundle.entry_next_snap_ask1, dtype=np.float64)
+    has_fresh = np.isfinite(en_b) & np.isfinite(en_a) & (en_b > 0.0) & (en_a > 0.0)
+    pre_ask = getattr(bundle, "pre_d10_ask_rmb", None)
+    pre_bid = getattr(bundle, "pre_d10_bid_rmb", None)
+    nxt_ask = getattr(bundle, "entry_next_d10_ask_rmb", None)
+    nxt_bid = getattr(bundle, "entry_next_d10_bid_rmb", None)
+    flow_15 = getattr(bundle, "snap_flow_signed_15s", None)
+    if pre_ask is None or pre_bid is None or nxt_ask is None or nxt_bid is None:
+        return calibrate_phi_by_signal_tercile(
+            dates=[], signal_strength=[], depth_retention_ratio=None, warmup_cutoff_date=warmup_cutoff_date, quantile=quantile
+        )
+    pa = np.asarray(pre_ask, dtype=np.float64)
+    pb = np.asarray(pre_bid, dtype=np.float64)
+    na = np.asarray(nxt_ask, dtype=np.float64)
+    nb = np.asarray(nxt_bid, dtype=np.float64)
+    sig_s = np.abs(np.asarray(flow_15, dtype=np.float64)) if flow_15 is not None else np.ones(len(d_arr), dtype=np.float64)
+    sig_s = np.where(np.isfinite(sig_s), sig_s, 0.0)
+    # 合并买卖两侧有效深度留存样本（严禁越过预热期截止日）
+    dates_parts: list[np.ndarray] = []
+    sig_parts: list[np.ndarray] = []
+    rat_parts: list[np.ndarray] = []
+    for pre_d, nxt_d in ((pa, na), (pb, nb)):
+        ok = in_wu & has_fresh & np.isfinite(pre_d) & np.isfinite(nxt_d) & (pre_d >= 10_000.0) & (nxt_d >= 0.0)
+        if np.any(ok):
+            dates_parts.append(d_arr[ok])
+            sig_parts.append(sig_s[ok])
+            rat_parts.append(np.clip(nxt_d[ok] / pre_d[ok], 0.0, 1.0))
+    if not dates_parts:
+        return calibrate_phi_by_signal_tercile(
+            dates=[], signal_strength=[], depth_retention_ratio=None, warmup_cutoff_date=warmup_cutoff_date, quantile=quantile
+        )
+    all_d = np.concatenate(dates_parts)
+    all_sig = np.concatenate(sig_parts)
+    all_rat = np.concatenate(rat_parts)
+    if len(all_d) > 200_000:
+        step = max(1, len(all_d) // 200_000)
+        all_d, all_sig, all_rat = all_d[::step], all_sig[::step], all_rat[::step]
+    return calibrate_phi_by_signal_tercile(
+        dates=all_d,
+        signal_strength=all_sig,
+        depth_retention_ratio=all_rat,
+        warmup_cutoff_date=warmup_cutoff_date,
+        quantile=quantile,
+    )
+
+
+def _is_resting_book_unlocked(
+    *,
+    state_flag: int,
+    side: str,
+    pre_bid1: float,
+    pre_ask1: float,
+    ld_px: float,
+    lu_px: float,
+    pre_d10_opp_rmb: float,
+) -> bool:
+    """15s 无新快照但决策刻静止盘口仍有效挂单（未停牌、未触及涨跌停、对手盘有深度）时视为可成交。"""
+    if (int(state_flag) & FLAG_L1_HALTED) != 0:
+        return False
+    if (int(state_flag) & FLAG_BOOK_VALID) == 0:
+        return False
+    if not (math.isfinite(float(pre_d10_opp_rmb)) and float(pre_d10_opp_rmb) > 0.0):
+        return False
+    if side == "buy":
+        return math.isfinite(pre_ask1) and pre_ask1 > 0.0 and pre_ask1 < float(lu_px) - 1e-3
+    return math.isfinite(pre_bid1) and pre_bid1 > 0.0 and pre_bid1 > float(ld_px) + 1e-3
+
+
 def _normalize_exit_map_for_bundle(
     market: str,
     bundle_exit: Mapping[str, Mapping[str, np.ndarray]],
@@ -1274,7 +1444,7 @@ class _W4IntradayPanelIndex:
         *,
         dates: Sequence[str],
         codes_vocab: Sequence[str],
-        by_dc: Mapping[tuple[int, int], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]],
+        by_dc: Mapping[tuple[int, int], tuple[np.ndarray, ...]],
     ) -> None:
         self.dates = tuple(str(d) for d in dates)
         self.codes_vocab = tuple(str(c) for c in codes_vocab)
@@ -1292,18 +1462,36 @@ class _W4IntradayPanelIndex:
         enb_s = np.asarray(bundle.entry_next_snap_bid1[order], dtype=np.float32)
         ena_s = np.asarray(bundle.entry_next_snap_ask1[order], dtype=np.float32)
         sf_s = np.asarray(bundle.state_flags[order], dtype=np.uint8)
+        pb_s = np.asarray(bundle.pre_bid1[order], dtype=np.float32)
+        pa_s = np.asarray(bundle.pre_ask1[order], dtype=np.float32)
+        pd10a_raw = getattr(bundle, "pre_d10_ask_rmb", None)
+        pd10b_raw = getattr(bundle, "pre_d10_bid_rmb", None)
+        pd10a_s = (
+            np.asarray(pd10a_raw[order], dtype=np.float32)
+            if pd10a_raw is not None
+            else np.full(n, np.float32(np.inf), dtype=np.float32)
+        )
+        pd10b_s = (
+            np.asarray(pd10b_raw[order], dtype=np.float32)
+            if pd10b_raw is not None
+            else np.full(n, np.float32(np.inf), dtype=np.float32)
+        )
         n_c = max(1, len(bundle.codes_vocab))
         key = d_s.astype(np.int64) * n_c + c_s.astype(np.int64)
         chg = np.flatnonzero(np.diff(key) != 0) + 1
         starts = np.concatenate(([0], chg))
         ends = np.concatenate((chg, [n]))
-        by_dc: dict[tuple[int, int], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+        by_dc: dict[tuple[int, int], tuple[np.ndarray, ...]] = {}
         for st, en in zip(starts.tolist(), ends.tolist()):
             by_dc[(int(d_s[st]), int(c_s[st]))] = (
                 dec_s[st:en],
                 enb_s[st:en],
                 ena_s[st:en],
                 sf_s[st:en],
+                pb_s[st:en],
+                pa_s[st:en],
+                pd10a_s[st:en],
+                pd10b_s[st:en],
             )
         return cls(dates=bundle.dates, codes_vocab=bundle.codes_vocab, by_dc=by_dc)
 
@@ -1320,7 +1508,7 @@ def _resolve_w4_f5_settlement_per_horizon(
     daily_limit_ups: Mapping[str, Mapping[str, float]],
     daily_limit_downs: Mapping[str, Mapping[str, float]],
 ) -> tuple[int, str | None, int | None, float]:
-    """P0-10：波次 4 专属分期限 F5 盘中开板解析与严格窗口末右删失（未结返回 s_di = len(dates)）。"""
+    """P0-10：波次 4 专属分期限 F5 盘中开板解析与严格窗口末右删失（未结返回 s_di = len(dates)，兼容 4/8 元组且 15s 安静盘口可凭静止挂单开板）。"""
     n_d = len(dates)
     close_side = "sell" if side == "buy" else "buy"
     for d2 in range(int(di), n_d):
@@ -1328,7 +1516,13 @@ def _resolve_w4_f5_settlement_per_horizon(
         rec = panel_index.by_dc.get((d2, int(ci)))
         if rec is None:
             continue
-        ts_arr, en_b_arr, en_a_arr, sf_arr = rec
+        if len(rec) >= 8:
+            ts_arr, en_b_arr, en_a_arr, sf_arr, pb_arr, pa_arr, pd10a_arr, pd10b_arr = rec[:8]
+            has_resting = True
+        else:
+            ts_arr, en_b_arr, en_a_arr, sf_arr = rec[:4]
+            pb_arr = pa_arr = pd10a_arr = pd10b_arr = None
+            has_resting = False
         if len(ts_arr) == 0:
             continue
         j0 = int(np.searchsorted(ts_arr, int(exit_at_ns), side="right")) if d2 == int(di) else 0
@@ -1338,22 +1532,32 @@ def _resolve_w4_f5_settlement_per_horizon(
             sf_j = int(sf_arr[j])
             if (sf_j & FLAG_L1_HALTED) != 0:
                 continue
-            if close_side == "sell":
-                if (sf_j & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0:
+            px_raw = float(en_b_arr[j]) if close_side == "sell" else float(en_a_arr[j])
+            lck_bit = FLAG_ENTRY_NEXT_SELL_LOCKED if close_side == "sell" else FLAG_ENTRY_NEXT_BUY_LOCKED
+            fresh_ok = ((sf_j & lck_bit) == 0) and math.isfinite(px_raw) and (px_raw > 0.0)
+            if fresh_ok:
+                px_j = px_raw
+            elif has_resting:
+                pb_j = float(pb_arr[j])  # type: ignore[index]
+                pa_j = float(pa_arr[j])  # type: ignore[index]
+                d10_opp_j = float(pd10b_arr[j] if close_side == "sell" else pd10a_arr[j])  # type: ignore[index]
+                if not _is_resting_book_unlocked(
+                    state_flag=sf_j,
+                    side=close_side,
+                    pre_bid1=pb_j,
+                    pre_ask1=pa_j,
+                    ld_px=ld_v,
+                    lu_px=lu_v,
+                    pre_d10_opp_rmb=d10_opp_j,
+                ):
                     continue
-                px_j = float(en_b_arr[j])
-                if not (math.isfinite(px_j) and px_j > 0.0):
-                    continue
-                if ld_v > 0.0 and px_j <= ld_v + 1e-4:
-                    continue
+                px_j = pb_j if close_side == "sell" else pa_j
             else:
-                if (sf_j & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0:
-                    continue
-                px_j = float(en_a_arr[j])
-                if not (math.isfinite(px_j) and px_j > 0.0):
-                    continue
-                if math.isfinite(lu_v) and px_j >= lu_v - 1e-4:
-                    continue
+                continue
+            if close_side == "sell" and ld_v > 0.0 and px_j <= ld_v + 1e-4:
+                continue
+            if close_side == "buy" and math.isfinite(lu_v) and px_j >= lu_v - 1e-4:
+                continue
             return d2, ds2, min(CLOSE_PM_1500_NS, int(ts_arr[j]) + 3_000_000_000), float(px_j)
     # 严禁 min(di+1, n_d-1) 截断：窗口末仍封死/停牌返回 n_d 供 KM 100% 右删失
     return n_d, None, None, float("nan")
@@ -1891,6 +2095,7 @@ def _build_signals_from_predictions(
     km_prior_by_h: Mapping[str, Any] | None = None,
     intraday_panel_index: _W4IntradayPanelIndex | None = None,
     cum_adj_factor: Mapping[str, Mapping[str, float]] | None = None,
+    max_entry_notional_rmb: float = DEFAULT_MAX_CALIBRATED_ENTRY_SWEEP_RMB,
 ) -> tuple[list[CandidateSignal], dict[str, Any]]:
     """P0-1..P0-16：严格 <= t0 联合寻优 (h*, q*)、废除 haz>=0.15 悬崖、Bellman t+3s 对齐与分期限盘中 F5。"""
     avail_hs = [h for h in WAVE4_HORIZONS if h in pred_entry_lcb_by_h]
@@ -2086,13 +2291,30 @@ def _build_signals_from_predictions(
         real_entry_base_px = entry_base_ex_ante
         real_entry_sweep_bp: float | None = None
         xshg_base_fric_bp = 0.0
-        if entry_locked_t3:
+        resting_ok_entry = _is_resting_book_unlocked(
+            state_flag=sf_i,
+            side=side,
+            pre_bid1=pb,
+            pre_ask1=pa_q,
+            ld_px=ld_px,
+            lu_px=lu_px,
+            pre_d10_opp_rmb=d10_proxy,
+        )
+        # 严格区分真锁死与 15s 无新快照静止盘口：仅无新快照且静止盘口无效/封板时才判 entry_locked_t3
+        if (sf_i & FLAG_L1_HALTED) != 0:
+            n_entry_lck += 1
+            entry_fill_ratio = 0.0
+        elif entry_locked_t3 and not (is_snap_v4_bundle and (not has_real_next_snap) and resting_ok_entry):
             n_entry_lck += 1
             entry_fill_ratio = 0.0
         elif has_real_next_snap:
             real_entry_base_px = float(en_a if side == "buy" else en_b)
             raw_sw = float(bundle.entry_buy_sweep_extra_bp[ri] if side == "buy" else bundle.entry_sell_sweep_extra_bp[ri])
             real_entry_sweep_bp = max(0.0, raw_sw) if math.isfinite(raw_sw) else None
+        elif resting_ok_entry:
+            # 15s 安静盘口：沿用决策刻静止对手一档价 + 事前扫单阶梯曲线，不误判为锁死
+            real_entry_base_px = float(entry_base_ex_ante)
+            real_entry_sweep_bp = None
         elif market == "XSHG":
             in_px_base, xshg_diag = compute_xshg_conservative_entry_px(
                 board=board, side=side, pre_bid1=pb, pre_ask1=pa_q,
@@ -2159,7 +2381,7 @@ def _build_signals_from_predictions(
                 book_entry_curve=ent_curve,
                 book_exit_curve=ex_curve_h,
                 maker_exit_curve=maker_curve,
-                max_entry_notional_rmb=MAX_ENTRY_SWEEP_NOTIONAL_RMB,
+                max_entry_notional_rmb=float(max_entry_notional_rmb),
                 calibrated_maker_cap_rmb=cal_maker_cap,
                 edge_is_base_spread_net=True,
                 entry_base_px=entry_base_ex_ante,
@@ -2187,7 +2409,7 @@ def _build_signals_from_predictions(
                 phi=eff_phi_h,
                 base_half_spread_bp=max(0.5, 0.5 * sp_bp),
                 calibrated_maker_cap_rmb=cal_maker_cap,
-                max_entry_notional_rmb=MAX_ENTRY_SWEEP_NOTIONAL_RMB,
+                max_entry_notional_rmb=float(max_entry_notional_rmb),
                 edge_is_base_spread_net=True,
                 entry_base_px=entry_base_ex_ante,
                 realized_exit_base_px=ex_px_c_base,
@@ -2370,16 +2592,31 @@ def _build_signals_from_predictions(
                         and sub_en_b > 0.0 and sub_en_a > 0.0
                     )
                     sub_touch_px = (sub_en_b if close_side_k == "sell" else sub_en_a) if sub_has_next else math.nan
+                    sub_resting_ok = _is_resting_book_unlocked(
+                        state_flag=sub_sf,
+                        side=close_side_k,
+                        pre_bid1=(sub_pb_eff if sub_pb_eff is not None else math.nan),
+                        pre_ask1=(sub_pa_eff if sub_pa_eff is not None else math.nan),
+                        ld_px=ld_px,
+                        lu_px=lu_px,
+                        pre_d10_opp_rmb=sub_d10_opp,
+                    )
                     sub_lck_t3 = bool(
                         ((sub_sf & FLAG_L1_HALTED) != 0)
-                        or (close_side_k == "sell" and (sub_sf & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0)
-                        or (close_side_k == "buy" and (sub_sf & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0)
+                        or (
+                            (not sub_has_next)
+                            and (not sub_resting_ok)
+                            and (
+                                (close_side_k == "sell" and (sub_sf & FLAG_ENTRY_NEXT_SELL_LOCKED) != 0)
+                                or (close_side_k == "buy" and (sub_sf & FLAG_ENTRY_NEXT_BUY_LOCKED) != 0)
+                            )
+                        )
                         or (sub_has_next and close_side_k == "sell" and sub_touch_px <= ld_px + 1e-4)
                         or (sub_has_next and close_side_k == "buy" and sub_touch_px >= lu_px - 1e-4)
                     )
                     sub_px_base_ck: float | None = None
                     if not sub_lck_t3:
-                        if market == "XSHG" and not sub_has_next:
+                        if market == "XSHG" and not sub_has_next and not sub_resting_ok:
                             if sub_pb_eff is not None and sub_pa_eff is not None:
                                 sub_px_base_ck, _ = compute_xshg_conservative_entry_px(
                                     board=board, side=close_side_k, pre_bid1=sub_pb_eff, pre_ask1=sub_pa_eff,
@@ -2388,6 +2625,8 @@ def _build_signals_from_predictions(
                                 )
                         elif sub_has_next:
                             sub_px_base_ck = float(sub_touch_px)
+                        elif sub_resting_ok:
+                            sub_px_base_ck = float(sub_pb_eff if close_side_k == "sell" else sub_pa_eff)  # type: ignore[arg-type]
                     sub_exit_sw_raw = (
                         float(close_real_sw_arr[sub_ri])
                         if (close_real_sw_arr is not None and not sub_lck_t3 and sub_has_next)
@@ -2463,7 +2702,7 @@ def _build_signals_from_predictions(
                         p_lock_arg = float(sub_haz_info)
                     dec_res = evaluate_bellman_continuation_rmb(
                         now_ns=sub_t_ns,
-                        clock_source=sub_reg,
+                        clock_source=str(sub_reg),
                         qty=q_res.q_star,
                         mark_price=sub_mark_px,
                         board=board,
@@ -2475,6 +2714,8 @@ def _build_signals_from_predictions(
                         lambda_t_bp_per_min=0.0,
                         consecutive_neg_checks=consec_neg,
                         cfg=cfg,
+                        spread_bp=sub_sp_bp,
+                        is_urgent_defensive=(str(sub_reg) == "defensive_wakeup"),
                     )
                     consec_neg = int(dec_res["new_consecutive_neg_checks"])
                     if dec_res["action"] == "exit":
@@ -3015,14 +3256,52 @@ def _w4_fold_worker_run(
     )
     if bool(task.get("zero_copy_shm", False)):
         del c_mkt_ret, v_mkt_ret
+    use_vol_std = bool(task.get("use_vol_standardization", False))
+    sigma_core_by_h: dict[str, np.ndarray] | None = None
+    sigma_val_by_h: dict[str, np.ndarray] | None = None
+    sigma_test_by_h: dict[str, np.ndarray] | None = None
+    if use_vol_std:
+        if bool(task.get("zero_copy_shm", False)):
+            views_sig = direct_views if direct_views is not None else _W4_WORKER_VIEWS
+            sc_map: dict[str, np.ndarray] = {}
+            sv_map: dict[str, np.ndarray] = {}
+            st_map: dict[str, np.ndarray] = {}
+            for h_k in task["avail_model_hs"]:
+                sk = f"sigma_h_{h_k}"
+                if sk in views_sig:
+                    sc_map[h_k] = np.asarray(views_sig[sk][idx_core], dtype=np.float64)
+                    sv_map[h_k] = np.asarray(views_sig[sk][idx_val], dtype=np.float64)
+                    st_map[h_k] = np.asarray(views_sig[sk][idx_test], dtype=np.float64)
+            if sc_map and sv_map and st_map:
+                sigma_core_by_h, sigma_val_by_h, sigma_test_by_h = sc_map, sv_map, st_map
+        else:
+            sigma_core_by_h = task.get("sigma_core_by_h")
+            sigma_val_by_h = task.get("sigma_val_by_h")
+            sigma_test_by_h = task.get("sigma_test_by_h")
+    col_keep_idx = task.get("col_keep_idx")
+    if col_keep_idx is not None:
+        ck_arr = np.asarray(col_keep_idx, dtype=np.int64)
+        x_core_in = x_mat[idx_core][:, ck_arr]
+        x_val_in = x_mat[idx_val][:, ck_arr]
+        x_test_in = x_mat[idx_test][:, ck_arr]
+        x_test_src_in = None
+        idx_test_in = None
+        feat_names_in = tuple(task["feature_names"])
+    else:
+        x_core_in = x_mat[idx_core]
+        x_val_in = x_mat[idx_val]
+        x_test_in = np.empty((0, x_mat.shape[1]), dtype=np.float32)
+        x_test_src_in = x_mat
+        idx_test_in = idx_test
+        feat_names_in = task["feature_names"]
     res = fit_predict_wave4_asymmetric_fold(
         market=mkt,
         regime=task["regime"],
         side=side,
-        feature_names=task["feature_names"],
-        X_core=x_mat[idx_core],
-        X_val=x_mat[idx_val],
-        X_test=np.empty((0, x_mat.shape[1]), dtype=np.float32),
+        feature_names=feat_names_in,
+        X_core=x_core_in,
+        X_val=x_val_in,
+        X_test=x_test_in,
         targets_core=t_c,
         targets_val=t_v,
         val_dates=val_dates,
@@ -3031,9 +3310,14 @@ def _w4_fold_worker_run(
         early_stopping_rounds=25,
         ensemble_specs=task["ensemble_specs"],
         max_bin=255,
-        X_test_src=x_mat,
-        idx_test=idx_test,
+        X_test_src=x_test_src_in,
+        idx_test=idx_test_in,
         test_chunk_rows=65_536,
+        max_morning_static_reps=task.get("max_morning_static_reps", 24),
+        use_vol_standardization=use_vol_std,
+        sigma_core_by_h=sigma_core_by_h,
+        sigma_val_by_h=sigma_val_by_h,
+        sigma_test_by_h=sigma_test_by_h,
     )
     km_p = t_c["km_prior"]
     fa = dict(res["fold_audit"])
@@ -3060,6 +3344,13 @@ def _w4_fold_worker_run(
     pred_entry_f32 = {h: np.asarray(v, dtype=np.float32) for h, v in res["pred_entry_lcb_test"].items()}
     pred_cont_f32 = {h: np.asarray(v, dtype=np.float32) for h, v in res["pred_cont_mid_lcb_test"].items()}
     pred_haz_f32 = {h: np.asarray(v, dtype=np.float32) for h, v in res["pred_hazard_test"].items()}
+    pred_sample_parts: list[np.ndarray] = []
+    for _h_s, arr_s in pred_entry_f32.items():
+        fin_s = arr_s[np.isfinite(arr_s)]
+        if len(fin_s) > 0:
+            step_s = max(1, len(fin_s) // 256)
+            pred_sample_parts.append(fin_s[::step_s][:256].astype(np.float64, copy=False))
+    pred_lcb_samples = np.concatenate(pred_sample_parts) if pred_sample_parts else np.empty(0, dtype=np.float64)
     del t_c, t_v, res
     gc.collect()
     _malloc_trim_os()
@@ -3074,6 +3365,7 @@ def _w4_fold_worker_run(
         "pred_entry_lcb_test": pred_entry_f32,
         "pred_cont_mid_lcb_test": pred_cont_f32,
         "pred_hazard_test": pred_haz_f32,
+        "pred_lcb_samples": pred_lcb_samples,
         "km_prior_by_horizon": km_prior_by_h_out,
         "pkl_path": str(p_out),
     }
@@ -3195,6 +3487,10 @@ def _run_market_wave4_engine(
     pit_limits_bundle: Mapping[str, Any] | None = None,
     s3: Any | None = None,
     catalog: Any | None = None,
+    regime_mode: str = "legacy_unified",
+    enable_market_drift_head: bool = True,
+    max_entry_notional_rmb: float = DEFAULT_MAX_CALIBRATED_ENTRY_SWEEP_RMB,
+    legacy_present_cols: Sequence[str] = (),
 ) -> dict[str, Any]:
     """在单市场已完成 G1 挂载的 `bundle` 上运行仅传索引零拷贝 SharedMemory 连续化引擎（100% 全量 idx_test）。"""
     t_f0 = time.monotonic()
@@ -3268,6 +3564,17 @@ def _run_market_wave4_engine(
         h for h in WAVE4_HORIZONS
         if _resolve_bundle_exit_key(mkt, h, bundle.exit_data_by_horizon) is not None
     ]
+    sigma_by_h, prior_vol_iqr_bp = _compute_causal_prior_sigma_by_h(bundle, avail_model_hs)
+    legacy_set_m = {str(c) for c in legacy_present_cols}
+    rolling_keep_idx = np.array(
+        [
+            j
+            for j, c in enumerate(bundle.feature_names)
+            if (not is_morning_0935_static_col(str(c))) and (str(c) not in legacy_set_m)
+        ],
+        dtype=np.int64,
+    )
+    rolling_feat_names = tuple(str(bundle.feature_names[j]) for j in rolling_keep_idx.tolist())
     long_h_key = (
         "60m"
         if "60m" in bundle.exit_data_by_horizon
@@ -3386,6 +3693,24 @@ def _run_market_wave4_engine(
     mkt_train_rows = 0
     n_boost = 80 if stage == "phase-a-speed-gate" else 160
 
+    mode_norm = str(regime_mode).strip().lower()
+    if mode_norm == "opening_anchor_only":
+        reg_specs: list[tuple[str, bool]] = [("opening_anchor", True)]
+    elif mode_norm == "intraday_rolling_only":
+        reg_specs = [("intraday_rolling", True)]
+    elif mode_norm == "dual_specialist":
+        reg_specs = [("opening_anchor", True), ("intraday_rolling", True)]
+    elif mode_norm == "legacy_unified":
+        reg_specs = [("unified_intraday", False)]
+    else:
+        raise ValueError(f"未知 regime_mode={regime_mode!r}")
+
+    slot_arr_all = np.asarray(getattr(bundle, "slot_id", np.zeros(n_rows, dtype=np.uint8)), dtype=np.int64)
+    flow_abs_all = np.abs(np.asarray(getattr(bundle, "snap_flow_signed_15s", np.zeros(n_rows, dtype=np.float32)), dtype=np.float64))
+    open_anchor_mask = (bundle.trigger_kind == 0) & (slot_arr_all == OPENING_ANCHOR_SLOT_ID)
+    roll_time_ok = dec_arr_all >= INTRADAY_ROLLING_START_NS
+    roll_wake_ok = (np.asarray(bundle.spread_bp, dtype=np.float64) <= 30.0) & np.isfinite(flow_abs_all) & (flow_abs_all > 0.0)
+
     for f_idx, f_start in enumerate(fold_starts):
         b_test = d_to_i.get(f_start)
         if b_test is None or b_test < 6:
@@ -3395,71 +3720,110 @@ def _run_market_wave4_engine(
         purge_d = 1
         core_day_mask = day_arr < max(1, val_start - purge_d)
         val_day_mask = (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))
-        # R1-P0-1: 合并 grid18 与 confirmed_wakeup 为统一盘中单树 regime='unified_intraday'
-        # defensive_only (0x38) 严禁混入训练样本与新开仓，但全量携带 L2/实时特征进入 idx_test 驱动 Bellman 逃生
-        reg = "unified_intraday"
-        reg_mask_test = (bundle.trigger_kind == 0) | (
-            (bundle.trigger_kind != 0) & (offensive_admitted | (base_valid & def_only_mask))
-        )
-        side_splits: dict[str, tuple[np.ndarray, np.ndarray]] = {}
-        for s_k, s_wake_mask in (("buy", allow_buy_wake), ("sell", allow_sell_wake)):
-            reg_mask_train_side = (bundle.trigger_kind == 0) | (
-                (bundle.trigger_kind != 0) & s_wake_mask & (~def_only_mask)
-            )
-            s_core = _subsample_indices(
-                np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), max_core_rows
+        for reg, use_vol_std_reg in reg_specs:
+            if reg == "opening_anchor":
+                reg_mask_test = open_anchor_mask | ((bundle.trigger_kind != 0) & base_valid & def_only_mask)
+                feat_names_tk = tuple(bundle.feature_names)
+                col_keep_tk: np.ndarray | None = None
+                max_m_reps: int | None = None
+            elif reg == "intraday_rolling":
+                reg_mask_test = roll_time_ok & (
+                    (bundle.trigger_kind == 0)
+                    | ((bundle.trigger_kind != 0) & ((offensive_admitted & roll_wake_ok) | (base_valid & def_only_mask)))
+                )
+                feat_names_tk = rolling_feat_names
+                col_keep_tk = rolling_keep_idx
+                max_m_reps = 0
+            else:
+                # 兼容旧测试：unified_intraday 合并 grid18 与 confirmed_wakeup
+                reg_mask_test = (bundle.trigger_kind == 0) | (
+                    (bundle.trigger_kind != 0) & (offensive_admitted | (base_valid & def_only_mask))
+                )
+                feat_names_tk = tuple(bundle.feature_names)
+                col_keep_tk = None
+                max_m_reps = 24
+            side_splits: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+            for s_k, s_wake_mask in (("buy", allow_buy_wake), ("sell", allow_sell_wake)):
+                if reg == "opening_anchor":
+                    reg_mask_train_side = open_anchor_mask
+                    s_core = _subsample_indices_stratified_by_day(
+                        np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), day_arr, max_core_rows
+                    ).astype(np.int32, copy=False)
+                    s_val = _subsample_indices_stratified_by_day(
+                        np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), day_arr, max_val_rows
+                    ).astype(np.int32, copy=False)
+                elif reg == "intraday_rolling":
+                    reg_mask_train_side = roll_time_ok & (
+                        (bundle.trigger_kind == 0)
+                        | ((bundle.trigger_kind != 0) & s_wake_mask & roll_wake_ok & (~def_only_mask))
+                    )
+                    s_core = _subsample_indices_stratified_by_day(
+                        np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), day_arr, max_core_rows
+                    ).astype(np.int32, copy=False)
+                    s_val = _subsample_indices_stratified_by_day(
+                        np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), day_arr, max_val_rows
+                    ).astype(np.int32, copy=False)
+                else:
+                    reg_mask_train_side = (bundle.trigger_kind == 0) | (
+                        (bundle.trigger_kind != 0) & s_wake_mask & (~def_only_mask)
+                    )
+                    s_core = _subsample_indices(
+                        np.flatnonzero(base_valid & reg_mask_train_side & core_day_mask), max_core_rows
+                    ).astype(np.int32, copy=False)
+                    s_val = _subsample_indices(
+                        np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), max_val_rows
+                    ).astype(np.int32, copy=False)
+                side_splits[s_k] = (s_core, s_val)
+            mkt_train_rows += (len(side_splits["buy"][0]) + len(side_splits["sell"][0])) // 2
+            # 严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
+            idx_test = _subsample_indices(
+                np.flatnonzero(reg_mask_test & (day_arr >= b_test) & (day_arr < f_end)),
+                max_test_rows,
             ).astype(np.int32, copy=False)
-            s_val = _subsample_indices(
-                np.flatnonzero(base_valid & reg_mask_train_side & val_day_mask), max_val_rows
-            ).astype(np.int32, copy=False)
-            side_splits[s_k] = (s_core, s_val)
-        mkt_train_rows += (len(side_splits["buy"][0]) + len(side_splits["sell"][0])) // 2
-        # 严禁对 idx_test 降采样（max_test_rows 默认 None -> 100% 全量评估）
-        idx_test = _subsample_indices(
-            np.flatnonzero(reg_mask_test & (day_arr >= b_test) & (day_arr < f_end)),
-            max_test_rows,
-        ).astype(np.int32, copy=False)
-        for side in ("buy", "sell"):
-            idx_core, idx_val = side_splits[side]
-            if len(idx_core) < 40 or len(idx_val) < 10:
-                fold_audits.append({
-                    "skipped": True,
-                    "skip_reason": "insufficient_rows_or_horizons",
+            for side in ("buy", "sell"):
+                idx_core, idx_val = side_splits[side]
+                if len(idx_core) < 40 or len(idx_val) < 10:
+                    fold_audits.append({
+                        "skipped": True,
+                        "skip_reason": "insufficient_rows_or_horizons",
+                        "market": mkt,
+                        "regime": reg,
+                        "side": side,
+                        "fold_start": f_start,
+                        "admitted_count": 0,
+                        "pava_calibration_source": "skipped_empty_admitted",
+                        "pava_uses_insample_tr_pred": False,
+                        "dataset_reused_count": 0,
+                    })
+                    continue
+                # O1.2：仅传 int32 索引与标量折边界，子进程按只读 SharedMemory 切片并即时施加 < boundary-purge 掩码
+                tasks.append({
+                    "order_idx": len(tasks),
+                    "zero_copy_shm": True,
                     "market": mkt,
                     "regime": reg,
                     "side": side,
                     "fold_start": f_start,
-                    "admitted_count": 0,
-                    "pava_calibration_source": "skipped_empty_admitted",
-                    "pava_uses_insample_tr_pred": False,
-                    "dataset_reused_count": 0,
+                    "feature_names": feat_names_tk,
+                    "col_keep_idx": col_keep_tk,
+                    "max_morning_static_reps": max_m_reps,
+                    "use_vol_standardization": bool(use_vol_std_reg),
+                    "dates_tuple": dates_tuple,
+                    "avail_model_hs": tuple(avail_model_hs),
+                    "long_w4_h": long_w4_h,
+                    "idx_core": idx_core,
+                    "idx_val": idx_val,
+                    "idx_test": idx_test,
+                    "val_start": int(val_start),
+                    "b_test": int(b_test),
+                    "purge_d": int(purge_d),
+                    "h_src": dict(h_src_common),
+                    "r7_mb": r7_mb,
+                    "threads_per_worker": int(threads_per_worker),
+                    "num_boost_round": int(n_boost),
+                    "ensemble_specs": tuple(ensemble_specs),
+                    "pkl_path": str(ckpt_dir / f"w4_{mkt.lower()}_{f_start}_{reg}_{side}.pkl"),
                 })
-                continue
-            # O1.2：仅传 int32 索引与标量折边界，子进程按只读 SharedMemory 切片并即时施加 < boundary-purge 掩码
-            tasks.append({
-                "order_idx": len(tasks),
-                "zero_copy_shm": True,
-                "market": mkt,
-                "regime": reg,
-                "side": side,
-                "fold_start": f_start,
-                "feature_names": tuple(bundle.feature_names),
-                "dates_tuple": dates_tuple,
-                "avail_model_hs": tuple(avail_model_hs),
-                "long_w4_h": long_w4_h,
-                "idx_core": idx_core,
-                "idx_val": idx_val,
-                "idx_test": idx_test,
-                "val_start": int(val_start),
-                "b_test": int(b_test),
-                "purge_d": int(purge_d),
-                "h_src": dict(h_src_common),
-                "r7_mb": r7_mb,
-                "threads_per_worker": int(threads_per_worker),
-                "num_boost_round": int(n_boost),
-                "ensemble_specs": tuple(ensemble_specs),
-                "pkl_path": str(ckpt_dir / f"w4_{mkt.lower()}_{f_start}_{reg}_{side}.pkl"),
-            })
 
     aux_arrays: dict[str, np.ndarray] = {
         "pre_bid1": bundle.pre_bid1,
@@ -3497,6 +3861,7 @@ def _run_market_wave4_engine(
         aux_arrays[f"row_ret_buy_{h_k}"] = np.asarray(row_ret_buy_by_h[h_k], dtype=np.float32)
         aux_arrays[f"row_s_di_sell_{h_k}"] = np.asarray(row_s_di_sell_by_h[h_k], dtype=np.int32)
         aux_arrays[f"row_ret_sell_{h_k}"] = np.asarray(row_ret_sell_by_h[h_k], dtype=np.float32)
+        aux_arrays[f"sigma_h_{h_k}"] = np.asarray(sigma_by_h[h_k], dtype=np.float32)
 
     eff_pool_w = min(max(1, int(workers)), max(1, len(tasks)))
     task_results: list[dict[str, Any]] = []
@@ -3561,7 +3926,7 @@ def _run_market_wave4_engine(
         total_ds_reused += int(fa.get("dataset_reused_count", 0))
         pkl_paths.append(Path(tr["pkl_path"]))
 
-    # F4c：按 (fold_start, horizon) 在唯一市场 bar (< b_test - purge_d) 上拟合因果 MarketDriftHead
+    # F4c：按 (fold_start, horizon) 在唯一市场 bar (< b_test - purge_d) 上拟合因果 MarketDriftHead（默认可关闭避免漂移失真）
     md_cache: dict[tuple[str, str], Any] = {}
     md_se_samples: list[float] = []
     md_abs_mu_max = 0.0
@@ -3569,45 +3934,46 @@ def _run_market_wave4_engine(
     md_zero_fb = 0
     fold_btest_map = {str(fs): int(d_to_i[fs]) for fs in fold_starts if fs in d_to_i}
     tr_by_fstart_h: dict[tuple[str, str], list[np.ndarray]] = {}
-    for tr in task_results:
-        if len(tr["idx_test"]) == 0 or not tr["pred_entry_lcb_test"]:
-            continue
-        fs_t = str(tr["fold_start"])
-        for h_k in tr["pred_entry_lcb_test"]:
-            tr_by_fstart_h.setdefault((fs_t, h_k), []).append(tr["idx_test"])
-    for (fs_t, h_k), _idx_parts in tr_by_fstart_h.items():
-        b_test_f = fold_btest_map.get(fs_t)
-        if b_test_f is None or b_test_f < 2:
-            md_cache[(fs_t, h_k)] = None
-            md_zero_fb += 1
-            continue
-        strict_lim = b_test_f - 1
-        tr_m = base_valid & (day_arr < strict_lim) & np.isfinite(mkt_mid_ret_by_h[h_k])
-        tr_idx = np.flatnonzero(tr_m)
-        if len(tr_idx) == 0:
-            md_cache[(fs_t, h_k)] = None
-            md_zero_fb += 1
-            continue
-        bar_keys = day_arr[tr_idx] * 1_000_000_000_000_000 + dec_arr_all[tr_idx] * 4 + bm_int_arr[tr_idx].astype(np.int64, copy=False)
-        _, uniq_pos = np.unique(bar_keys, return_index=True)
-        tr_u = tr_idx[uniq_pos]
-        if len(tr_u) < 15:
-            md_cache[(fs_t, h_k)] = None
-            md_zero_fb += 1
-            continue
-        mdh = MarketDriftHead(purge_days=1, ridge_alpha=5.0, default_se_bp=5.0)
-        mdh.fit(
-            mkt_X=mkt_X_all[tr_u],
-            mkt_ret_h_bp=mkt_mid_ret_by_h[h_k][tr_u],
-            benchmark_id=bm_arr[tr_u],
-            day_idx=day_arr[tr_u],
-            maturity_day_idx=day_arr[tr_u],
-            first_day_k=b_test_f,
-            mkt_feat_avail_ns=mkt_avail_all[tr_u],
-            decision_at_ns=dec_arr_all[tr_u],
-        )
-        md_cache[(fs_t, h_k)] = mdh
-        md_folds_fitted += 1
+    if enable_market_drift_head:
+        for tr in task_results:
+            if len(tr["idx_test"]) == 0 or not tr["pred_entry_lcb_test"]:
+                continue
+            fs_t = str(tr["fold_start"])
+            for h_k in tr["pred_entry_lcb_test"]:
+                tr_by_fstart_h.setdefault((fs_t, h_k), []).append(tr["idx_test"])
+        for (fs_t, h_k), _idx_parts in tr_by_fstart_h.items():
+            b_test_f = fold_btest_map.get(fs_t)
+            if b_test_f is None or b_test_f < 2:
+                md_cache[(fs_t, h_k)] = None
+                md_zero_fb += 1
+                continue
+            strict_lim = b_test_f - 1
+            tr_m = base_valid & (day_arr < strict_lim) & np.isfinite(mkt_mid_ret_by_h[h_k])
+            tr_idx = np.flatnonzero(tr_m)
+            if len(tr_idx) == 0:
+                md_cache[(fs_t, h_k)] = None
+                md_zero_fb += 1
+                continue
+            bar_keys = day_arr[tr_idx] * 1_000_000_000_000_000 + dec_arr_all[tr_idx] * 4 + bm_int_arr[tr_idx].astype(np.int64, copy=False)
+            _, uniq_pos = np.unique(bar_keys, return_index=True)
+            tr_u = tr_idx[uniq_pos]
+            if len(tr_u) < 15:
+                md_cache[(fs_t, h_k)] = None
+                md_zero_fb += 1
+                continue
+            mdh = MarketDriftHead(purge_days=1, ridge_alpha=5.0, default_se_bp=5.0)
+            mdh.fit(
+                mkt_X=mkt_X_all[tr_u],
+                mkt_ret_h_bp=mkt_mid_ret_by_h[h_k][tr_u],
+                benchmark_id=bm_arr[tr_u],
+                day_idx=day_arr[tr_u],
+                maturity_day_idx=day_arr[tr_u],
+                first_day_k=b_test_f,
+                mkt_feat_avail_ns=mkt_avail_all[tr_u],
+                decision_at_ns=dec_arr_all[tr_u],
+            )
+            md_cache[(fs_t, h_k)] = mdh
+            md_folds_fitted += 1
 
     # 将对称净 Beta 漂移惩罚叠加到各 task 的 pred_entry_lcb_test（并保留 resid_lcb_by_h / mkt_drift_by_h）
     md_pred_by_tr: list[tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, dict[str, np.ndarray]]]] = []
@@ -3636,7 +4002,7 @@ def _run_market_wave4_engine(
             r_lcb_h = np.asarray(r_lcb_raw, dtype=np.float64)
             r_cont_h = np.asarray(orig_cont_map[h_k], dtype=np.float64) if h_k in orig_cont_map else None
             beta_h_te = beta_h_all_by_h[h_k][idx_te] if h_k in beta_h_all_by_h else beta_te
-            mdh = md_cache.get((fs_t, h_k))
+            mdh = md_cache.get((fs_t, h_k)) if enable_market_drift_head else None
             if mdh is not None:
                 pr = mdh.predict(
                     mkt_X=mkt_X_all[u_te_rows],
@@ -3744,6 +4110,7 @@ def _run_market_wave4_engine(
             km_prior_by_h=tr.get("km_prior_by_horizon"),
             intraday_panel_index=panel_index_m,
             cum_adj_factor=cum_adj_m,
+            max_entry_notional_rmb=float(max_entry_notional_rmb),
         )
         emitted_ev = [s for s in sigs if s.date in eval_dates_set]
         sigs_mkt.extend(emitted_ev)
@@ -3754,11 +4121,12 @@ def _run_market_wave4_engine(
         for k_s in stop_agg:
             stop_agg[k_s] += s_info[k_s]
 
-    # 汇总真实 KM 额外尾损先验审计
+    # 汇总真实 KM 额外尾损先验审计 + 活跃开盘专职折老因子实入树列数下界
     km_priors_seen: dict[str, list[float]] = {}
     km_counts_max: dict[str, int] = {}
     km_cens_core = 0
     km_cens_val = 0
+    opening_legacy_counts: list[int] = []
     for fa in fold_audits:
         if fa.get("skipped"):
             continue
@@ -3768,8 +4136,33 @@ def _run_market_wave4_engine(
             km_priors_seen.setdefault(sk, []).append(float(pv))
         for sk, cv in (fa.get("km_counts_by_stratum") or {}).items():
             km_counts_max[sk] = max(km_counts_max.get(sk, 0), int(cv))
+        if str(fa.get("regime", "")) == "opening_anchor":
+            adm_names_fa = list((fa.get("admission_audit") or {}).get("admitted_names") or ())
+            if legacy_set_m:
+                opening_legacy_counts.append(len(set(adm_names_fa) & legacy_set_m))
+            else:
+                opening_legacy_counts.append(count_legacy_factor_columns(adm_names_fa, mkt))
+
+    pred_lcb_parts: list[np.ndarray] = []
+    for tr in task_results:
+        for _h_s, arr_s in (tr.get("pred_entry_lcb_test") or {}).items():
+            a_s = np.asarray(arr_s, dtype=np.float64)
+            fin_s = a_s[np.isfinite(a_s)]
+            if len(fin_s) > 0:
+                step_s = max(1, len(fin_s) // 256)
+                pred_lcb_parts.append(fin_s[::step_s][:256])
+    pred_lcb_samples_all = np.concatenate(pred_lcb_parts) if pred_lcb_parts else np.empty(0, dtype=np.float64)
+    min_active_opening_legacy_cols: int | None = (
+        min(opening_legacy_counts)
+        if opening_legacy_counts
+        else (0 if str(mode_norm) in ("opening_anchor_only", "dual_specialist") else None)
+    )
+    buy_sigs_cnt = sum(1 for s in sigs_mkt if s.side == "buy")
+    sell_sigs_cnt = sum(1 for s in sigs_mkt if s.side == "sell")
+    sigs_total_by_fold = {fs: int(v["total"]) for fs, v in signals_by_fold.items()}
 
     mkt_drift_audit = {
+        "enabled": bool(enable_market_drift_head),
         "folds_x_horizons_fitted": int(md_folds_fitted),
         "folds_x_horizons_zero_fallback": int(md_zero_fb),
         "mkt_drift_se_bp_median": round(float(np.median(md_se_samples)), 4) if md_se_samples else 0.0,
@@ -3797,6 +4190,15 @@ def _run_market_wave4_engine(
         "dataset_reused_total": int(total_ds_reused),
         "signals": sigs_mkt,
         "signals_by_fold_start": signals_by_fold,
+        "signals_total_by_fold": sigs_total_by_fold,
+        "buy_signals_count": int(buy_sigs_cnt),
+        "sell_signals_count": int(sell_sigs_cnt),
+        "total_panel_rows": int(n_rows),
+        "locked_panel_rows": int(max(locked_rows_buy, locked_rows_sell)),
+        "prior_vol_iqr_bp": float(prior_vol_iqr_bp),
+        "pred_lcb_samples_bp": pred_lcb_samples_all,
+        "min_active_opening_legacy_cols": min_active_opening_legacy_cols,
+        "regime_mode": str(mode_norm),
         "mkt_drift_audit": mkt_drift_audit,
         "marginal_cap_samples": marg_caps_mkt,
         "stop_and_q_telemetry": stop_agg,
@@ -3851,8 +4253,17 @@ def _run_real_panel_continuous_engine(
     prefetch_workers: int = 8,
     snap_prefix_by_market: Mapping[str, str] | None = None,
     cg_sampler: CgroupMemorySampler | None = None,
+    regime_mode: str = "legacy_unified",
+    enable_market_drift_head: bool = True,
+    attach_szse344: bool = False,
+    szse344_s3_prefix: str = S3_SZSE344_DEV425_PREFIX,
+    apply_morning_static_decay: bool = True,
+    run_physics_probes: bool = False,
+    allow_synthetic_phi_fallback: bool = False,
+    allow_formal_trial_ledger_burn: bool = False,
+    max_entry_notional_rmb: float = DEFAULT_MAX_CALIBRATED_ENTRY_SWEEP_RMB,
 ) -> dict[str, Any]:
-    """在真实 wenjie 面板（含 W4 10 列 + Barra17 + 去重后 SSE340 257 列）上串行双市运行连续化引擎。"""
+    """在真实 wenjie 面板（支持全量 SZSE344 / SSE340 + W4 10 列 + Barra17）上串行双市运行连续化引擎。"""
     unlock_p = inputs_dir / "column_unlock_manifest.json"
     w4_um_p = inputs_dir / "wave4_column_unlock_manifest.json"
     _unlock_map, _unlock_meta, registry = load_wave4_unlock_manifest_and_registry(
@@ -3888,6 +4299,8 @@ def _run_real_panel_continuous_engine(
     all_pit_lim_dn: dict[str, dict[str, float]] = {}
     marg_cap_all: list[float] = []
     phi_used = DEFAULT_PHI_SYNTHETIC
+    phi_cal_by_mkt: dict[str, dict[str, Any]] = {}
+    physics_probes_by_mkt: dict[str, dict[str, Any]] = {}
     eval_set = set(eval_dates)
 
     if not load_dates or max(load_dates) > WARMUP_CUTOFF_DATE:
@@ -3905,7 +4318,11 @@ def _run_real_panel_continuous_engine(
             eff_sampler.set_phase("load_attach")
             t_l0 = time.monotonic()
             extra_cols = estimate_wave4_attach_extra_cols(
-                mkt, merged_feature_manifest, attach_barra17=True, attach_sse340=(mkt == "XSHG")
+                mkt,
+                merged_feature_manifest,
+                attach_barra17=True,
+                attach_sse340=(mkt == "XSHG"),
+                attach_szse344=(attach_szse344 and mkt == "XSHE"),
             )
             use_shm_single = int(workers) > 1
             mkt_x_shm: _SharedArrayPool | None = _SharedArrayPool() if use_shm_single else None
@@ -3935,7 +4352,7 @@ def _run_real_panel_continuous_engine(
                     max_minute_staleness_ns=DEFAULT_W4_MINUTE_MAX_STALENESS_NS,
                     include_w4_unified_context_cols=True,
                     cap_depth_proxy_at_400k=False,
-                    include_w2_szse344_prior=(mkt == "XSHE"),
+                    include_w2_szse344_prior=(mkt == "XSHE" and not attach_szse344),
                 )
                 mkt_x_spec = mkt_x_shm.specs.get("X") if mkt_x_shm is not None else None
                 if mkt_x_shm is not None and mkt_x_spec is not None:
@@ -3951,6 +4368,9 @@ def _run_real_panel_continuous_engine(
                             merged_feature_manifest=merged_feature_manifest,
                             attach_barra17=True,
                             attach_sse340=(mkt == "XSHG"),
+                            attach_szse344=(attach_szse344 and mkt == "XSHE"),
+                            szse344_s3_prefix=szse344_s3_prefix,
+                            apply_morning_static_decay=apply_morning_static_decay,
                             keep_existing_base_causal_cols=True,
                             prefetch_workers=prefetch_workers,
                             x_shm_spec=mkt_x_spec,
@@ -3967,6 +4387,9 @@ def _run_real_panel_continuous_engine(
                         merged_feature_manifest=merged_feature_manifest,
                         attach_barra17=True,
                         attach_sse340=(mkt == "XSHG"),
+                        attach_szse344=(attach_szse344 and mkt == "XSHE"),
+                        szse344_s3_prefix=szse344_s3_prefix,
+                        apply_morning_static_decay=apply_morning_static_decay,
                         keep_existing_base_causal_cols=True,
                         prefetch_workers=prefetch_workers,
                         x_shm_spec=mkt_x_spec,
@@ -3988,6 +4411,18 @@ def _run_real_panel_continuous_engine(
                         bv = float(np.nanmedian(bundle.beta_20d_mkt[m_c]))
                         all_code_beta20[code_s] = bv if math.isfinite(bv) else 1.0
 
+                phi_mkt = _calibrate_phi_from_bundle_warmup(bundle, warmup_cutoff_date=WARMUP_CUTOFF_DATE)
+                phi_cal_by_mkt[mkt] = phi_mkt
+                phi_used_mkt = (
+                    float(phi_mkt.get("global_phi", DEFAULT_PHI_SYNTHETIC))
+                    if int(phi_mkt.get("n_obs", 0)) > 0
+                    else phi_used
+                )
+                legacy_present_mkt = tuple(
+                    w4_att.get("szse344_present_cols", ())
+                    if mkt == "XSHE"
+                    else w4_att.get("sse340_present_cols", ())
+                )
                 eff_sampler.set_phase("fold_fit")
                 m_res = _run_market_wave4_engine(
                     mkt=mkt,
@@ -4003,7 +4438,7 @@ def _run_real_panel_continuous_engine(
                     ckpt_dir=ckpt_dir,
                     ensemble_specs=ensemble_specs,
                     stopping_cfg=eff_stop_cfg,
-                    phi_val=phi_used,
+                    phi_val=phi_used_mkt,
                     exec_cost_phi_table=exec_cost_phi_table,
                     intraday_1m_series=intraday_1m_series,
                     max_core_rows=max_core_rows,
@@ -4013,7 +4448,40 @@ def _run_real_panel_continuous_engine(
                     x_shm_spec=mkt_x_spec,
                     s3=s3,
                     catalog=panel_catalog,
+                    regime_mode=regime_mode,
+                    enable_market_drift_head=enable_market_drift_head,
+                    max_entry_notional_rmb=max_entry_notional_rmb,
+                    legacy_present_cols=legacy_present_mkt,
                 )
+                if run_physics_probes:
+                    exp_leg_cnt = (
+                        m_res["min_active_opening_legacy_cols"]
+                        if (
+                            str(regime_mode).strip().lower() in ("opening_anchor_only", "dual_specialist")
+                            and m_res.get("min_active_opening_legacy_cols") is not None
+                        )
+                        else None
+                    )
+                    physics_probes_by_mkt[mkt] = assert_financial_physics_invariants(
+                        market=mkt,
+                        regime_mode=regime_mode,
+                        feature_names=bundle.feature_names,
+                        total_rows=int(m_res["total_panel_rows"]),
+                        locked_rows=int(m_res["locked_panel_rows"]),
+                        phi_calibration=phi_mkt,
+                        signals_by_fold=m_res["signals_total_by_fold"],
+                        buy_count=int(m_res["buy_signals_count"]),
+                        sell_count=int(m_res["sell_signals_count"]),
+                        preds_bp=m_res["pred_lcb_samples_bp"],
+                        prior_vol_iqr_bp=float(m_res["prior_vol_iqr_bp"]),
+                        km_prior_by_stratum_bp=(m_res["km_audit"] or {}).get("mean_km_prior_by_stratum_bp"),
+                        km_counts_by_stratum=(m_res["km_audit"] or {}).get("max_mature_locked_counts_by_stratum"),
+                        explicit_legacy_col_count=exp_leg_cnt,
+                        allow_synthetic_phi_fallback=allow_synthetic_phi_fallback,
+                        allow_formal_trial_ledger_burn=allow_formal_trial_ledger_burn,
+                        bidirectional=True,
+                        check_zero_fold_and_side=True,
+                    )
                 fit_s_by_mkt[mkt] = m_res["fit_seconds"]
                 train_rows_by_mkt[mkt] = m_res["train_rows"]
                 signals_by_fold_by_mkt[mkt] = m_res["signals_by_fold_start"]
@@ -4083,12 +4551,28 @@ def _run_real_panel_continuous_engine(
         if pkl_paths and not corrupt_rejected:
             raise RuntimeError("W4-P15 篡改断点文件未被 SHA-256 校验拦截")
 
-        phi_cal = calibrate_phi_by_signal_tercile(
-            dates=eval_dates,
-            signal_strength=[float(s.net_edge_lcb_bp) for s in all_signals] or [1.0, 2.0, 3.0],
-            depth_retention_ratio=None,
-            warmup_cutoff_date=WARMUP_CUTOFF_DATE,
-        )
+        phi_total_n = sum(int(v.get("n_obs", 0)) for v in phi_cal_by_mkt.values())
+        if phi_total_n > 0:
+            weighted_phi = sum(
+                float(v.get("global_phi", DEFAULT_PHI_SYNTHETIC)) * int(v.get("n_obs", 0))
+                for v in phi_cal_by_mkt.values()
+                if int(v.get("n_obs", 0)) > 0
+            ) / float(phi_total_n)
+            phi_cal: dict[str, Any] = {
+                "source": "warmup_bundle_d10_retention_ratio",
+                "n_obs": int(phi_total_n),
+                "global_phi": float(weighted_phi),
+                "warmup_cutoff_date": WARMUP_CUTOFF_DATE,
+                "by_market": phi_cal_by_mkt,
+            }
+        else:
+            phi_cal = calibrate_phi_by_signal_tercile(
+                dates=eval_dates,
+                signal_strength=[float(s.net_edge_lcb_bp) for s in all_signals] or [1.0, 2.0, 3.0],
+                depth_retention_ratio=None,
+                warmup_cutoff_date=WARMUP_CUTOFF_DATE,
+            )
+            phi_cal["by_market"] = phi_cal_by_mkt
         stress_res = _run_w4_p15_extreme_stress_suite(warmup_end_date=eval_dates[-1])
         stop_smoke = evaluate_continuation_decision(
             now_ns=10 * 3600 * 1_000_000_000,
@@ -4214,6 +4698,9 @@ def _run_real_panel_continuous_engine(
         "checkpoint_verify": ckpt_verify,
         "checkpoint_corrupt_rejected": corrupt_rejected,
         "phi_calibration": phi_cal,
+        "financial_physics_probes": physics_probes_by_mkt,
+        "regime_mode": str(regime_mode),
+        "enable_market_drift_head": bool(enable_market_drift_head),
         "stopping_smoke": stop_smoke,
         "replacement_smoke": rep_smoke,
         "w4_p15_stress_suite": stress_res,
@@ -5118,6 +5605,7 @@ def _execute_step4b_joint_oof(
     include_w3_signals: bool = True,
     step4b_w3_markets: str = "all",
     local_s3_root: Path | None = None,
+    allow_formal_trial_ledger_burn: bool = False,
 ) -> dict[str, Any]:
     """G5 + O3.2 + A4：受前置门与启动锁保护的波次 4 308 日联合 OOF 流水线（支持 all / signals-only / ledgers-only 双机拆分）。"""
     if step4b_phase not in ("all", "signals-only", "ledgers-only"):
@@ -5130,6 +5618,11 @@ def _execute_step4b_joint_oof(
     if not authorize_step4b_exam:
         raise PermissionError(
             "Step 4.B 308d 联合 OOF 未获授权（缺少 --authorize-step4b-exam）；阶段 A 严禁运行 OOF"
+        )
+    if step4b_phase != "signals-only":
+        assert_formal_trial_ledger_burn_guard(
+            allow_formal_trial_ledger_burn=allow_formal_trial_ledger_burn,
+            context="step4-b-joint-oof",
         )
     # 前置门 2：远端 watch_max_hours 合规下界（>= max(9.0h, 2 * 全链路外推工期)）
     if watch_max_hours is None:
@@ -6581,6 +7074,10 @@ def execute_wave4_stage(
     include_w3_signals: bool = True,
     step4b_w3_markets: str = "all",
     local_s3_root: Path | None = None,
+    regime_mode: str = "opening_anchor_only",
+    enable_market_drift_head: bool = False,
+    allow_formal_trial_ledger_burn: bool = False,
+    szse344_s3_prefix: str = S3_SZSE344_DEV425_PREFIX,
 ) -> dict[str, Any]:
     """统一执行入口：严格隔离阶段 A（真实面板 0 OOF / 0 SQL）与受门控 Step 4.B 终考。"""
     t0 = time.monotonic()
@@ -6623,6 +7120,7 @@ def execute_wave4_stage(
             include_w3_signals=include_w3_signals,
             step4b_w3_markets=step4b_w3_markets,
             local_s3_root=local_s3_root,
+            allow_formal_trial_ledger_burn=allow_formal_trial_ledger_burn,
         )
 
     w3_adm = _load_w3_admitted_cols(inputs_dir)
@@ -7059,7 +7557,7 @@ def execute_wave4_stage(
                 enable_w4_rmb_replacement=True,
                 w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
                 enable_w4_waterfilling_q_star=True,
-                arch2_min_f_fut=0.10,
+                arch2_min_f_fut=0.0,
                 intraday_panel_quotes=warmup_intraday_q,
                 daily_corp_actions=warmup_corp_act,
                 monthly_pit_rebalance=True,
@@ -7261,5 +7759,250 @@ def execute_wave4_stage(
         }
         _write_clean_json(out_dir / "wenjie_w4_phase_a_readiness_receipt.json", readiness)
         return readiness
+
+    if stage == "step1-opening-anchor-warmup":
+        # 推倒重来 Step 1：0 Doris SQL、0 正式 308d TrialLedger 烧耗，专职早盘 09:40 锚点 + 原版 SZSE344/SSE340 全量底座 + 6 项硬探针
+        warmup_sub = (
+            warmup_all[-int(max_warmup_days):]
+            if (max_warmup_days is not None and int(max_warmup_days) > 0)
+            else warmup_all
+        )
+        if not warmup_sub or max(warmup_sub) > WARMUP_CUTOFF_DATE:
+            raise CausalLeakageError(f"Step 1 预热日期越界: {warmup_sub[-1] if warmup_sub else None}")
+        gc.collect()
+        _malloc_trim_os()
+        pit_members = load_pit_index_memberships(s3=s3, catalog=catalog, max_date=WARMUP_CUTOFF_DATE)
+        fut_bundle = load_dominant_futures_and_intraday(
+            s3=s3, catalog=catalog, cache_dir=out_dir / "cache_rebirth_step1", dates=warmup_sub, max_date=WARMUP_CUTOFF_DATE,
+        )
+        seed_d = min(35, max(10, len(warmup_sub) // 3))
+        fold_starts = _biweekly_warmup_fold_starts(warmup_sub, seed_days=seed_d, step_days=20)
+        locked_stop_cfg = StoppingAndReplacementConfig()
+
+        with CgroupMemorySampler(interval_s=0.5) as cg_sampler_s1:
+            t_eng0 = time.monotonic()
+            eng_res = _run_real_panel_continuous_engine(
+                stage=stage,
+                load_dates=warmup_sub,
+                eval_dates=warmup_sub,
+                fold_starts=fold_starts,
+                inputs_dir=inputs_dir,
+                w3_adm=w3_adm,
+                r7_mb=r7_mb,
+                s3=s3,
+                catalog=catalog,
+                workers=eff_w,
+                threads_per_worker=eff_tpw,
+                ckpt_dir=out_dir / "ckpt_rebirth_step1",
+                git_revision=git_revision,
+                config_obj={
+                    "stage": stage,
+                    "regime_mode": regime_mode,
+                    "enable_market_drift_head": bool(enable_market_drift_head),
+                    "attach_szse344": True,
+                    "apply_morning_static_decay": False,
+                    "warmup_days": len(warmup_sub),
+                    "fold_starts": fold_starts,
+                    "w": eff_w,
+                    "tpw": eff_tpw,
+                },
+                ensemble_specs=DEFAULT_ENSEMBLE_SPECS,
+                merged_feature_manifest=None,
+                pit_members=pit_members,
+                book_model=book_slice_model,
+                stopping_cfg=locked_stop_cfg,
+                exec_cost_phi_table=exec_cost_phi_table,
+                intraday_1m_series=fut_bundle["intraday_1m_series"],
+                max_core_rows=MAX_CORE_TRAIN_ROWS,
+                max_val_rows=MAX_VAL_CAL_ROWS,
+                max_test_rows=None,
+                max_signals_per_fold=None,
+                prefetch_workers=prefetch_workers,
+                snap_prefix_by_market=snap_prefix_by_market,
+                cg_sampler=cg_sampler_s1,
+                regime_mode=regime_mode,
+                enable_market_drift_head=enable_market_drift_head,
+                attach_szse344=True,
+                szse344_s3_prefix=szse344_s3_prefix,
+                apply_morning_static_decay=False,
+                run_physics_probes=True,
+                allow_synthetic_phi_fallback=False,
+                allow_formal_trial_ledger_burn=False,
+                max_entry_notional_rmb=DEFAULT_MAX_CALIBRATED_ENTRY_SWEEP_RMB,
+            )
+            eng_s = time.monotonic() - t_eng0
+
+            cg_sampler_s1.set_phase("ledger_curves")
+            t_cur0 = time.monotonic()
+            code_meta, slice_weights, daily_lu, daily_ld = _build_universe_and_reference(
+                all_dates=warmup_sub,
+                eval_first_date=warmup_sub[0],
+                close_marks=eng_res["all_close_marks"],
+                turnover_3m=eng_res["all_turnover_3m"],
+                vol_bp=eng_res["all_vol_bp"],
+                depth_rmb=eng_res["all_depth_rmb"],
+                pit_members=pit_members,
+                code_market_map=eng_res["all_code_market"],
+                code_board_map=eng_res["all_code_boards"],
+                code_beta20_map=eng_res["all_code_beta20"],
+            )
+            spot_idx_marks = compute_chained_spot_index_marks(
+                dates=warmup_sub, combined_close_marks=eng_res["all_close_marks"], pit_members=pit_members,
+            )
+            warmup_monthly_sw = _build_monthly_slice_weights_by_date(
+                dates_all=warmup_sub,
+                eval_dates=warmup_sub,
+                close_marks=eng_res["all_close_marks"],
+                turnover_3m=eng_res["all_turnover_3m"],
+                vol_bp=eng_res["all_vol_bp"],
+                depth_rmb=eng_res["all_depth_rmb"],
+                pit_members=pit_members,
+                code_meta=code_meta,
+            )
+            w4_daily_lu = _merge_pit_limits_with_fallback(eng_res.get("all_pit_limit_up"), daily_lu)
+            w4_daily_ld = _merge_pit_limits_with_fallback(eng_res.get("all_pit_limit_down"), daily_ld)
+            curves = scan_warmup_capital_curves(
+                dates=warmup_sub,
+                universe=code_meta,
+                slice_weights=slice_weights,
+                signals=eng_res["all_signals"],
+                daily_close_marks=eng_res["all_close_marks"],
+                daily_limit_ups=w4_daily_lu,
+                daily_limit_downs=w4_daily_ld,
+                daily_futures_marks=fut_bundle["daily_futures_marks"],
+                daily_spot_index_marks=spot_idx_marks,
+                slices=MANDATORY_PORTFOLIO_SLICES,
+                target_ticket_rmb=None,
+                min_notional_mode="continuous_q_star",
+                data_source="wenjie_real_warmup_117d",
+                require_real_117d_warmup=(len(warmup_sub) >= 117),
+                curve_b_objective="pure_t0_net_bp",
+                enable_w4_rmb_replacement=True,
+                w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+                enable_w4_waterfilling_q_star=True,
+                arch2_min_f_fut=0.0,
+                intraday_panel_quotes=(eng_res.get("all_intraday_panel_quotes") or {}),
+                daily_corp_actions=(eng_res.get("all_daily_corp_actions") or {}),
+                monthly_pit_rebalance=True,
+                monthly_slice_weights_by_date=warmup_monthly_sw,
+                max_workers=min(12, eff_w * eff_tpw),
+            )
+            # 同步对照：严格因果 Top-350 高 T0 容量精选底仓（释放闲置底仓占用）
+            conc_summary: dict[str, Any] = {"evaluated": False}
+            if len(warmup_sub) > 20 and "CSI1800" in slice_weights:
+                from research.t0_relay_ledger.portfolio_templates import CapitalStructureConfig
+
+                conc_dates = warmup_sub[20:]
+                conc_start = conc_dates[0]
+                prev_close_19: dict[str, float] = {}
+                for d_hist in warmup_sub[:20]:
+                    for c_h, px_h in (eng_res["all_close_marks"].get(d_hist) or {}).items():
+                        if px_h is not None and math.isfinite(float(px_h)) and float(px_h) > 0.0:
+                            prev_close_19[str(c_h)] = float(px_h)
+                csi1800_cands = [c for c in slice_weights["CSI1800"].keys() if str(c) in prev_close_19]
+                conc_w, conc_audit = build_t0_capacity_concentrated_weights(
+                    as_of_date=conc_start,
+                    dates_all=warmup_sub,
+                    candidate_codes=csi1800_cands,
+                    combined_vol_bp=eng_res["all_vol_bp"],
+                    combined_depth_rmb=eng_res["all_depth_rmb"],
+                    combined_turnover_3m=eng_res["all_turnover_3m"],
+                    top_k=350,
+                    lookback_days=20,
+                )
+                if conc_w:
+                    conc_cfg = CapitalStructureConfig.pure_spot_100_0(name="PURE_SPOT_CSI1800_TOP350_CAP")
+                    conc_tpl = build_portfolio_template(
+                        slice_name="CSI1800",
+                        cash_regime=conc_cfg.name,
+                        as_of_date=conc_start,
+                        weights=conc_w,
+                        prev_close_prices=prev_close_19,
+                        constituent_meta=code_meta,
+                        futures_marks=fut_bundle["daily_futures_marks"].get(warmup_sub[19], {}),
+                        capital_config=conc_cfg,
+                    )
+                    conc_res = conc_tpl.make_ledger().run_signal_stream(
+                        trading_dates=conc_dates,
+                        signals=[s for s in eng_res["all_signals"] if s.date >= conc_start],
+                        daily_close_marks=eng_res["all_close_marks"],
+                        daily_limit_ups=w4_daily_lu,
+                        daily_limit_downs=w4_daily_ld,
+                        target_ticket_rmb=None,
+                        min_notional_mode="continuous_q_star",
+                        strict_audit_each_day=True,
+                        enable_w4_rmb_replacement=True,
+                        w4_switch_hysteresis_rmb=locked_stop_cfg.switch_hysteresis_rmb,
+                        enable_w4_waterfilling_q_star=True,
+                        intraday_panel_quotes=(eng_res.get("all_intraday_panel_quotes") or {}),
+                        daily_corp_actions=(eng_res.get("all_daily_corp_actions") or {}),
+                    )
+                    c_sum = conc_res["summary"]
+                    c_daily = [float(r["day_pure_t0_net_bp"]) for r in conc_res["daily_records"]]
+                    conc_summary = {
+                        "evaluated": True,
+                        "start_date": conc_start,
+                        "n_days": len(conc_dates),
+                        "weight_audit": conc_audit,
+                        "mean_pure_t0_net_bp": float(np.mean(c_daily)) if c_daily else 0.0,
+                        "sum_pure_t0_net_bp": float(c_sum["pure_t0_net_bp"]),
+                        "filled_entries": int(c_sum.get("filled_entries", 0)),
+                        "inventory_insufficient_rejects": int(c_sum.get("inventory_insufficient_rejects", 0)),
+                        "sellable_inventory_insufficiency_rate": float(c_sum.get("sellable_inventory_insufficiency_rate", 0.0)),
+                        "max_conservation_err_rmb": float(c_sum["max_conservation_err_rmb"]),
+                    }
+            curves_s = time.monotonic() - t_cur0
+            cg_stat_s1 = cg_sampler_s1.summary()
+
+        peak_gib_s1 = _peak_rss_gib()
+        wall_s = time.monotonic() - t0
+        receipt_s1 = {
+            "schema": "t0fp.rebirth.step1_opening_anchor_warmup117d_receipt.v1",
+            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "git_revision": git_revision,
+            "stage": stage,
+            "regime_mode": str(regime_mode),
+            "enable_market_drift_head": bool(enable_market_drift_head),
+            "attach_szse344": True,
+            "attach_sse340": True,
+            "apply_morning_static_decay": False,
+            "oof_days_touched": 0,
+            "database_queries": 0,
+            "s3fs_used": False,
+            "allow_formal_trial_ledger_burn": False,
+            "trial_counts_untouched": {"XSHE": 8, "XSHG": 3},
+            "warmup_day_count": len(warmup_sub),
+            "warmup_start_date": warmup_sub[0],
+            "warmup_end_date": warmup_sub[-1],
+            "fold_starts": fold_starts,
+            "workers": eff_w,
+            "threads_per_worker": eff_tpw,
+            "wall_seconds": round(wall_s, 3),
+            "engine_seconds": round(eng_s, 3),
+            "warmup_curves_seconds": round(curves_s, 3),
+            "peak_rss_gib": round(peak_gib_s1, 3),
+            "cgroup_memory_stat": cg_stat_s1,
+            "attach_audits": eng_res["attach_audits"],
+            "financial_physics_probes": eng_res["financial_physics_probes"],
+            "phi_calibration": eng_res["phi_calibration"],
+            "km_tail_loss_audit": eng_res["km_tail_loss_audit"],
+            "mkt_drift_audit": eng_res["mkt_drift_audit"],
+            "ac2_stopping_telemetry": eng_res["ac2_stopping_telemetry"],
+            "ac3_q_star_telemetry": eng_res["ac3_q_star_telemetry"],
+            "signals_total": int(eng_res["signals_total"]),
+            "signals_by_fold_start": eng_res["signals_by_fold_start"],
+            "ledger_summary": eng_res["ledger_summary"],
+            "w4_p19_telemetry": eng_res["w4_p19_telemetry"],
+            "warmup_capital_curves": curves,
+            "concentrated_top350_capacity_template": conc_summary,
+            "passed": bool(
+                all(p.get("all_passed", False) for p in eng_res["financial_physics_probes"].values())
+                and float(eng_res["ledger_summary"]["max_conservation_err_rmb"]) < EQUITY_CONSERVATION_TOL_RMB
+                and float(curves["max_conservation_err_rmb"]) < EQUITY_CONSERVATION_TOL_RMB
+                and peak_gib_s1 < 85.0
+            ),
+        }
+        _write_clean_json(out_dir / "rebirth_step1_opening_anchor_warmup117d_receipt.json", receipt_s1)
+        return receipt_s1
 
     raise ValueError(f"未知阶段 stage={stage!r}")

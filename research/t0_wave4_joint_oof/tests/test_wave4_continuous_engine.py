@@ -1128,7 +1128,9 @@ def test_g3_stopping_trajectory_and_rmb_replacement_conservation() -> None:
         market="XSHE", side="buy", regime="grid18", test_rows=np.array([0]),
         bundle=bundle, pred_entry_lcb_by_h={"60m": np.array([25.0])}, pred_haz_by_h={"60m": np.array([0.01])},
         r7_by_market_board={}, lim_up=lim_u, lim_dn=lim_d, phi_val=0.70,
-        stopping_cfg=StoppingAndReplacementConfig(bellman_hysteresis_checks_m=2),
+        stopping_cfg=StoppingAndReplacementConfig(
+            bellman_hysteresis_checks_m=2, min_buffer_bp=0.0, min_spread_buffer_mult=0.0
+        ),
         traj_index_by_dc=traj_hyst,
     )
     assert info_hyst["hysteresis_stopping_exit_count"] == 1 and sigs_hyst[0].exit_at_ns == min(CLOSE_CUTOFF_NS_145657, t3 + 3_000_000_000)
@@ -1364,7 +1366,7 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
     with pytest.raises(PermissionError):
         execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=False, watch_max_hours=9.0)
     with pytest.raises(ValueError):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=True, watch_max_hours=6.0)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out, authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=6.0)
 
     rcpt = execute_wave4_stage(
         stage="step4-b-joint-oof",
@@ -1374,6 +1376,7 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
         threads_per_worker=1,
         git_revision="mock_rev",
         authorize_step4b_exam=True,
+        allow_formal_trial_ledger_burn=True,
         watch_max_hours=9.0,
         step4b_deps={
             "all_dates": all_dates,
@@ -1448,7 +1451,7 @@ def test_g5_mock_step4b_full_pipeline_offline(tmp_path: Path) -> None:
     with pytest.raises(RuntimeError, match="严禁重复运行"):
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=stage_in, out_dir=stage_out,
-            authorize_step4b_exam=True, watch_max_hours=9.0,
+            authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0,
         )
 
 
@@ -2121,7 +2124,7 @@ def test_f7_sse340_duplicate_key_rejected_and_step4b_signals_bundle_resume_and_p
 
     # 软告警 (diff = 0.005 bp) 不失败，且先 XSHG 复用内存再 XSHE；二次调用命中断点续跑不再调 runner
     in_soft, out_soft, deps_soft, calls_soft = _prep_case("soft", ref_mean_bp=0.005)
-    r_soft = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_soft)
+    r_soft = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=deps_soft)
     assert r_soft["passed"] is True
     assert calls_soft == ["XSHG", "XSHE"]
     sum_soft = json.loads((out_soft / "wave4_joint_oof_308d_summary.json").read_text(encoding="utf-8"))
@@ -2134,7 +2137,7 @@ def test_f7_sse340_duplicate_key_rejected_and_step4b_signals_bundle_resume_and_p
     lk_d["finalized"] = False
     lock_p_soft.write_text(json.dumps(lk_d), encoding="utf-8")
     calls_soft.clear()
-    r_resumed = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_soft)
+    r_resumed = execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=deps_soft)
     assert r_resumed["passed"] is True
     assert calls_soft == []  # 命中 signals_bundle.pkl 断点续跑
 
@@ -2146,12 +2149,12 @@ def test_f7_sse340_duplicate_key_rejected_and_step4b_signals_bundle_resume_and_p
     sb_f = out_soft / "ckpt_step4b" / "step4b_xshe_signals_bundle.pkl"
     sb_f.write_bytes(sb_f.read_bytes() + b"TAMPER")
     with pytest.raises(CheckpointIntegrityError):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_soft)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_soft, out_dir=out_soft, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=deps_soft)
 
     # 硬失败 (diff = 0.06 bp >= 0.05 bp)：必须在调用任何 W4 runner 之前拦截（0 个波次 4 OOF 折被触碰）
     in_hard, out_hard, deps_hard, calls_hard = _prep_case("hard", ref_mean_bp=0.06)
     with pytest.raises(RuntimeError, match="0.05 bp"):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_hard, out_dir=out_hard, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps_hard)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=in_hard, out_dir=out_hard, workers=1, threads_per_worker=1, git_revision="rev1", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=deps_hard)
     assert calls_hard == []
 
 
@@ -2638,7 +2641,7 @@ def test_o3_start_lock_atomic_commit_and_w3_warmup_parity_helper(tmp_path: Path)
         "fail_before_atomic_commit": True,
     }
     with pytest.raises(RuntimeError, match="injected crash"):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1, git_revision="rev_a", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1, git_revision="rev_a", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=deps)
     # 崩溃在原子转正之前：零台账落盘、零 .tmp 残留、启动锁仍为 finalized=False
     assert not (s_out / "trial_ledger_xshe_wave4.json").exists()
     assert not (s_out / "trial_ledger_xshg_wave4.json").exists()
@@ -2648,7 +2651,7 @@ def test_o3_start_lock_atomic_commit_and_w3_warmup_parity_helper(tmp_path: Path)
 
     # 异 git_revision 严拒续跑
     with pytest.raises(RuntimeError, match="git_revision"):
-        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1, git_revision="rev_b", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=deps)
+        execute_wave4_stage(stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1, git_revision="rev_b", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=deps)
 
 
 def test_o4_intraday_futures_limit_causal_blocking() -> None:
@@ -3109,6 +3112,7 @@ def test_wave3_frozen_loco_constants_and_step4b_passthrough(tmp_path: Path) -> N
         threads_per_worker=1,
         git_revision="rev_loco",
         authorize_step4b_exam=True,
+        allow_formal_trial_ledger_burn=True,
         watch_max_hours=9.0,
         step4b_deps=deps,
     )
@@ -3496,7 +3500,7 @@ def test_a2_2_zou_report_renderer_strict_integration() -> None:
         base_deps["w4_market_runner_fn"] = _w4_r
         rcpt = execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=s_in, out_dir=s_out, workers=1, threads_per_worker=1,
-            git_revision="zou_rev", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=base_deps,
+            git_revision="zou_rev", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=base_deps,
         )
         assert rcpt["passed"] is True
         summary = json.loads((s_out / "wave4_joint_oof_308d_summary.json").read_text(encoding="utf-8"))
@@ -3695,7 +3699,7 @@ def test_a4_step4b_dual_server_split_roundtrip_matches_all(tmp_path: Path) -> No
     in_all, out_all, d_all, _, _ = _make_deps("a4_all")
     r_all = execute_wave4_stage(
         stage="step4-b-joint-oof", inputs_dir=in_all, out_dir=out_all, workers=1, threads_per_worker=1,
-        git_revision="split_rev", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_all,
+        git_revision="split_rev", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=d_all,
         step4b_phase="all",
     )
     assert r_all["passed"] is True
@@ -3705,7 +3709,7 @@ def test_a4_step4b_dual_server_split_roundtrip_matches_all(tmp_path: Path) -> No
     in_sz, out_sz, d_sz, w3_sz, w4_sz = _make_deps("a4_sz")
     r_sz = execute_wave4_stage(
         stage="step4-b-joint-oof", inputs_dir=in_sz, out_dir=out_sz, workers=1, threads_per_worker=1,
-        git_revision="split_rev", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_sz,
+        git_revision="split_rev", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=d_sz,
         step4b_phase="signals-only", step4b_markets="XSHE", include_w3_signals=False,
     )
     assert r_sz["passed"] is True and r_sz["trial_ledger_incremented"] is False
@@ -3718,7 +3722,7 @@ def test_a4_step4b_dual_server_split_roundtrip_matches_all(tmp_path: Path) -> No
     in_sh, out_sh, d_sh, w3_sh, w4_sh = _make_deps("a4_sh")
     r_sh = execute_wave4_stage(
         stage="step4-b-joint-oof", inputs_dir=in_sh, out_dir=out_sh, workers=1, threads_per_worker=1,
-        git_revision="split_rev", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_sh,
+        git_revision="split_rev", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=d_sh,
         step4b_phase="signals-only", step4b_markets="XSHG", include_w3_signals=True,
     )
     assert r_sh["passed"] is True and r_sh["trial_ledger_incremented"] is False
@@ -3745,7 +3749,7 @@ def test_a4_step4b_dual_server_split_roundtrip_matches_all(tmp_path: Path) -> No
     with pytest.raises(CheckpointIntegrityError):
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=in_m, out_dir=out_m, workers=1, threads_per_worker=1,
-            git_revision="split_rev", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_m,
+            git_revision="split_rev", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=d_m,
             step4b_phase="ledgers-only",
         )
     assert not (out_m / "trial_ledger_xshe_wave4.json").exists()
@@ -3753,7 +3757,7 @@ def test_a4_step4b_dual_server_split_roundtrip_matches_all(tmp_path: Path) -> No
 
     r_led = execute_wave4_stage(
         stage="step4-b-joint-oof", inputs_dir=in_m, out_dir=out_m, workers=1, threads_per_worker=1,
-        git_revision="split_rev", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_m,
+        git_revision="split_rev", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=d_m,
         step4b_phase="ledgers-only",
     )
     assert r_led["passed"] is True
@@ -4001,7 +4005,7 @@ def test_obs1_obs5_obs7_unlock_unknown_rev_and_bundle_binding_rejected(tmp_path:
     with pytest.raises(PermissionError):
         execute_wave4_stage(
             stage="step4-b-joint-oof", inputs_dir=in_b, out_dir=out_b, workers=1, threads_per_worker=1,
-            git_revision="rev_x", authorize_step4b_exam=True, watch_max_hours=9.0, step4b_deps=d_b,
+            git_revision="rev_x", authorize_step4b_exam=True, allow_formal_trial_ledger_burn=True, watch_max_hours=9.0, step4b_deps=d_b,
         )
 
 
