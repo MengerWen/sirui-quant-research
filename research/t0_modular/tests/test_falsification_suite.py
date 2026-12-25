@@ -495,3 +495,122 @@ def test_internal_netting_releases_cash_exactly_once_and_demean_strips_drift() -
     assert len(cal.bucket_se_daily) == 5
     assert cal.bucket_se_daily[-1] > cal.bucket_se_daily[2] * 1.5
 
+
+def test_longitudinal_horizon_identity_and_dynamic_pit_weights() -> None:
+    """校验方差可加累积 LCB 期限选择、M3/M4 纵向同尺对齐与跨折动态 PIT 底仓权重。"""
+    from research.t0_modular.track_a_factor_factory import compute_causal_stock_slot_sigma_bp
+
+    rng = np.random.default_rng(99)
+    n_tr, n_va, n_te = 400, 200, 60
+    x_tr = rng.normal(size=(n_tr, 2))
+    x_va = rng.normal(size=(n_va, 2))
+    x_te = rng.normal(size=(n_te, 2))
+    # 首段有强信号且噪声低，后三段均值为 0 且噪声巨大 -> 方差可加累积 LCB 必须选 h*=0 (5m)
+    y_tr = np.column_stack([
+        35.0 * x_tr[:, 0] + rng.normal(scale=2.0, size=n_tr),
+        rng.normal(scale=80.0, size=n_tr),
+        rng.normal(scale=120.0, size=n_tr),
+        rng.normal(scale=180.0, size=n_tr),
+    ])
+    y_va = np.column_stack([
+        35.0 * x_va[:, 0] + rng.normal(scale=2.0, size=n_va),
+        rng.normal(scale=80.0, size=n_va),
+        rng.normal(scale=120.0, size=n_va),
+        rng.normal(scale=180.0, size=n_va),
+    ])
+    km = fit_right_censored_km_prior(
+        day_idx=np.arange(12),
+        settle_day_idx=np.arange(12),
+        is_locked=np.ones(12, dtype=bool),
+        cutoff_limit_ret_bp=np.zeros(12),
+        realized_ret_bp=np.full(12, -180.0),
+        board_labels=["深主板"] * 12,
+        fold_start_day_idx=20,
+    )
+    pkt = fit_predict_segments_fold(
+        model_slot="opening_anchor",
+        x_train=x_tr,
+        y_seg_train_bp=y_tr,
+        sigma_train_bp=np.full(n_tr, 30.0),
+        x_val=x_va,
+        y_seg_val_bp=y_va,
+        sigma_val_bp=np.full(n_va, 30.0),
+        day_val=np.repeat(np.arange(20), 10),
+        x_test=x_te,
+        sigma_test_bp=np.full(n_te, 30.0),
+        day_test=np.repeat(np.arange(6), 10),
+        km_prior=km,
+        test_board_labels=["深主板"] * n_te,
+        enforce_cross_sectional_demean=False,
+    )
+    assert pkt.segment_se_bp.shape == (n_te, 4)
+    assert pkt.cum_lcb_by_horizon_bp.shape == (n_te, 4)
+    assert int(np.sum(pkt.optimal_horizon_idx == 0)) >= n_te // 2
+
+    # 显式传入 optimal_gross_lcb_bp 与 M3 对齐
+    phi_tbl = _make_synthetic_phi_table()
+    ex_opt = select_microstructure_execution(
+        side=Side.BUY_FIRST,
+        board_code="00",
+        mid_px=20.0,
+        bid1_px=19.99,
+        ask1_px=20.00,
+        seg_lcb_bp=(40.0, -50.0, -50.0, -50.0),
+        hazard_prob=0.001,
+        expected_tail_loss_bp=180.0,
+        prior_sigma_bp=30.0,
+        phi_table=phi_tbl,
+        optimal_gross_lcb_bp=40.0,
+        force_active_sweep=True,
+    )
+    assert ex_opt.expected_net_edge_bp > 20.0
+
+    # 跨折动态 PIT 底仓权重：第 1 日仅持 code 1（卖先成交），第 2 日切换为仅持 code 2（code 1 卖先拒单、code 2 成交）
+    o_d1_c1 = LedgerIntentOrder(
+        order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=1,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    o_d2_c1 = LedgerIntentOrder(
+        order_id=2, date="2024-05-15", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=1,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    o_d2_c2 = LedgerIntentOrder(
+        order_id=3, date="2024-05-15", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=2,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    res_dyn = run_unified_t1_ledger(
+        orders=[o_d1_c1, o_d2_c1, o_d2_c2],
+        dates=["2024-05-14", "2024-05-15"],
+        base_weights={1: 1.0},
+        base_weights_by_date={"2024-05-14": {1: 1.0}, "2024-05-15": {2: 1.0}},
+        config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0),
+    )
+    assert [t.order_id for t in res_dyn.settled_trades] == [1, 3]
+    assert res_dyn.inventory_reject_count == 1
+    assert res_dyn.max_conservation_err_rmb < 1e-6
+
+    # 因果事前波动率无前视且落在合法区间
+    sig_out = compute_causal_stock_slot_sigma_bp(
+        np.array([20.0, 20.0, 20.0, 20.0, 20.0, 500.0]),
+        np.arange(6),
+        np.zeros(6, dtype=np.int64),
+        np.zeros(6, dtype=np.int64),
+        np.zeros(6, dtype=np.int64),
+    )
+    assert len(sig_out) == 6 and 8.0 <= float(sig_out[5]) <= 250.0
+    # 第 5 日的值不得受自身 500bp 影响（与把第 5 日改成 0bp 的结果一致）
+    sig_alt = compute_causal_stock_slot_sigma_bp(
+        np.array([20.0, 20.0, 20.0, 20.0, 20.0, 0.0]),
+        np.arange(6),
+        np.zeros(6, dtype=np.int64),
+        np.zeros(6, dtype=np.int64),
+        np.zeros(6, dtype=np.int64),
+    )
+    assert float(sig_out[5]) == pytest.approx(float(sig_alt[5]))
+

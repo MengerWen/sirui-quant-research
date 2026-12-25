@@ -56,27 +56,107 @@ def decompose_trait_and_surprise(
     n = len(v)
     trait = np.full(n, np.nan, dtype=np.float64)
     surprise = np.full(n, np.nan, dtype=np.float64)
+    if n == 0:
+        return trait, surprise
 
-    order = np.argsort(d, kind="mergesort")
-    hist: dict[tuple[int, int], list[tuple[int, float]]] = {}
-    for pos in order:
-        key = (int(c[pos]), int(s[pos]))
-        cur_d = int(d[pos])
-        buf = hist.get(key)
-        if buf:
-            # 仅保留严格早于今日且在 lookback_days 内的历史同槽观测
-            valid = [val for (dd, val) in buf if dd < cur_d and cur_d - dd <= lookback_days and math.isfinite(val)]
-            if len(valid) >= min_hist_days:
-                mu = float(np.mean(valid))
-                trait[pos] = mu
-                if math.isfinite(v[pos]):
-                    surprise[pos] = v[pos] - mu
-        if math.isfinite(v[pos]):
-            lst = hist.setdefault(key, [])
-            lst.append((cur_d, float(v[pos])))
-            if len(lst) > lookback_days + 2:
-                del lst[0]
+    d_uniq, d_inv = np.unique(d, return_inverse=True)
+    # 兼容任意整数槽号：通过复合键唯一映射到稠密分组索引 0..G-1
+    s_span = max(1, int(np.max(s) - np.min(s)) + 1)
+    s_off = int(np.min(s))
+    grp_key = c * (s_span + 1) + (s - s_off)
+    g_uniq, g_inv = np.unique(grp_key, return_inverse=True)
+    n_d = len(d_uniq)
+    n_g = len(g_uniq)
+
+    fin = np.isfinite(v)
+    if not np.any(fin):
+        return trait, surprise
+
+    day_sum = np.zeros((n_d, n_g), dtype=np.float64)
+    day_cnt = np.zeros((n_d, n_g), dtype=np.int32)
+    np.add.at(day_sum, (d_inv[fin], g_inv[fin]), v[fin])
+    np.add.at(day_cnt, (d_inv[fin], g_inv[fin]), 1)
+
+    p_sum = np.zeros((n_d + 1, n_g), dtype=np.float64)
+    p_cnt = np.zeros((n_d + 1, n_g), dtype=np.int32)
+    np.cumsum(day_sum, axis=0, out=p_sum[1:])
+    np.cumsum(day_cnt, axis=0, out=p_cnt[1:])
+
+    lo_idx = np.searchsorted(d_uniq, d_uniq - int(lookback_days), side="left")
+    win_cnt = p_cnt[d_inv, g_inv] - p_cnt[lo_idx[d_inv], g_inv]
+    win_sum = p_sum[d_inv, g_inv] - p_sum[lo_idx[d_inv], g_inv]
+    ok = win_cnt >= int(min_hist_days)
+    trait[ok] = win_sum[ok] / win_cnt[ok]
+    ok_sur = ok & fin
+    surprise[ok_sur] = v[ok_sur] - trait[ok_sur]
     return trait, surprise
+
+
+def compute_causal_stock_slot_sigma_bp(
+    seg0_ret_bp: np.ndarray,
+    day_idx: np.ndarray,
+    code_idx: np.ndarray,
+    slot_idx: np.ndarray,
+    board_id: np.ndarray,
+    *,
+    lookback_days: int = 20,
+    shrink_k: float = 5.0,
+) -> np.ndarray:
+    """严格因果（< T）计算过去 20 日同槽个股波动率 RMS，并向同板块同槽先验做经验贝叶斯收缩。"""
+    r = np.asarray(seg0_ret_bp, dtype=np.float64)
+    d = np.asarray(day_idx, dtype=np.int64)
+    c = np.asarray(code_idx, dtype=np.int64)
+    s = np.asarray(slot_idx, dtype=np.int64)
+    b = np.asarray(board_id, dtype=np.int64)
+    n = len(r)
+    if n == 0:
+        return np.empty(0, dtype=np.float64)
+
+    default_prior = np.where((b == 1) | (b == 3), 85.0, 50.0)
+    fin = np.isfinite(r)
+    sq = np.where(fin, np.clip(r, -500.0, 500.0) ** 2, 0.0)
+
+    d_uniq, d_inv = np.unique(d, return_inverse=True)
+    n_d = len(d_uniq)
+    lo_idx = np.searchsorted(d_uniq, d_uniq - int(lookback_days), side="left")
+
+    s_span = max(1, int(np.max(s) - np.min(s)) + 1)
+    s_off = int(np.min(s))
+
+    # 板块-槽先验 RMS（< T）
+    bs_key = b * (s_span + 1) + (s - s_off)
+    bs_uniq, bs_inv = np.unique(bs_key, return_inverse=True)
+    n_bs = len(bs_uniq)
+    bs_sq = np.zeros((n_d, n_bs), dtype=np.float64)
+    bs_cnt = np.zeros((n_d, n_bs), dtype=np.int32)
+    np.add.at(bs_sq, (d_inv[fin], bs_inv[fin]), sq[fin])
+    np.add.at(bs_cnt, (d_inv[fin], bs_inv[fin]), 1)
+    p_bs_sq = np.zeros((n_d + 1, n_bs), dtype=np.float64)
+    p_bs_cnt = np.zeros((n_d + 1, n_bs), dtype=np.int32)
+    np.cumsum(bs_sq, axis=0, out=p_bs_sq[1:])
+    np.cumsum(bs_cnt, axis=0, out=p_bs_cnt[1:])
+    w_bs_cnt = p_bs_cnt[d_inv, bs_inv] - p_bs_cnt[lo_idx[d_inv], bs_inv]
+    w_bs_sq = p_bs_sq[d_inv, bs_inv] - p_bs_sq[lo_idx[d_inv], bs_inv]
+    board_rms = np.where(w_bs_cnt >= 10, np.sqrt(np.maximum(0.0, w_bs_sq / np.maximum(1, w_bs_cnt))), default_prior)
+
+    # 个股-槽 RMS（< T）
+    cs_key = c * (s_span + 1) + (s - s_off)
+    cs_uniq, cs_inv = np.unique(cs_key, return_inverse=True)
+    n_cs = len(cs_uniq)
+    cs_sq = np.zeros((n_d, n_cs), dtype=np.float64)
+    cs_cnt = np.zeros((n_d, n_cs), dtype=np.int32)
+    np.add.at(cs_sq, (d_inv[fin], cs_inv[fin]), sq[fin])
+    np.add.at(cs_cnt, (d_inv[fin], cs_inv[fin]), 1)
+    p_cs_sq = np.zeros((n_d + 1, n_cs), dtype=np.float64)
+    p_cs_cnt = np.zeros((n_d + 1, n_cs), dtype=np.int32)
+    np.cumsum(cs_sq, axis=0, out=p_cs_sq[1:])
+    np.cumsum(cs_cnt, axis=0, out=p_cs_cnt[1:])
+    w_cs_cnt = (p_cs_cnt[d_inv, cs_inv] - p_cs_cnt[lo_idx[d_inv], cs_inv]).astype(np.float64)
+    w_cs_sq = p_cs_sq[d_inv, cs_inv] - p_cs_sq[lo_idx[d_inv], cs_inv]
+    stock_rms = np.where(w_cs_cnt > 0, np.sqrt(np.maximum(0.0, w_cs_sq / np.maximum(1.0, w_cs_cnt))), board_rms)
+
+    shrunk = (w_cs_cnt * stock_rms + float(shrink_k) * board_rms) / (w_cs_cnt + float(shrink_k))
+    return np.clip(shrunk, 8.0, 250.0)
 
 
 def compute_call_auction_two_seg_divergence(

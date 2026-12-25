@@ -200,6 +200,7 @@ def select_microstructure_execution(
     force_active_sweep: bool = False,
     fee_bp: float = FEE_ROUNDTRIP_BP,
     min_net_edge_bp: float = 0.0,
+    optimal_gross_lcb_bp: float | None = None,
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> ExecutionDecision:
     """根据四段纯中价收益、最小跳数负担与盘口宽度，在 100% 意图单分母下选择执行动作。"""
@@ -209,7 +210,7 @@ def select_microstructure_execution(
     eff_spread_bp = max(tau_bp, raw_spread_bp) + float(extra_tick_stress) * tau_bp
 
     s0, s1, s2, s3 = (float(x) for x in seg_lcb_bp)
-    total_gross_lcb = s0 + s1 + s2 + s3
+    total_gross_lcb = float(optimal_gross_lcb_bp) if optimal_gross_lcb_bp is not None else (s0 + s1 + s2 + s3)
     risk_cost_bp = max(0.0, float(hazard_prob)) * max(0.0, float(expected_tail_loss_bp))
 
     if phi_table is not None:

@@ -318,6 +318,7 @@ def run_unified_t1_ledger(
     dates: Sequence[str],
     base_weights: Mapping[int, float],
     config: PortfolioConfig,
+    base_weights_by_date: Mapping[str, Mapping[int, float]] | None = None,
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> LedgerRunResult:
     """统一单路径执行逐日逐笔 T+1 动态账簿结算与守恒断言。"""
@@ -345,9 +346,10 @@ def run_unified_t1_ledger(
         free_cash = base_free_cash
         reserved_cash = 0.0
         pending_cash_releases: list[tuple[int, float]] = []  # (release_ns, amount_rmb)
+        day_weights = base_weights_by_date.get(day, base_weights) if base_weights_by_date is not None else base_weights
         inv_map: dict[int, StockInventoryState] = {
             int(c): StockInventoryState(old_sellable_rmb=spot_total_rmb * float(w))
-            for c, w in base_weights.items()
+            for c, w in day_weights.items()
         }
         day_pnl_rmb = 0.0
         day_gross_rmb = 0.0

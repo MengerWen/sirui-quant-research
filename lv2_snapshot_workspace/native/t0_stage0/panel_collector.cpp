@@ -219,14 +219,17 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                        const std::vector<PanelStockInput>& inputs,
                        const std::vector<RefEtfInput>& ref_etfs,
                        const std::filesystem::path& out_bin_path,
-                       int threads, int sql_workers) {
+                       int threads, int sql_workers,
+                       bool open093505_only = false) {
     const auto started = Time::now();
 
     Metrics etf_metrics{};
     U etf_rows_loaded = 0;
-    const EtfRefContext etf_ctx = load_etf_reference_context(
-        gateway, day, ref_etfs, std::max(1, std::min(4, threads)), etf_metrics, etf_rows_loaded);
-    const EtfRefContext* etf_ptr = ref_etfs.empty() ? nullptr : &etf_ctx;
+    const EtfRefContext etf_ctx = open093505_only
+        ? EtfRefContext{}
+        : load_etf_reference_context(
+              gateway, day, ref_etfs, std::max(1, std::min(4, threads)), etf_metrics, etf_rows_loaded);
+    const EtfRefContext* etf_ptr = (!open093505_only && !ref_etfs.empty()) ? &etf_ctx : nullptr;
 
     std::vector<Stock> stocks;
     stocks.reserve(inputs.size());
@@ -235,7 +238,9 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
 
     std::vector<std::pair<std::size_t, std::size_t>> batches;
     for (std::size_t offset = 0; offset < full_pool.size();) {
-        const auto n = width(full_pool.subspan(offset), "snapshot_panel");
+        const auto n = open093505_only
+            ? std::min<std::size_t>(512, full_pool.size() - offset)
+            : width(full_pool.subspan(offset), "snapshot_panel");
         batches.emplace_back(offset, n);
         offset += n;
     }
@@ -247,7 +252,9 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
     std::atomic_bool stopped{};
     const int lanes = std::max(1, std::min(sql_workers, threads));
     const int workers = std::max(1, std::min(8, threads / lanes));
-    constexpr std::size_t reserve_extra = (SchemaVer == 4) ? 96 : ((SchemaVer == 3) ? 22 : 12);
+    constexpr std::size_t reserve_extra = (SchemaVer >= 4) ? 96 : ((SchemaVer == 3) ? 22 : 12);
+    const int win_from_s = open093505_only ? (9 * 3600 + 34 * 60 + 45) : static_cast<int>(panel_fetch_start / sec);
+    const int win_to_s = open093505_only ? (9 * 3600 + 35 * 60 + 30) : static_cast<int>(pm_auction_ns / sec);
 
     auto run_reduce_batch = [&](std::size_t base_off, std::size_t count,
                                 Buffers<PanelSnapshot> snap_bufs, int red_workers) -> double {
@@ -260,13 +267,29 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                 const std::size_t g_idx = base_off + i;
                 const auto& inp = inputs[g_idx];
                 bool effective_halted = inp.halted;
-                if (snap_bufs[i].empty() && inp.stock.trades > 0) {
+                if (!open093505_only && snap_bufs[i].empty() && inp.stock.trades > 0) {
                     ++per_stock_diag[g_idx].missing_snapshot_positive_l1_stocks;
                     effective_halted = true;
                 }
                 auto& out_vec = per_stock_rows[g_idx];
-                out_vec.reserve(n_decision_cutoffs + reserve_extra);
-                if constexpr (SchemaVer == 4) {
+                out_vec.reserve((SchemaVer >= 5 ? n_decision_cutoffs_v5 : n_decision_cutoffs) + reserve_extra);
+                if constexpr (SchemaVer == 5) {
+                    extract_stock_panel_v5(inp.stock, static_cast<std::uint32_t>(g_idx),
+                                           effective_halted, snap_bufs[i],
+                                           out_vec, per_stock_diag[g_idx],
+                                           etf_ptr, inp.sector_etf, &inp.priors);
+                    if (open093505_only) {
+                        std::vector<RowT> kept;
+                        kept.reserve(1);
+                        for (const auto& r : out_vec) {
+                            if (r.decision_at_ns == open5m_timely_cutoff_ns && r.trigger_kind == trig_grid) {
+                                kept.push_back(r);
+                                break;
+                            }
+                        }
+                        out_vec.swap(kept);
+                    }
+                } else if constexpr (SchemaVer == 4) {
                     extract_stock_panel_v4(inp.stock, static_cast<std::uint32_t>(g_idx),
                                            effective_halted, snap_bufs[i],
                                            out_vec, per_stock_diag[g_idx],
@@ -311,8 +334,7 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
                 // and excludes 14:57-15:00 closing call auction frames completely.
                 load<PanelSnapshot>(gateway, day, "snapshot_panel", sub_pool,
                                     std::span(snap_bufs), m, load_workers,
-                                    static_cast<int>(panel_fetch_start / sec),
-                                    static_cast<int>(pm_auction_ns / sec));
+                                    win_from_s, win_to_s);
 
                 if (overlap_reduce) {
                     if (pending_reduce.valid()) m.reduce_s += pending_reduce.get();
@@ -346,9 +368,14 @@ Json collect_day_panel(const doris::ResearchGateway& gateway, const std::string&
         add_diag(total_diag, per_stock_diag[i]);
         total_rows += per_stock_rows[i].size();
     }
-    require(total_rows >= full_pool.size() * n_decision_cutoffs, "missing fixed grid rows");
-    require(total_diag.missing_snapshot_positive_l1_stocks <= 10,
-            "too many stocks with positive L1 trades missing snapshot stream");
+    if (open093505_only) {
+        require(total_rows == full_pool.size(), "open093505_only must emit exactly one row per stock");
+    } else {
+        const std::size_t min_grid = (SchemaVer >= 5) ? n_decision_cutoffs_v5 : n_decision_cutoffs;
+        require(total_rows >= full_pool.size() * min_grid, "missing fixed grid rows");
+        require(total_diag.missing_snapshot_positive_l1_stocks <= 10,
+                "too many stocks with positive L1 trades missing snapshot stream");
+    }
     require(total_diag.max_cont_exec_e_ns < pm_auction_ns, "continuous exec frame reached 14:57:00");
     require(total_diag.max_next_snap_e_ns < pm_auction_ns, "next_snap frame reached 14:57:00");
 
@@ -436,8 +463,16 @@ int main(int argc, char** argv) {
     using namespace t0;
     try {
         int schema_ver = 2;
+        bool open093505_only = false;
         int argi = 1;
-        if (argc > 1 && std::string(argv[1]) == "--v4") {
+        if (argc > 1 && std::string(argv[1]) == "--v5-open093505") {
+            schema_ver = 5;
+            open093505_only = true;
+            ++argi;
+        } else if (argc > 1 && std::string(argv[1]) == "--v5") {
+            schema_ver = 5;
+            ++argi;
+        } else if (argc > 1 && std::string(argv[1]) == "--v4") {
             schema_ver = 4;
             ++argi;
         } else if (argc > 1 && std::string(argv[1]) == "--v3") {
@@ -445,7 +480,7 @@ int main(int argc, char** argv) {
             ++argi;
         }
         require(argc - argi == 2 || argc - argi == 3,
-                "usage: collect_fullday_snapshot_panel [--v3|--v4] THREADS OUT_BIN [PREPARED_MYSQL] < request.json");
+                "usage: collect_fullday_snapshot_panel [--v3|--v4|--v5|--v5-open093505] THREADS OUT_BIN [PREPARED_MYSQL] < request.json");
         const int threads = static_cast<int>(integer(argv[argi]));
         require(threads == 1 || threads == 2 || threads == 4 || threads == 6 ||
                 threads == 8 || threads == 12 || threads == 16,
@@ -468,11 +503,13 @@ int main(int argc, char** argv) {
         const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json",
                                              sql_workers, prepared);
         const auto receipt =
-            (schema_ver == 4)
-                ? collect_day_panel<PanelRowV4, 4>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers)
-                : ((schema_ver == 3)
-                       ? collect_day_panel<PanelRowV3, 3>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers)
-                       : collect_day_panel<PanelRow, 2>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers));
+            (schema_ver == 5)
+                ? collect_day_panel<PanelRowV4, 5>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers, open093505_only)
+                : ((schema_ver == 4)
+                       ? collect_day_panel<PanelRowV4, 4>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers)
+                       : ((schema_ver == 3)
+                              ? collect_day_panel<PanelRowV3, 3>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers)
+                              : collect_day_panel<PanelRow, 2>(gateway, day, inputs, ref_etfs, out_bin, threads, sql_workers)));
         std::cout << receipt.dump() << '\n';
         require(bool(std::cout), "failed writing panel collector receipt");
         return 0;

@@ -55,12 +55,12 @@ class PostSelectionShrinkageModel:
     z_eff: float
     active: bool
 
-    def predict_mean_and_lcb(
+    def predict_mean_se_and_lcb(
         self,
         raw_pred_bp: np.ndarray,
         *,
         runtime_ledger: RuntimeInvocationLedger | None = None,
-    ) -> tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         arr = np.asarray(raw_pred_bp, dtype=np.float64)
         mu = self.intercept + self.slope * arr
         if len(self.bucket_edges) > 0 and len(self.bucket_se_daily) > 0:
@@ -74,6 +74,15 @@ class PostSelectionShrinkageModel:
             for v in np.ravel(lcb)[: min(64, lcb.size)]:
                 runtime_ledger.record("post_selection_shrinkage", float(v))
             runtime_ledger.record("bellman_segment_lcb", float(np.nanmedian(lcb)) if lcb.size else 0.0)
+        return mu, se_vec, lcb
+
+    def predict_mean_and_lcb(
+        self,
+        raw_pred_bp: np.ndarray,
+        *,
+        runtime_ledger: RuntimeInvocationLedger | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        mu, _se_vec, lcb = self.predict_mean_se_and_lcb(raw_pred_bp, runtime_ledger=runtime_ledger)
         return mu, lcb
 
 
@@ -107,11 +116,14 @@ class PredictionPacket:
     segment_lcb_bp: np.ndarray  # [N, 4]
     hazard_prob: np.ndarray  # [N] 涨跌停锁死概率
     expected_tail_loss_bp: np.ndarray  # [N] 右删失 KM 条件额外尾损
-    total_gross_lcb_bp: np.ndarray  # [N] 四段累加净方向下界（未扣执行成本与税费）
+    total_gross_lcb_bp: np.ndarray  # [N] 最优累积期权下界（未扣执行成本与税费）
     cs_rank_pct: np.ndarray  # [N] 当日截面分位 (0..1, 1 为最优)
     z_eff_by_seg: dict[str, float]
     post_selection_audits: dict[str, dict[str, Any]]
     km_prior: RightCensoredKMPrior
+    segment_se_bp: np.ndarray = None  # type: ignore[assignment]  # [N, 4]
+    cum_lcb_by_horizon_bp: np.ndarray = None  # type: ignore[assignment]  # [N, 4]
+    optimal_horizon_idx: np.ndarray = None  # type: ignore[assignment]  # [N] in {0,1,2,3}
 
 
 def compute_newey_west_se(daily_series: np.ndarray, *, max_lag: int = 5) -> float:
@@ -484,6 +496,7 @@ def fit_predict_segments_fold(
     """在单折上独立拟合四段无重叠纯中价特质收益预测与事后收缩校准（默认强制截面去均值）。"""
     n_test = x_test.shape[0]
     seg_mu = np.zeros((n_test, 4), dtype=np.float64)
+    seg_se = np.zeros((n_test, 4), dtype=np.float64)
     seg_lcb = np.zeros((n_test, 4), dtype=np.float64)
     z_map: dict[str, float] = {}
     audits: dict[str, dict[str, Any]] = {}
@@ -532,8 +545,9 @@ def fit_predict_segments_fold(
         cal = fit_post_selection_shrinkage(
             pred_va_bp, y_va_bp, day_val, alpha_family=0.05, n_comparisons=4
         )
-        mu_te, lcb_te = cal.predict_mean_and_lcb(pred_te_bp, runtime_ledger=runtime_ledger)
+        mu_te, se_te, lcb_te = cal.predict_mean_se_and_lcb(pred_te_bp, runtime_ledger=runtime_ledger)
         seg_mu[:, seg_i] = mu_te
+        seg_se[:, seg_i] = se_te
         seg_lcb[:, seg_i] = lcb_te
         z_map[seg_name] = float(cal.z_eff)
         audits[seg_name] = {
@@ -546,7 +560,13 @@ def fit_predict_segments_fold(
             "n_clusters": int(ridge.n_clusters),
         }
 
-    total_lcb = np.sum(seg_lcb, axis=1)
+    # 方差可加累积下置信界：对四段无重叠增量按 RSS 叠加标准误，严禁简单累加单段 SE 或截零
+    cum_mu = np.cumsum(seg_mu, axis=1)
+    cum_se = np.sqrt(np.cumsum(seg_se ** 2, axis=1))
+    z_vec = np.array([z_map[nm] for nm in SEGMENT_NAMES], dtype=np.float64)
+    cum_lcb = cum_mu - cum_se * z_vec[None, :]
+    opt_h = np.argmax(cum_lcb, axis=1).astype(np.int64) if n_test > 0 else np.empty(0, dtype=np.int64)
+    total_lcb = cum_lcb[np.arange(n_test), opt_h] if n_test > 0 else np.empty(0, dtype=np.float64)
     haz = (
         np.clip(np.asarray(hazard_test_prob, dtype=np.float64), 0.0, 1.0)
         if hazard_test_prob is not None
@@ -568,4 +588,7 @@ def fit_predict_segments_fold(
         z_eff_by_seg=z_map,
         post_selection_audits=audits,
         km_prior=km_prior,
+        segment_se_bp=seg_se,
+        cum_lcb_by_horizon_bp=cum_lcb,
+        optimal_horizon_idx=opt_h,
     )
