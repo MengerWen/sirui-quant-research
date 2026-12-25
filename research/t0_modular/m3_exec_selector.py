@@ -129,7 +129,7 @@ def load_strict_v2_phi_table(path_or_dir: str | Path) -> StratifiedPhiTable:
         elif isinstance(ev, Mapping) and "q33" in ev and "q67" in ev:
             edges_map[str(bk)] = (float(ev["q33"]), float(ev["q67"]))
 
-    n_obs = int(sp.get("n_obs", doc.get("n_obs", 0)))
+    n_obs = int(sp.get("n_obs") or sp.get("n_obs_total") or doc.get("n_obs") or 0)
     clip_r = sp.get("clip_range")
     clip_pair = (float(clip_r[0]), float(clip_r[1])) if isinstance(clip_r, (list, tuple)) and len(clip_r) == 2 else (0.1, 1.0)
     return StratifiedPhiTable(
