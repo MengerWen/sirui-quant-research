@@ -712,3 +712,65 @@ def test_audit_regressions_netting_split_locked_freeze_passive_and_nan_ridge() -
     np.testing.assert_array_equal(pkt_sliced.total_gross_lcb_bp, pkt_idx.total_gross_lcb_bp)
     np.testing.assert_array_equal(pkt_sliced.optimal_horizon_idx, pkt_idx.optimal_horizon_idx)
 
+
+def test_exit_lock_bit_polarity_and_passive_queue_calibration() -> None:
+    """Exit-lock bits follow position exit direction, and flat unchanged quotes do not peg passive p_fill."""
+    from research.t0_modular.run_modular_dev_experiments import (
+        _calibrate_passive_fold,
+        detect_position_exit_locks,
+    )
+    from research.t0_track_b.panel_v2_schema import exit_next_buy_bit, exit_next_sell_bit
+
+    # Row 0: limit-UP (ask=0, bid=12.0, C++ sets exit_next_buy_bit(1) = cannot BUY)
+    #   -> BUY_FIRST exit (sell into BID) is UNLOCKED; SELL_FIRST exit (buy from ASK) is LOCKED.
+    # Row 1: limit-DOWN (bid=0, ask=8.0, C++ sets exit_next_sell_bit(1) = cannot SELL)
+    #   -> BUY_FIRST exit (sell into BID) is LOCKED; SELL_FIRST exit (buy from ASK) is UNLOCKED.
+    # Row 2: bit-only limit-UP check (two-sided quotes finite, only exit_next_buy_bit(1) set)
+    # Row 3: bit-only limit-DOWN check (two-sided quotes finite, only exit_next_sell_bit(1) set)
+    vb = np.array([True, True, True, True], dtype=bool)
+    elf = np.array(
+        [
+            exit_next_buy_bit(1),
+            exit_next_sell_bit(1),
+            exit_next_buy_bit(1),
+            exit_next_sell_bit(1),
+        ],
+        dtype=np.uint32,
+    )
+    has_lim = np.array([True, True, True, True], dtype=bool)
+    lu = np.array([12.0, 12.0, 12.0, 12.0], dtype=np.float64)
+    ld = np.array([8.0, 8.0, 8.0, 8.0], dtype=np.float64)
+    e5_b = np.array([12.0, 0.0, 10.0, 10.0], dtype=np.float64)
+    e5_a = np.array([0.0, 8.0, 10.01, 10.01], dtype=np.float64)
+    ok_b = np.full(4, 10.0, dtype=np.float64)
+    ok_a = np.full(4, 10.01, dtype=np.float64)
+
+    lock_buy_first, lock_sell_first = detect_position_exit_locks(
+        valid_book=vb,
+        exit_lock_flags=elf,
+        has_limits=has_lim,
+        ld_px=ld,
+        lu_px=lu,
+        exit_bids=(e5_b, ok_b, ok_b, ok_b),
+        exit_asks=(e5_a, ok_a, ok_a, ok_a),
+    )
+    assert not bool(lock_buy_first[0, 0]) and bool(lock_sell_first[0, 0])
+    assert bool(lock_buy_first[0, 1]) and not bool(lock_sell_first[0, 1])
+    assert not bool(lock_buy_first[0, 2]) and bool(lock_sell_first[0, 2])
+    assert bool(lock_buy_first[0, 3]) and not bool(lock_sell_first[0, 3])
+
+    # Flat unchanged 1-tick quotes with low turnover vs deep resting book must NOT peg fill_rate_1tick near 0.85-0.90
+    n = 300
+    cal = _calibrate_passive_fold(
+        tr_idx=np.arange(n, dtype=np.int64),
+        bid1=np.full(n, 10.00, dtype=np.float32),
+        ask1=np.full(n, 10.01, dtype=np.float32),
+        en_buy_px=np.full(n, 10.01, dtype=np.float32),
+        en_sell_px=np.full(n, 10.00, dtype=np.float32),
+        prior_sigma=np.full(n, 20.0, dtype=np.float32),
+        t1m_rmb=np.full(n, 100_000.0, dtype=np.float32),
+        d10_bid_rmb=np.full(n, 4_000_000.0, dtype=np.float32),
+        d10_ask_rmb=np.full(n, 4_000_000.0, dtype=np.float32),
+    )
+    assert cal.fill_rate_1tick < 0.25
+

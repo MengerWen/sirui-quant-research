@@ -106,9 +106,12 @@ from research.t0_modular.track_a_factor_factory import (
     unbind_multiplicative_factors,
 )
 from research.t0_track_b.panel_v2_schema import (
+    CLOSE_1456_NEXT_BUY_BIT,
+    CLOSE_1456_NEXT_SELL_BIT,
     CUTOFF_L2_FEATURE_COLS,
     FLAG_ENTRY_NEXT_BUY_LOCKED,
     FLAG_ENTRY_NEXT_SELL_LOCKED,
+    FLAG_IS_ST,
     exit_next_buy_bit,
     exit_next_sell_bit,
 )
@@ -144,12 +147,21 @@ DEFAULT_PHI_V2_PATH = Path(
 )
 DEFAULT_OPEN093505_CACHE_DIR = Path("/tmp/wenjie-t0fp-clean-modular-out/open093505_v5_cache")
 
-# C++ close_1456_next lock bits from panel.hpp (26/27).
-_CLOSE_1456_NEXT_BUY_BIT = 1 << 26
-_CLOSE_1456_NEXT_SELL_BIT = 1 << 27
 _V4_HORIZON_MAP = (1, 2, 4, 5)  # 0->5m(v4:1), 1->15m(v4:2), 2->60m(v4:4), 3->close_1456(v4:5)
-_EXIT_LOCK_BUY_BITS = (exit_next_buy_bit(1), exit_next_buy_bit(2), exit_next_buy_bit(4), _CLOSE_1456_NEXT_BUY_BIT)
-_EXIT_LOCK_SELL_BITS = (exit_next_sell_bit(1), exit_next_sell_bit(2), exit_next_sell_bit(4), _CLOSE_1456_NEXT_SELL_BIT)
+# Exiting BUY_FIRST (long) sells into BID -> blocked when SELL is locked (empty BID / limit-down)
+_LONG_EXIT_SELL_LOCK_BITS = (
+    exit_next_sell_bit(1),
+    exit_next_sell_bit(2),
+    exit_next_sell_bit(4),
+    CLOSE_1456_NEXT_SELL_BIT,
+)
+# Exiting SELL_FIRST (short) buys from ASK -> blocked when BUY is locked (empty ASK / limit-up)
+_SHORT_EXIT_BUY_LOCK_BITS = (
+    exit_next_buy_bit(1),
+    exit_next_buy_bit(2),
+    exit_next_buy_bit(4),
+    CLOSE_1456_NEXT_BUY_BIT,
+)
 
 KEEP_GRID_TIMES_NS = frozenset({
     34_500_000_000_000,  # 09:35:00
@@ -650,7 +662,7 @@ def _load_single_market_full(
             next_cid_map["XSHG"] = cid + 1
 
     # 4. 单块预分配 x_buf（仅在偶发超出时扩充，彻底消除 day_x_slices 与 x_full 并存双倍峰值）
-    init_cap = max(65_536, len(dates) * (35_000 if mkt == "XSHE" else 28_200))
+    init_cap = max(65_536, len(dates) * (36_000 if mkt == "XSHE" else 28_800))
     x_buf = np.empty((init_cap, n_total_cols), dtype=np.float32)
     cur_row = 0
 
@@ -774,6 +786,10 @@ def _load_single_market_full(
                 flags_tot = np.empty(n_tot, dtype=np.uint8)
                 flags_tot[:n_sub] = flags_sub
                 flags_tot[n_sub:] = sc_arrs["state_flags"].astype(np.uint8, copy=False)
+                for j, cs in enumerate(sc_codes):
+                    ri35 = row_3500_by_code.get(cs)
+                    if ri35 is not None and (int(flags_sub[ri35]) & FLAG_IS_ST):
+                        flags_tot[n_sub + j] |= np.uint8(FLAG_IS_ST)
                 elf_tot = np.empty(n_tot, dtype=np.uint32)
                 elf_tot[:n_sub] = elf_sub
                 elf_tot[n_sub:] = sc_arrs["exit_lock_flags"].astype(np.uint32, copy=False)
@@ -882,7 +898,7 @@ def _load_single_market_full(
 
                 # 按需动态扩容单块 x_buf（常态下零 realloc）
                 if cur_row + n_tot > x_buf.shape[0]:
-                    new_cap = max(cur_row + n_tot, int(x_buf.shape[0] * 1.25))
+                    new_cap = max(cur_row + n_tot, int(x_buf.shape[0] * 1.08))
                     new_buf = np.empty((new_cap, n_total_cols), dtype=np.float32)
                     new_buf[:cur_row] = x_buf[:cur_row]
                     x_buf = new_buf
@@ -1138,6 +1154,54 @@ def _load_single_market_full(
     return out
 
 
+def detect_position_exit_locks(
+    *,
+    valid_book: np.ndarray,
+    exit_lock_flags: np.ndarray,
+    has_limits: np.ndarray,
+    ld_px: np.ndarray,
+    lu_px: np.ndarray,
+    exit_bids: Sequence[np.ndarray],
+    exit_asks: Sequence[np.ndarray],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return (lock_buy_first_h, lock_sell_first_h) exit-lock masks across the 4 horizons.
+
+    Exiting a BUY_FIRST (long) position sells into the BID, so it is blocked by
+    SELL-lock bits (empty BID / limit-down). Exiting a SELL_FIRST (short) position
+    buys from the ASK, so it is blocked by BUY-lock bits (empty ASK / limit-up).
+    """
+    vb = np.asarray(valid_book, dtype=bool)
+    elf = np.asarray(exit_lock_flags, dtype=np.uint32)
+    hl = np.asarray(has_limits, dtype=bool)
+    ld = np.asarray(ld_px, dtype=np.float64)
+    lu = np.asarray(lu_px, dtype=np.float64)
+
+    lock_buy_first_rows: list[np.ndarray] = []
+    lock_sell_first_rows: list[np.ndarray] = []
+    for h_i in range(4):
+        b_arr = np.asarray(exit_bids[h_i], dtype=np.float64)
+        a_arr = np.asarray(exit_asks[h_i], dtype=np.float64)
+        lock_buy_first_rows.append(
+            vb
+            & (
+                ((elf & np.uint32(_LONG_EXIT_SELL_LOCK_BITS[h_i])) != 0)
+                | (~np.isfinite(b_arr))
+                | (b_arr <= 0.0)
+                | (hl & (b_arr <= ld + 1e-4))
+            )
+        )
+        lock_sell_first_rows.append(
+            vb
+            & (
+                ((elf & np.uint32(_SHORT_EXIT_BUY_LOCK_BITS[h_i])) != 0)
+                | (~np.isfinite(a_arr))
+                | (a_arr <= 0.0)
+                | (hl & (a_arr >= lu - 1e-4))
+            )
+        )
+    return np.vstack(lock_buy_first_rows), np.vstack(lock_sell_first_rows)
+
+
 def _calibrate_passive_fold(
     *,
     tr_idx: np.ndarray,
@@ -1146,27 +1210,62 @@ def _calibrate_passive_fold(
     en_buy_px: np.ndarray,
     en_sell_px: np.ndarray,
     prior_sigma: np.ndarray,
+    t1m_rmb: np.ndarray,
+    d10_bid_rmb: np.ndarray,
+    d10_ask_rmb: np.ndarray,
 ) -> PassiveExecutionCalibration:
-    """严格基于训练折（< va_lo）真实 t0+3s 挂单成交触达率与逆向漂移标定被动挂单参数。"""
+    """Strictly causal (< va_lo) passive fill calibration combining price-through and 3s queue depletion."""
     b1_tr = bid1[tr_idx].astype(np.float64)
     a1_tr = ask1[tr_idx].astype(np.float64)
     eb_tr = en_buy_px[tr_idx].astype(np.float64)
     es_tr = en_sell_px[tr_idx].astype(np.float64)
     sp_ticks = (a1_tr - b1_tr) / 0.01
-    b_fill = np.isfinite(es_tr) & np.isfinite(b1_tr) & (b1_tr > 0) & (es_tr <= b1_tr + 1e-4)
-    s_fill = np.isfinite(eb_tr) & np.isfinite(a1_tr) & (a1_tr > 0) & (eb_tr >= a1_tr - 1e-4)
-    touch = 0.5 * (b_fill.astype(np.float64) + s_fill.astype(np.float64))
+
+    # Definite price-through fills over the next 3s snapshot
+    b_thru = (
+        np.isfinite(b1_tr)
+        & (b1_tr > 0)
+        & (
+            (np.isfinite(eb_tr) & (eb_tr > 0) & (eb_tr <= b1_tr + 1e-4))
+            | (np.isfinite(es_tr) & (es_tr > 0) & (es_tr < b1_tr - 1e-4))
+        )
+    )
+    s_thru = (
+        np.isfinite(a1_tr)
+        & (a1_tr > 0)
+        & (
+            (np.isfinite(es_tr) & (es_tr > 0) & (es_tr >= a1_tr - 1e-4))
+            | (np.isfinite(eb_tr) & (eb_tr > 0) & (eb_tr > a1_tr + 1e-4))
+        )
+    )
+    # Unchanged-quote 3s back-of-queue depletion probability
+    t3s = np.maximum(0.0, np.nan_to_num(t1m_rmb[tr_idx].astype(np.float64), nan=0.0)) / 20.0
+    q_buy = np.clip(
+        t3s / np.maximum(50_000.0, 0.25 * np.maximum(0.0, np.nan_to_num(d10_bid_rmb[tr_idx].astype(np.float64), nan=0.0))),
+        0.05,
+        0.60,
+    )
+    q_sell = np.clip(
+        t3s / np.maximum(50_000.0, 0.25 * np.maximum(0.0, np.nan_to_num(d10_ask_rmb[tr_idx].astype(np.float64), nan=0.0))),
+        0.05,
+        0.60,
+    )
+    b_same = (~b_thru) & np.isfinite(es_tr) & np.isfinite(b1_tr) & (b1_tr > 0) & (np.abs(es_tr - b1_tr) <= 1e-4)
+    s_same = (~s_thru) & np.isfinite(eb_tr) & np.isfinite(a1_tr) & (a1_tr > 0) & (np.abs(eb_tr - a1_tr) <= 1e-4)
+    b_prob = np.where(b_thru, 1.0, np.where(b_same, q_buy, 0.0))
+    s_prob = np.where(s_thru, 1.0, np.where(s_same, q_sell, 0.0))
+    touch = 0.5 * (b_prob + s_prob)
 
     def _rate(mask: np.ndarray, fb: float) -> float:
         if int(np.sum(mask)) < 200:
             return fb
-        return float(np.clip(np.mean(touch[mask]), 0.25, 0.90))
+        return float(np.clip(np.mean(touch[mask]), 0.15, 0.85))
 
-    r1 = _rate(sp_ticks <= 1.25, 0.72)
-    r2 = _rate((sp_ticks > 1.25) & (sp_ticks <= 2.5), 0.58)
-    rw = _rate(sp_ticks > 2.5, 0.44)
-    # 未触达时的逆向移动相对事前波动率系数
-    miss_buy = (~b_fill) & np.isfinite(eb_tr) & (eb_tr > 0) & (b1_tr > 0)
+    r1 = _rate(sp_ticks <= 1.25, 0.50)
+    r2 = _rate((sp_ticks > 1.25) & (sp_ticks <= 2.5), 0.38)
+    rw = _rate(sp_ticks > 2.5, 0.28)
+    # Adverse move relative to prior volatility when resting order fails to fill
+    miss_buy = (b_prob < 0.5) & np.isfinite(eb_tr) & (eb_tr > 0) & (b1_tr > 0)
     if int(np.sum(miss_buy)) >= 200:
         adv_bp = np.maximum(0.0, (eb_tr[miss_buy] / b1_tr[miss_buy] - 1.0) * 1e4)
         sig_s = np.maximum(8.0, np.minimum(120.0, prior_sigma[tr_idx][miss_buy].astype(np.float64) * 0.25))
@@ -1203,25 +1302,15 @@ def _fit_market_specs_parallel(
     prior_sigma = data["prior_sigma_bp"]
     base_valid_book = data["valid_book"]
 
-    # 真实锁板检测：同时核验 C++ exit_lock_flags 位与盘口空侧/触板价
-    def _lk_buy(b_arr: np.ndarray, bit: int) -> np.ndarray:
-        return base_valid_book & (((elf & bit) != 0) | (~np.isfinite(b_arr)) | (b_arr <= 0.0) | (has_lim & (b_arr <= ld_px + 1e-4)))
-
-    def _lk_sell(a_arr: np.ndarray, bit: int) -> np.ndarray:
-        return base_valid_book & (((elf & bit) != 0) | (~np.isfinite(a_arr)) | (a_arr <= 0.0) | (has_lim & (a_arr >= lu_px - 1e-4)))
-
-    lock_buy_h = np.vstack([
-        _lk_buy(data["exit5_bid"], _EXIT_LOCK_BUY_BITS[0]),
-        _lk_buy(data["exit15_bid"], _EXIT_LOCK_BUY_BITS[1]),
-        _lk_buy(data["exit60_bid"], _EXIT_LOCK_BUY_BITS[2]),
-        _lk_buy(data["close_bid"], _EXIT_LOCK_BUY_BITS[3]),
-    ])
-    lock_sell_h = np.vstack([
-        _lk_sell(data["exit5_ask"], _EXIT_LOCK_SELL_BITS[0]),
-        _lk_sell(data["exit15_ask"], _EXIT_LOCK_SELL_BITS[1]),
-        _lk_sell(data["exit60_ask"], _EXIT_LOCK_SELL_BITS[2]),
-        _lk_sell(data["close_ask"], _EXIT_LOCK_SELL_BITS[3]),
-    ])
+    lock_buy_h, lock_sell_h = detect_position_exit_locks(
+        valid_book=base_valid_book,
+        exit_lock_flags=elf,
+        has_limits=has_lim,
+        ld_px=ld_px,
+        lu_px=lu_px,
+        exit_bids=(data["exit5_bid"], data["exit15_bid"], data["exit60_bid"], data["close_bid"]),
+        exit_asks=(data["exit5_ask"], data["exit15_ask"], data["exit60_ask"], data["close_ask"]),
+    )
     lock_buy_any = lock_buy_h[2] | lock_buy_h[3]
     lock_sell_any = lock_sell_h[2] | lock_sell_h[3]
     tr_fin_seg = np.all(np.isfinite(log_seg_ret), axis=1)
@@ -1349,6 +1438,9 @@ def _fit_market_specs_parallel(
             en_buy_px=data["en_buy_px"],
             en_sell_px=data["en_sell_px"],
             prior_sigma=prior_sigma,
+            t1m_rmb=data["turnover_1m"],
+            d10_bid_rmb=data["d10_bid_rmb"],
+            d10_ask_rmb=data["d10_ask_rmb"],
         )
 
         cap_rows: list[tuple[int, float, float, float, float, int]] = []
@@ -2113,7 +2205,7 @@ def main() -> None:
     }
 
     non_const_req = ["stratified_phi_table"]
-    if len(set(round(v, 4) for v in rt_ledger.samples.get("km_right_censored_hazard", []))) >= 2:
+    if args.mode in ("l0_30d", "full425d"):
         non_const_req.append("km_right_censored_hazard")
     rt_ledger.assert_active(
         ["stratified_phi_table", "post_selection_shrinkage", "km_right_censored_hazard", "bellman_segment_lcb"],

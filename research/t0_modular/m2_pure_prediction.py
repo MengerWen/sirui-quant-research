@@ -41,7 +41,7 @@ class GroupWeightedRidgeModel:
         x: np.ndarray,
         *,
         row_idx: np.ndarray | None = None,
-        chunk_rows: int = 16_384,
+        chunk_rows: int = 2_048,
     ) -> np.ndarray:
         """分块 float32 预测并将缺失值按有限列均值插补（z=0），支持 row_idx 零拷贝读取。"""
         idx_arr = None if row_idx is None else np.asarray(row_idx, dtype=np.int64)
@@ -326,7 +326,7 @@ def _compute_nan_aware_stats_chunked(
     x: np.ndarray,
     ok_idx: np.ndarray,
     *,
-    chunk_rows: int = 16_384,
+    chunk_rows: int = 2_048,
 ) -> tuple[np.ndarray, np.ndarray]:
     """分块仅用有限观测统计列均值与标准差，避免缺失值补零拉偏标准化参数。"""
     f = x.shape[1]
@@ -370,7 +370,7 @@ def fit_group_weighted_ridge(
     row_idx: np.ndarray | None = None,
     alpha_base: float = 10.0,
     corr_threshold: float = 0.90,
-    chunk_rows: int = 16_384,
+    chunk_rows: int = 2_048,
 ) -> GroupWeightedRidgeModel:
     """分块全量拟合组加权岭回归：仅按有限值标准化，同簇 k 个克隆各加 k * alpha_base 惩罚。"""
     y = np.asarray(y_train, dtype=np.float64)
@@ -430,7 +430,7 @@ def fit_group_weighted_ridge_multi(
     row_idx: np.ndarray | None = None,
     alpha_base: float = 10.0,
     corr_threshold: float = 0.90,
-    chunk_rows: int = 16_384,
+    chunk_rows: int = 2_048,
 ) -> list[GroupWeightedRidgeModel]:
     """一次流式扫描共享 Gram 矩阵同时拟合全部 K 个目标列（内存 O(F^2)，速度提升 K 倍）。"""
     ym = np.asarray(y_train_2d, dtype=np.float64)
