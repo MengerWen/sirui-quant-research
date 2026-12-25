@@ -615,37 +615,41 @@ def _select_clusters_no_clone(
     if p == 0:
         return [], {"input_features": 0, "admitted_count": 0, "cluster_count": 0}
     n_c = Z_core.shape[0]
-    if n_c > max_corr_sample_rows:
-        step = max(1, n_c // max_corr_sample_rows)
-        sub_Z = Z_core[::step][:max_corr_sample_rows]
-    else:
-        sub_Z = Z_core
-    abs_corr = _pairwise_abs_corr_matrix(sub_Z)
     std_ok = np.array([bool(np.any(np.isfinite(Z_core[:, j])) and float(np.nanstd(Z_core[:, j])) > 1e-8) for j in range(p)])
     alive = [j for j in range(p) if std_ok[j]]
     if not alive:
         return [], {"input_features": p, "admitted_count": 0, "cluster_count": 0}
-    sub_corr = abs_corr[np.ix_(alive, alive)]
-    m_alive = len(alive)
-    parent = list(range(m_alive))
+    if float(clone_threshold) > 1.0:
+        # 专职早盘锚点等禁用共线去克隆模式：跳过 p×p 相关矩阵与并查集，保留全部有效列。
+        clusters = [[k] for k in range(len(alive))]
+    else:
+        if n_c > max_corr_sample_rows:
+            step = max(1, n_c // max_corr_sample_rows)
+            sub_Z = Z_core[::step][:max_corr_sample_rows]
+        else:
+            sub_Z = Z_core
+        abs_corr = _pairwise_abs_corr_matrix(sub_Z)
+        sub_corr = abs_corr[np.ix_(alive, alive)]
+        m_alive = len(alive)
+        parent = list(range(m_alive))
 
-    def _uf_find(x: int) -> int:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
+        def _uf_find(x: int) -> int:
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
 
-    for i_u in range(m_alive):
-        for j_u in range(i_u + 1, m_alive):
-            rv = sub_corr[i_u, j_u]
-            if math.isfinite(float(rv)) and float(rv) >= float(clone_threshold):
-                ra, rb = _uf_find(i_u), _uf_find(j_u)
-                if ra != rb:
-                    parent[rb] = ra
-    cl_map: dict[int, list[int]] = {}
-    for i_u in range(m_alive):
-        cl_map.setdefault(_uf_find(i_u), []).append(i_u)
-    clusters = list(cl_map.values())
+        for i_u in range(m_alive):
+            for j_u in range(i_u + 1, m_alive):
+                rv = sub_corr[i_u, j_u]
+                if math.isfinite(float(rv)) and float(rv) >= float(clone_threshold):
+                    ra, rb = _uf_find(i_u), _uf_find(j_u)
+                    if ra != rb:
+                        parent[rb] = ra
+        cl_map: dict[int, list[int]] = {}
+        for i_u in range(m_alive):
+            cl_map.setdefault(_uf_find(i_u), []).append(i_u)
+        clusters = list(cl_map.values())
 
     targets_list: list[tuple[np.ndarray, np.ndarray]] = []
     if y_targets_by_h:
@@ -883,6 +887,7 @@ def fit_predict_wave4_asymmetric_fold(
 
     # 2. 同 worker 复用去克隆簇准入（R1-P0-1: 跨全部 avail_hs entry + hazard 取最大相关；R1-P0-7: 早盘静态代表 <= 24）
     ref_h = avail_hs[-1]
+    eff_clone_threshold = (1.0 + 1e-6) if reg == "opening_anchor" else clone_threshold
     if admitted_col_indices is not None:
         adm_idx = [int(i) for i in admitted_col_indices if 0 <= int(i) < Zc.shape[1]]
         adm_audit = {"input_features": Zc.shape[1], "admitted_count": len(adm_idx), "source": "external"}
@@ -895,7 +900,7 @@ def fit_predict_wave4_asymmetric_fold(
             names,
             y_targets_by_h=y_ent_map,
             hazard_targets_by_h=y_haz_map,
-            clone_threshold=clone_threshold,
+            clone_threshold=eff_clone_threshold,
             max_morning_static_reps=eff_max_morning_reps,
         )
 
@@ -1219,6 +1224,7 @@ def fit_predict_wave4_asymmetric_fold(
         "l2_pre60s_physically_dropped": (reg == "confirmed_wakeup"),
         "unified_intraday_mode": (reg == "unified_intraday"),
         "vol_standardized_mode": bool(use_vol_standardization and sigma_core_by_h is not None and sigma_val_by_h is not None),
+        "clone_threshold_used": float(eff_clone_threshold),
         "max_morning_static_reps_used": (None if reg == "opening_anchor" else max_morning_static_reps),
         "admission_audit": adm_audit,
         "pava_calibration_source": str(cal_entry["pava_calibration_source"]),

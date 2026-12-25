@@ -347,6 +347,8 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
 
     def _mk_x(n: int) -> np.ndarray:
         base = rng.normal(0.0, 1.0, size=(n, len(f_names))).astype(np.float32)
+        base[:, 1] = base[:, 0] * 0.999 + rng.normal(0.0, 0.01, size=n).astype(np.float32)
+        base[:, 2] = base[:, 0] * 0.998 + rng.normal(0.0, 0.015, size=n).astype(np.float32)
         return base
 
     X_c, X_v, X_t = _mk_x(n_core), _mk_x(n_val), _mk_x(n_test)
@@ -424,8 +426,11 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
     )
     fa = res["fold_audit"]
     assert fa["max_morning_static_reps_used"] is None
+    assert fa["clone_threshold_used"] > 1.0
     assert fa["vol_standardized_mode"] is True
     assert fa["admission_audit"]["morning_static_capped_count"] == 0
+    assert fa["admission_audit"]["admitted_count"] == len(f_names)
+    assert fa["admission_audit"]["morning_static_kept"] == n_static
     preds = np.asarray(res["pred_entry_lcb_test"]["15m"], dtype=np.float64)
     fin = preds[np.isfinite(preds)]
     assert len(fin) == n_test
