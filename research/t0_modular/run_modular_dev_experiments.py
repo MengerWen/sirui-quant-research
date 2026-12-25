@@ -86,11 +86,44 @@ from research.t0_wave3_joint_oof.data_loader import (
 )
 from research.t0_wave4_joint_oof.feature_mount import (
     S3_SSE340_COLLECTION,
-    filter_szse344_collection_before_open,
 )
 
 S3_SZSE344_PREFIX = "outputs/sirui/imported/wangly/t0fp-anchor/szse344-dev425-20261225"
 S3_SZSE344_COLL = f"{S3_SZSE344_PREFIX}/collection.json"
+
+
+def _filter_szse344_collection_before_open(
+    raw_collection_bytes: bytes,
+    *,
+    max_date: str = DEV_MAX_DATE,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """打开任何 SZSE-344 分片前校验交易所、列数与 <= max_date 防火墙。"""
+    doc = json.loads(raw_collection_bytes.decode("utf-8"))
+    if str(doc.get("exchange", "")).upper() != "XSHE":
+        raise RuntimeError(f"SZSE344 collection.json 交易所不符: {doc.get('exchange')!r}")
+    cols = [str(c) for c in doc.get("columns", ())]
+    if len(cols) != 344:
+        raise RuntimeError(f"SZSE344 collection.json 列数不符: {len(cols)} != 344")
+    all_dates = [str(d)[:10] for d in doc.get("dates", ())]
+    kept_dates = [d for d in all_dates if d <= max_date]
+    day_rel = doc.get("day_to_rel_shard_path") or {}
+    safe_day_rel = {d: str(day_rel[d]).replace("\\", "/") for d in kept_dates if d in day_rel}
+    return (
+        {
+            "exchange": "XSHE",
+            "columns": cols,
+            "dates": kept_dates,
+            "unlock_clock_ns": int(doc.get("unlock_clock_ns", OPENING_ANCHOR_SLOT_V5_NS)),
+            "day_to_rel_shard_path": safe_day_rel,
+        },
+        {
+            "max_date_boundary": max_date,
+            "source_day_count": len(all_dates),
+            "kept_day_count": len(kept_dates),
+            "excluded_post_max_date_count": len(all_dates) - len(kept_dates),
+            "column_count": len(cols),
+        },
+    )
 DEFAULT_PHI_V2_PATH = Path("/tmp/wenjie-t0fp-w4-route1-merged/inputs/asymmetric_exec_cost_and_phi_table_v2_warmup117d.json")
 
 # 选取早盘黄金锚点与日内代表截面（保留全部早盘 09:35:05..09:36:00 真实唤醒行，零截断股票代码）
@@ -804,7 +837,7 @@ def main() -> None:
     sse_raw = s3.get_large(S3_SSE340_COLLECTION)
     _sse_meta, sse_filter_audit = filter_sse340_collection_before_open(sse_raw, max_date=DEV_MAX_DATE)
     sz_raw = s3.get_large(S3_SZSE344_COLL)
-    sz_meta, sz_filter_audit = filter_szse344_collection_before_open(sz_raw, max_date=DEV_MAX_DATE)
+    sz_meta, sz_filter_audit = _filter_szse344_collection_before_open(sz_raw, max_date=DEV_MAX_DATE)
     sz_cols, f54_buy_col, prod_map = _pick_szse344_legacy_cols(sz_meta["columns"])
 
     phi_table = load_strict_v2_phi_table(args.phi_v2)

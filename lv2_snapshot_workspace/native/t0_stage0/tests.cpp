@@ -1639,7 +1639,7 @@ void panel_v5_opening_anchor_093505_contract() {
     };
     std::vector<PanelRowV4> out;
     PanelDiag dg{};
-    PanelV4StockPriors priors{1_000_000.0, 100.0};
+    PanelV4StockPriors priors{1'000'000.0, 100.0};
     extract_stock_panel_v5(st, 0, false, raw, out, dg, nullptr, {}, &priors);
     require(out.size() >= n_decision_cutoffs_v5, "v5 emits at least 19 grid rows");
     require(out[1].decision_at_ns == 575 * minute && out[1].slot_id == 1, "slot 1 is 09:35:00");
