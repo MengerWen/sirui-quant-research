@@ -1,0 +1,571 @@
+"""M2：纯预测与前向分段可加标定引擎（零执行成本、零资金账簿耦合）。
+
+根治要点：
+1. 四段无重叠中价特质超额收益增量 (0->5m, 5->15m, 15->45m, 45m->close)，个股事前波动率标准化还原；
+2. 有限样本 Student-t 置信惩罚随样本天数减少而严格变严，配合截面分位覆盖率配额门控；
+3. 有符号负期望 LCB = mu - z * SE（严禁对负均值取 abs 或截零）；
+4. 真实右删失 Kaplan-Meier 生存估计（未开板样本保留在风险集并标记 event_observed=False，严防跨折 T+k 前视）；
+5. 组加权岭回归（同共线簇内每列 L2 惩罚乘簇大小 |c|，杜绝克隆特征稀释正则化）+ 真正启用的事后经验贝叶斯收缩校准；
+6. 早盘锚点、盘中滚动与卖先力竭模型槽严格隔离。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from .contracts import (
+    RuntimeInvocationLedger,
+    SEGMENT_NAMES,
+    student_t_finite_sample_z,
+)
+
+
+@dataclass(frozen=True)
+class GroupWeightedRidgeModel:
+    """带共线簇有效自由度加权与稳健标准化的岭回归模型。"""
+
+    col_means: np.ndarray
+    col_stds: np.ndarray
+    coef: np.ndarray
+    intercept: float
+    cluster_sizes: np.ndarray
+    alpha_base: float
+    n_features: int
+    n_clusters: int
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        z = (np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0) - self.col_means) / self.col_stds
+        z = np.clip(z, -6.0, 6.0)
+        return z @ self.coef + self.intercept
+
+
+@dataclass(frozen=True)
+class PostSelectionShrinkageModel:
+    """折外经验贝叶斯事后选择收缩校准器（分桶 Newey-West HAC SE 抑制尾部胜者诅咒）。"""
+
+    slope: float
+    intercept: float
+    residual_se_daily: float
+    bucket_edges: np.ndarray
+    bucket_se_daily: np.ndarray
+    n_cal_days: int
+    z_eff: float
+    active: bool
+
+    def predict_mean_and_lcb(
+        self,
+        raw_pred_bp: np.ndarray,
+        *,
+        runtime_ledger: RuntimeInvocationLedger | None = None,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        arr = np.asarray(raw_pred_bp, dtype=np.float64)
+        mu = self.intercept + self.slope * arr
+        if len(self.bucket_edges) > 0 and len(self.bucket_se_daily) > 0:
+            b_idx = np.clip(np.searchsorted(self.bucket_edges, arr, side="right"), 0, len(self.bucket_se_daily) - 1)
+            se_vec = self.bucket_se_daily[b_idx]
+        else:
+            se_vec = np.full_like(mu, self.residual_se_daily, dtype=np.float64)
+        # 严格有符号下置信界：mu < 0 时 LCB 更负，绝不取 abs(mu) 或截零！
+        lcb = mu - self.z_eff * se_vec
+        if runtime_ledger is not None:
+            for v in np.ravel(lcb)[: min(64, lcb.size)]:
+                runtime_ledger.record("post_selection_shrinkage", float(v))
+            runtime_ledger.record("bellman_segment_lcb", float(np.nanmedian(lcb)) if lcb.size else 0.0)
+        return mu, lcb
+
+
+@dataclass(frozen=True)
+class RightCensoredKMPrior:
+    """真实右删失 Kaplan-Meier 涨跌停额外尾损估计器。"""
+
+    prior_by_board_bp: dict[str, float]
+    global_prior_bp: float
+    n_observed_by_board: dict[str, int]
+    n_censored_by_board: dict[str, int]
+
+    def lookup_bp(
+        self,
+        board_label: str,
+        *,
+        runtime_ledger: RuntimeInvocationLedger | None = None,
+    ) -> float:
+        val = float(self.prior_by_board_bp.get(board_label, self.global_prior_bp))
+        if runtime_ledger is not None:
+            runtime_ledger.record("km_right_censored_hazard", val)
+        return val
+
+
+@dataclass(frozen=True)
+class PredictionPacket:
+    """M2 输出给 M3 的纯中价分段预期与风险率包（零点差/冲击/资金耦合）。"""
+
+    model_slot: str  # opening_anchor | intraday_rolling | sell_exhaustion
+    segment_mean_bp: np.ndarray  # [N, 4]
+    segment_lcb_bp: np.ndarray  # [N, 4]
+    hazard_prob: np.ndarray  # [N] 涨跌停锁死概率
+    expected_tail_loss_bp: np.ndarray  # [N] 右删失 KM 条件额外尾损
+    total_gross_lcb_bp: np.ndarray  # [N] 四段累加净方向下界（未扣执行成本与税费）
+    cs_rank_pct: np.ndarray  # [N] 当日截面分位 (0..1, 1 为最优)
+    z_eff_by_seg: dict[str, float]
+    post_selection_audits: dict[str, dict[str, Any]]
+    km_prior: RightCensoredKMPrior
+
+
+def compute_newey_west_se(daily_series: np.ndarray, *, max_lag: int = 5) -> float:
+    """计算日序列 Newey-West HAC 均值标准误。"""
+    y = np.asarray(daily_series, dtype=np.float64)
+    y = y[np.isfinite(y)]
+    t = len(y)
+    if t < 2:
+        return float("inf")
+    yc = y - float(np.mean(y))
+    gamma0 = float(np.dot(yc, yc) / float(t))
+    var_lr = gamma0
+    lag_lim = min(int(max_lag), t - 1)
+    for lag in range(1, lag_lim + 1):
+        w = 1.0 - float(lag) / float(lag_lim + 1)
+        cov = float(np.dot(yc[lag:], yc[:-lag]) / float(t))
+        var_lr += 2.0 * w * cov
+    var_lr = max(gamma0 * 0.25, var_lr)
+    return math.sqrt(var_lr / float(t))
+
+
+def signed_lcb(mu: float | np.ndarray, se: float | np.ndarray, z_eff: float) -> float | np.ndarray:
+    """严格有符号下置信界：mu - z_eff * se（禁止截零或对负均值取 abs）。"""
+    return mu - float(z_eff) * se
+
+
+def kaplan_meier_mean_with_right_censoring(
+    durations: np.ndarray,
+    event_observed: np.ndarray,
+    *,
+    tail_floor_bp: float = 0.0,
+) -> float:
+    """真实右删失 Kaplan-Meier 生存函数曲线下面积（均值估计，Efron 尾闭合）。"""
+    d = np.asarray(durations, dtype=np.float64)
+    ev = np.asarray(event_observed, dtype=bool)
+    ok = np.isfinite(d) & (d >= 0.0)
+    d = d[ok]
+    ev = ev[ok]
+    if len(d) == 0:
+        return float(tail_floor_bp)
+    order = np.argsort(d, kind="mergesort")
+    d = d[order]
+    ev = ev[order]
+    uniq_t = np.unique(d)
+    surv = 1.0
+    prev_t = 0.0
+    area = 0.0
+    n_at_risk = float(len(d))
+    for t_val in uniq_t:
+        area += surv * (float(t_val) - prev_t)
+        at_t = d == t_val
+        n_ev = float(np.sum(ev[at_t]))
+        n_all = float(np.sum(at_t))
+        if n_at_risk > 0.0 and n_ev > 0.0:
+            surv *= max(0.0, 1.0 - n_ev / n_at_risk)
+        n_at_risk -= n_all
+        prev_t = float(t_val)
+    # 末尾若仍有未开板的右删失样本，按 surv * max_duration 保守下界补充（绝不丢弃删失观测）
+    if surv > 1e-9 and len(uniq_t) > 0:
+        area += surv * max(float(tail_floor_bp), 0.25 * float(uniq_t[-1]))
+    return max(float(tail_floor_bp), float(area))
+
+
+def fit_right_censored_km_prior(
+    *,
+    day_idx: np.ndarray,
+    settle_day_idx: np.ndarray,
+    is_locked: np.ndarray,
+    cutoff_limit_ret_bp: np.ndarray,
+    realized_ret_bp: np.ndarray,
+    board_labels: Sequence[str],
+    fold_start_day_idx: int,
+    purge_days: int = 1,
+    min_obs: int = 10,
+    default_10pct_bp: float = 180.0,
+    default_20pct_bp: float = 360.0,
+) -> RightCensoredKMPrior:
+    """拟合防跨折前视泄漏的真实右删失 KM 涨跌停额外尾损先验。
+
+    关键约束：
+    - 只纳入 day_idx < fold_start_day_idx - purge_days 的历史锁死事件；
+    - 对于截止日尚未开板（settle_day_idx >= strict_lim）的连续锁死样本，
+      严禁丢弃或读取未来 realized_ret_bp，保留在风险集中并标记 event_observed = False。
+    """
+    strict_lim = int(fold_start_day_idx) - max(1, int(purge_days))
+    d_arr = np.asarray(day_idx, dtype=np.int64)
+    s_arr = np.asarray(settle_day_idx, dtype=np.int64)
+    lck = np.asarray(is_locked, dtype=bool)
+    cut = np.asarray(cutoff_limit_ret_bp, dtype=np.float64)
+    real = np.asarray(realized_ret_bp, dtype=np.float64)
+    boards = np.asarray(board_labels, dtype=object)
+
+    eligible = (d_arr < strict_lim) & lck & np.isfinite(cut)
+    observed_mask = eligible & (s_arr < strict_lim) & np.isfinite(real)
+    censored_mask = eligible & (~observed_mask)
+
+    # 持续观测的额外尾损下界：已开板取实际 extra_loss；未开板取已累积等待天数×单板保守增量作为删失时点
+    dur_all = np.zeros(len(d_arr), dtype=np.float64)
+    ev_all = np.zeros(len(d_arr), dtype=bool)
+    dur_all[observed_mask] = np.maximum(0.0, cut[observed_mask] - real[observed_mask])
+    ev_all[observed_mask] = True
+    wait_days = np.maximum(1.0, (float(strict_lim) - d_arr[censored_mask].astype(np.float64)))
+    is_20_cens = np.array([b in ("创业板", "科创板") for b in boards[censored_mask]], dtype=bool)
+    dur_all[censored_mask] = wait_days * np.where(is_20_cens, 0.5 * default_20pct_bp, 0.5 * default_10pct_bp)
+    ev_all[censored_mask] = False
+
+    elig_idx = np.flatnonzero(eligible)
+    if len(elig_idx) >= min_obs:
+        global_prior = kaplan_meier_mean_with_right_censoring(dur_all[elig_idx], ev_all[elig_idx])
+    else:
+        global_prior = float(default_10pct_bp)
+
+    prior_map: dict[str, float] = {}
+    obs_cnt_map: dict[str, int] = {}
+    cens_cnt_map: dict[str, int] = {}
+    for b_lbl in ("沪主板", "深主板", "创业板", "科创板"):
+        m_b = eligible & (boards == b_lbl)
+        n_obs = int(np.sum(m_b & ev_all))
+        n_cen = int(np.sum(m_b & (~ev_all)))
+        obs_cnt_map[b_lbl] = n_obs
+        cens_cnt_map[b_lbl] = n_cen
+        default_b = default_20pct_bp if b_lbl in ("创业板", "科创板") else default_10pct_bp
+        if int(np.sum(m_b)) >= min_obs:
+            prior_map[b_lbl] = max(
+                float(default_b) * 0.25,
+                kaplan_meier_mean_with_right_censoring(dur_all[m_b], ev_all[m_b]),
+            )
+        else:
+            prior_map[b_lbl] = max(global_prior, float(default_b))
+
+    return RightCensoredKMPrior(
+        prior_by_board_bp=prior_map,
+        global_prior_bp=float(global_prior),
+        n_observed_by_board=obs_cnt_map,
+        n_censored_by_board=cens_cnt_map,
+    )
+
+
+def compute_collinear_cluster_sizes(x_std: np.ndarray, *, corr_threshold: float = 0.90) -> np.ndarray:
+    """识别共线特征簇并返回每列所属簇大小 |c|（保留全部有效列，靠惩罚加权杜绝正则稀释）。"""
+    f = x_std.shape[1]
+    if f <= 1:
+        return np.ones(f, dtype=np.float64)
+    # 采样至多 8192 行估算相关性，避免无关 O(N F^2) 开销
+    n = x_std.shape[0]
+    if n > 8192:
+        pick = np.linspace(0, n - 1, 8192, dtype=np.int64)
+        sub = x_std[pick]
+    else:
+        sub = x_std
+    cov = (sub.T @ sub) / max(1.0, float(sub.shape[0]))
+    diag = np.sqrt(np.maximum(1e-12, np.diag(cov)))
+    corr = np.abs(cov / np.outer(diag, diag))
+    # 并查集聚合强相关克隆特征簇
+    parent = list(range(f))
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for i in range(f):
+        for j in range(i + 1, f):
+            if corr[i, j] >= corr_threshold:
+                ri, rj = find(i), find(j)
+                if ri != rj:
+                    parent[rj] = ri
+    counts: dict[int, int] = {}
+    roots = [find(i) for i in range(f)]
+    for r in roots:
+        counts[r] = counts.get(r, 0) + 1
+    return np.asarray([float(counts[r]) for r in roots], dtype=np.float64)
+
+
+def fit_group_weighted_ridge(
+    x_train: np.ndarray,
+    y_train: np.ndarray,
+    *,
+    alpha_base: float = 10.0,
+    corr_threshold: float = 0.90,
+) -> GroupWeightedRidgeModel:
+    """拟合组加权岭回归：同簇 k 个克隆的每个系数惩罚为 k * alpha_base，等效正则不稀释。"""
+    x = np.asarray(x_train, dtype=np.float64)
+    y = np.asarray(y_train, dtype=np.float64)
+    ok = np.isfinite(y)
+    x = np.nan_to_num(x[ok], nan=0.0, posinf=0.0, neginf=0.0)
+    y = y[ok]
+    n, f = x.shape
+    means = np.mean(x, axis=0) if n > 0 else np.zeros(f, dtype=np.float64)
+    stds = np.std(x, axis=0) if n > 0 else np.ones(f, dtype=np.float64)
+    stds = np.where(stds < 1e-8, 1.0, stds)
+    z = np.clip((x - means) / stds, -6.0, 6.0)
+    y_mu = float(np.mean(y)) if n > 0 else 0.0
+    yc = y - y_mu
+    if n < 5 or f == 0:
+        return GroupWeightedRidgeModel(
+            col_means=means,
+            col_stds=stds,
+            coef=np.zeros(f, dtype=np.float64),
+            intercept=y_mu,
+            cluster_sizes=np.ones(f, dtype=np.float64),
+            alpha_base=float(alpha_base),
+            n_features=f,
+            n_clusters=f,
+        )
+    cluster_sizes = compute_collinear_cluster_sizes(z, corr_threshold=corr_threshold)
+    # 若 3 个克隆完全一致，各加 alpha * 3 的惩罚，等效总系数和仍受 alpha 约束！
+    pen_diag = np.diag(float(alpha_base) * cluster_sizes)
+    gram = z.T @ z + pen_diag
+    rhs = z.T @ yc
+    coef = np.linalg.solve(gram, rhs)
+    n_clusters = int(round(float(np.sum(1.0 / np.maximum(1.0, cluster_sizes)))))
+    return GroupWeightedRidgeModel(
+        col_means=means,
+        col_stds=stds,
+        coef=coef,
+        intercept=y_mu,
+        cluster_sizes=cluster_sizes,
+        alpha_base=float(alpha_base),
+        n_features=f,
+        n_clusters=max(1, n_clusters),
+    )
+
+
+def demean_by_day_and_slot(
+    values: np.ndarray,
+    day_idx: np.ndarray,
+    slot_idx: np.ndarray | None = None,
+) -> np.ndarray:
+    """按 (day_idx, session_slot) 做截面去均值，彻底剥离大盘 Beta 漂移。"""
+    y = np.asarray(values, dtype=np.float64).copy()
+    d = np.asarray(day_idx, dtype=np.int64)
+    if slot_idx is None:
+        keys = d
+    else:
+        keys = d * 64 + np.asarray(slot_idx, dtype=np.int64)
+    for kv in np.unique(keys):
+        m = (keys == kv) & np.isfinite(y)
+        if np.any(m):
+            y[m] -= float(np.mean(y[m]))
+    return y
+
+
+def fit_post_selection_shrinkage(
+    val_pred_bp: np.ndarray,
+    val_true_bp: np.ndarray,
+    val_day_idx: np.ndarray,
+    *,
+    alpha_family: float = 0.05,
+    n_comparisons: int = 4,
+    min_cal_days: int = 5,
+    n_buckets: int = 5,
+    min_slope: float = 0.0,
+    max_slope: float = 1.25,
+) -> PostSelectionShrinkageModel:
+    """在未见验证折上做经验贝叶斯斜率收缩，并按预测分位数分桶计算日级 Newey-West HAC SE。"""
+    p = np.asarray(val_pred_bp, dtype=np.float64)
+    y = np.asarray(val_true_bp, dtype=np.float64)
+    d = np.asarray(val_day_idx, dtype=np.int64)
+    ok = np.isfinite(p) & np.isfinite(y)
+    p, y, d = p[ok], y[ok], d[ok]
+    uniq_days = np.unique(d)
+    n_days = len(uniq_days)
+    z_eff = student_t_finite_sample_z(n_days, alpha_family=alpha_family, n_comparisons=n_comparisons)
+    if n_days < min_cal_days or len(p) < 20:
+        se_fb = float(np.std(y)) / math.sqrt(max(1, n_days)) if len(y) > 1 else 50.0
+        se_fb = max(1.0, se_fb)
+        return PostSelectionShrinkageModel(
+            slope=0.0,
+            intercept=0.0,
+            residual_se_daily=se_fb,
+            bucket_edges=np.array([], dtype=np.float64),
+            bucket_se_daily=np.array([se_fb], dtype=np.float64),
+            n_cal_days=n_days,
+            z_eff=z_eff,
+            active=False,
+        )
+    p_mu = float(np.mean(p))
+    y_mu = float(np.mean(y))
+    p_var = float(np.dot(p - p_mu, p - p_mu))
+    raw_slope = float(np.dot(p - p_mu, y - y_mu) / p_var) if p_var > 1e-8 else 0.0
+    slope = float(np.clip(raw_slope, min_slope, max_slope))
+    intercept = float(y_mu - slope * p_mu)
+    resid = y - (intercept + slope * p)
+    daily_resid = np.array([float(np.mean(resid[d == dv])) for dv in uniq_days], dtype=np.float64)
+    se_daily = compute_newey_west_se(daily_resid, max_lag=min(5, max(1, n_days // 5)))
+    if not math.isfinite(se_daily):
+        se_daily = max(1.0, float(np.std(daily_resid)) / math.sqrt(max(1, n_days)))
+    se_daily = max(0.5, se_daily)
+
+    # 分桶计算日级残差 HAC 标准误，防止尾部高波风险被平静中间桶稀释
+    nb = max(1, min(int(n_buckets), len(p) // max(10, n_days)))
+    if nb >= 2:
+        qs = np.linspace(0.0, 1.0, nb + 1)[1:-1]
+        edges = np.quantile(p, qs)
+        edges = np.unique(edges)
+        n_eff_b = len(edges) + 1
+        b_assign = np.searchsorted(edges, p, side="right")
+        b_se = np.full(n_eff_b, se_daily, dtype=np.float64)
+        for bi in range(n_eff_b):
+            mb = b_assign == bi
+            b_days = np.unique(d[mb])
+            if len(b_days) >= min_cal_days:
+                dr_b = np.array([float(np.mean(resid[mb & (d == dv)])) for dv in b_days], dtype=np.float64)
+                se_b = compute_newey_west_se(dr_b, max_lag=min(5, max(1, len(b_days) // 5)))
+                if math.isfinite(se_b):
+                    b_se[bi] = max(se_daily * 0.5, se_b)
+    else:
+        edges = np.array([], dtype=np.float64)
+        b_se = np.array([se_daily], dtype=np.float64)
+
+    return PostSelectionShrinkageModel(
+        slope=slope,
+        intercept=intercept,
+        residual_se_daily=se_daily,
+        bucket_edges=edges,
+        bucket_se_daily=b_se,
+        n_cal_days=n_days,
+        z_eff=z_eff,
+        active=True,
+    )
+
+
+def compute_cross_sectional_rank_pct(scores: np.ndarray, day_idx: np.ndarray) -> np.ndarray:
+    """按交易日计算截面分位排名 (0..1)，支持精确覆盖率配额门控。"""
+    s = np.asarray(scores, dtype=np.float64)
+    d = np.asarray(day_idx, dtype=np.int64)
+    out = np.full(len(s), np.nan, dtype=np.float64)
+    for dv in np.unique(d):
+        m = (d == dv) & np.isfinite(s)
+        idx = np.flatnonzero(m)
+        if len(idx) == 0:
+            continue
+        if len(idx) == 1:
+            out[idx[0]] = 1.0
+            continue
+        ord_i = np.argsort(s[idx], kind="mergesort")
+        ranks = np.empty(len(idx), dtype=np.float64)
+        ranks[ord_i] = np.linspace(0.0, 1.0, len(idx))
+        out[idx] = ranks
+    return out
+
+
+def fit_predict_segments_fold(
+    *,
+    model_slot: str,
+    x_train: np.ndarray,
+    y_seg_train_bp: np.ndarray,
+    sigma_train_bp: np.ndarray,
+    x_val: np.ndarray,
+    y_seg_val_bp: np.ndarray,
+    sigma_val_bp: np.ndarray,
+    day_val: np.ndarray,
+    x_test: np.ndarray,
+    sigma_test_bp: np.ndarray,
+    day_test: np.ndarray,
+    km_prior: RightCensoredKMPrior,
+    test_board_labels: Sequence[str],
+    day_train: np.ndarray | None = None,
+    slot_train: np.ndarray | None = None,
+    slot_val: np.ndarray | None = None,
+    enforce_cross_sectional_demean: bool = True,
+    alpha_base: float = 20.0,
+    hazard_base_prob: float = 0.002,
+    hazard_test_prob: np.ndarray | None = None,
+    runtime_ledger: RuntimeInvocationLedger | None = None,
+    use_lgbm_residual: bool = False,
+) -> PredictionPacket:
+    """在单折上独立拟合四段无重叠纯中价特质收益预测与事后收缩校准（默认强制截面去均值）。"""
+    n_test = x_test.shape[0]
+    seg_mu = np.zeros((n_test, 4), dtype=np.float64)
+    seg_lcb = np.zeros((n_test, 4), dtype=np.float64)
+    z_map: dict[str, float] = {}
+    audits: dict[str, dict[str, Any]] = {}
+
+    s_tr = np.maximum(5.0, np.nan_to_num(np.asarray(sigma_train_bp, dtype=np.float64), nan=50.0))
+    s_va = np.maximum(5.0, np.nan_to_num(np.asarray(sigma_val_bp, dtype=np.float64), nan=50.0))
+    s_te = np.maximum(5.0, np.nan_to_num(np.asarray(sigma_test_bp, dtype=np.float64), nan=50.0))
+
+    # 各段先按 (day, slot) 截面去均值剥离大盘漂移，再按个股事前波动率标准化训练与还原
+    for seg_i, seg_name in enumerate(SEGMENT_NAMES):
+        seg_scale = math.sqrt(float([1.0, 2.0, 6.0, 12.0][seg_i]))
+        raw_y_tr = np.asarray(y_seg_train_bp[:, seg_i], dtype=np.float64)
+        y_va_bp = np.asarray(y_seg_val_bp[:, seg_i], dtype=np.float64)
+        if enforce_cross_sectional_demean:
+            if day_train is not None:
+                raw_y_tr = demean_by_day_and_slot(raw_y_tr, day_train, slot_train)
+            y_va_bp = demean_by_day_and_slot(y_va_bp, day_val, slot_val)
+        y_tr_z = np.clip(raw_y_tr / (s_tr * seg_scale), -6.0, 6.0)
+
+        ridge = fit_group_weighted_ridge(x_train, y_tr_z, alpha_base=alpha_base)
+        pred_va_bp = ridge.predict(x_val) * (s_va * seg_scale)
+        pred_te_bp = ridge.predict(x_test) * (s_te * seg_scale)
+
+        if use_lgbm_residual and x_train.shape[0] >= 500:
+            try:
+                import lightgbm as lgb
+
+                resid_tr = np.nan_to_num(y_tr_z - ridge.predict(x_train), nan=0.0)
+                model = lgb.LGBMRegressor(
+                    n_estimators=40,
+                    learning_rate=0.05,
+                    num_leaves=15,
+                    min_child_samples=50,
+                    subsample=0.8,
+                    colsample_bytree=0.8,
+                    n_jobs=1,
+                    verbose=-1,
+                    random_state=42 + seg_i,
+                )
+                model.fit(np.nan_to_num(x_train, nan=0.0), resid_tr)
+                pred_va_bp = pred_va_bp + 0.5 * model.predict(np.nan_to_num(x_val, nan=0.0)) * (s_va * seg_scale)
+                pred_te_bp = pred_te_bp + 0.5 * model.predict(np.nan_to_num(x_test, nan=0.0)) * (s_te * seg_scale)
+            except Exception:
+                pass
+
+        cal = fit_post_selection_shrinkage(
+            pred_va_bp, y_va_bp, day_val, alpha_family=0.05, n_comparisons=4
+        )
+        mu_te, lcb_te = cal.predict_mean_and_lcb(pred_te_bp, runtime_ledger=runtime_ledger)
+        seg_mu[:, seg_i] = mu_te
+        seg_lcb[:, seg_i] = lcb_te
+        z_map[seg_name] = float(cal.z_eff)
+        audits[seg_name] = {
+            "slope": float(cal.slope),
+            "intercept": float(cal.intercept),
+            "residual_se_daily": float(cal.residual_se_daily),
+            "n_cal_days": int(cal.n_cal_days),
+            "z_eff": float(cal.z_eff),
+            "n_features": int(ridge.n_features),
+            "n_clusters": int(ridge.n_clusters),
+        }
+
+    total_lcb = np.sum(seg_lcb, axis=1)
+    haz = (
+        np.clip(np.asarray(hazard_test_prob, dtype=np.float64), 0.0, 1.0)
+        if hazard_test_prob is not None
+        else np.full(n_test, float(hazard_base_prob), dtype=np.float64)
+    )
+    e_tail = np.asarray(
+        [km_prior.lookup_bp(b_lbl, runtime_ledger=runtime_ledger) for b_lbl in test_board_labels],
+        dtype=np.float64,
+    )
+    rank_pct = compute_cross_sectional_rank_pct(total_lcb, day_test)
+    return PredictionPacket(
+        model_slot=model_slot,
+        segment_mean_bp=seg_mu,
+        segment_lcb_bp=seg_lcb,
+        hazard_prob=haz,
+        expected_tail_loss_bp=e_tail,
+        total_gross_lcb_bp=total_lcb,
+        cs_rank_pct=rank_pct,
+        z_eff_by_seg=z_map,
+        post_selection_audits=audits,
+        km_prior=km_prior,
+    )

@@ -1,0 +1,497 @@
+"""三大强制前置受控证伪测试与五模块根治回归测试。
+
+运行方式（Windows）：
+python scripts/run_windows_pytest.py --log D:/DevCache/tmp/sirui/t0fp-clean-20261225/pytest_modular.log --timeout 300 -- research/t0_modular/tests/test_falsification_suite.py -v --tb=short --basetemp D:/DevCache/tmp/sirui/t0fp-clean-20261225/pytest
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from research.t0_modular.contracts import (
+    ALL_MKT_90_SPOT_10_CASH,
+    ALL_MKT_100_SPOT_0_CASH,
+    CONCENTRATED_CAPACITY_BASKET,
+    DECISION_CUTOFFS_NS_V5,
+    DEV_MAX_DATE,
+    FEE_ROUNDTRIP_BP,
+    OPENING_ANCHOR_SLOT_V5_ID,
+    OPENING_ANCHOR_SLOT_V5_NS,
+    RuntimeInvocationLedger,
+    RuntimeTheaterError,
+    SampleIsolationError,
+    SecurityCodeLeakError,
+    Side,
+    assert_dev_max_date,
+    assert_zero_security_codes,
+    student_t_finite_sample_z,
+)
+from research.t0_modular.m1_panel_clock import (
+    STATE_CALM_VALID_ZERO,
+    STATE_MISSING_OR_HALTED,
+    detect_valid_two_sided_book,
+    separate_calm_zero_from_missing,
+    stratified_unbiased_subsample,
+)
+from research.t0_modular.m2_pure_prediction import (
+    fit_group_weighted_ridge,
+    fit_predict_segments_fold,
+    fit_right_censored_km_prior,
+    kaplan_meier_mean_with_right_censoring,
+    signed_lcb,
+)
+from research.t0_modular.m3_exec_selector import (
+    MissingPhiTableError,
+    PassiveExecutionCalibration,
+    StratifiedPhiTable,
+    load_strict_v2_phi_table,
+    select_microstructure_execution,
+)
+from research.t0_modular.m4_unified_ledger import (
+    LedgerIntentOrder,
+    build_concentrated_capacity_basket_weights,
+    make_standard_portfolio_config,
+    run_unified_t1_ledger,
+)
+from research.t0_modular.m5_microscope_and_falsification import (
+    build_table1_paired_row,
+    build_table2_bias_matrix,
+    run_red_team_four_questions,
+)
+from research.t0_modular.track_a_factor_factory import (
+    compute_sell_exhaustion_score_with_limit_ban,
+    decompose_trait_and_surprise,
+    unbind_multiplicative_factors,
+)
+
+
+def _make_synthetic_phi_table(global_phi: float = 0.973) -> StratifiedPhiTable:
+    return StratifiedPhiTable(
+        schema="synthetic.v2",
+        source_path="in_memory",
+        n_obs=403578,
+        global_phi_p20=global_phi,
+        board_fallback={"300": 0.96, "688": 0.98, "00": 0.97, "60": 0.975},
+        cells={"300__calm__high": 0.915, "688__calm__high": 0.933, "300__calm__low": 0.992},
+        tercile_edges_by_board={"300": (10.0, 25.0), "688": (10.0, 25.0), "00": (8.0, 20.0), "60": (8.0, 20.0)},
+    )
+
+
+def test_093505_slot_and_boundaries() -> None:
+    """校验 v5 19 槽位中 09:35:05 黄金早盘锚点位置严格单调且样本墙生效。"""
+    assert len(DECISION_CUTOFFS_NS_V5) == 19
+    assert DECISION_CUTOFFS_NS_V5[OPENING_ANCHOR_SLOT_V5_ID] == OPENING_ANCHOR_SLOT_V5_NS
+    assert DECISION_CUTOFFS_NS_V5[1] < OPENING_ANCHOR_SLOT_V5_NS < DECISION_CUTOFFS_NS_V5[3]
+    with pytest.raises(SampleIsolationError):
+        assert_dev_max_date(["2025-09-30", "2025-10-08"], max_allowed=DEV_MAX_DATE)
+    with pytest.raises(SecurityCodeLeakError):
+        assert_zero_security_codes({"note": "stock 300750 triggered"})
+    # 非证券代码的正常小数与金额不受误拦
+    assert_zero_security_codes({"net_bp": 12.3456, "date": "2024-05-14", "count": 16621})
+
+
+def test_student_t_monotonic_and_signed_negative_lcb() -> None:
+    """校验小样本 z_eff 严格更严且负期望 LCB 绝不被截零或翻正。"""
+    z_15 = student_t_finite_sample_z(15, n_comparisons=6)
+    z_60 = student_t_finite_sample_z(60, n_comparisons=6)
+    z_250 = student_t_finite_sample_z(250, n_comparisons=6)
+    assert z_15 > z_60 > z_250 > 2.30
+    # 负均值必须得到更负的 LCB，禁止出现 abs(mu) 或 floor(0)
+    assert signed_lcb(-5.0, 3.0, 2.0) == pytest.approx(-11.0)
+    assert signed_lcb(-0.5, 2.0, 2.0) == pytest.approx(-4.5)
+
+
+def test_unbiased_stratified_subsample_preserves_tail_boards() -> None:
+    """校验分层 linspace 抽样不会截断排在面板末尾的创业板(300)和科创板(688)。"""
+    n_per_day = 1800
+    days = np.repeat(np.arange(5), n_per_day)
+    # 模拟按股票代码排序：前 60% 为主板(0/2)，后 40% 为创业板/科创板(3/1)
+    boards_day = np.concatenate([
+        np.full(540, 0),
+        np.full(540, 2),
+        np.full(360, 3),
+        np.full(360, 1),
+    ])
+    boards = np.tile(boards_day, 5)
+    t_ns = np.full(len(days), OPENING_ANCHOR_SLOT_V5_NS, dtype=np.int64)
+    idx = np.arange(len(days), dtype=np.int64)
+    # 故意设置 cap 使 len/cap 处于 (1, 2) 区间（旧整除步长 step=1 会完全砍光末尾 3/1）
+    cap = 5000
+    picked = stratified_unbiased_subsample(idx, days, boards, t_ns, max_rows=cap)
+    assert len(picked) == cap
+    for b_id, expected_share in ((0, 0.30), (2, 0.30), (3, 0.20), (1, 0.20)):
+        got_share = float(np.mean(boards[picked] == b_id))
+        assert abs(got_share - expected_share) < 0.005, f"板块 {b_id} 占比偏差过大: {got_share:.4f} vs {expected_share:.4f}"
+
+
+def test_km_right_censoring_increases_with_unresolved_streaks() -> None:
+    """校验真实右删失 KM 保留未开板样本而非丢弃，尾损估计严格大于忽略删失的均值。"""
+    dur = np.array([100.0, 150.0, 200.0, 300.0, 500.0, 500.0])
+    ev_all_obs = np.ones(6, dtype=bool)
+    ev_with_cens = np.array([True, True, True, True, False, False])
+    m_all = kaplan_meier_mean_with_right_censoring(dur, ev_all_obs)
+    m_cens = kaplan_meier_mean_with_right_censoring(dur, ev_with_cens)
+    assert m_cens >= m_all
+
+    # 跨折防火墙：未成熟样本（发生在训练折 [7,8,9,10] 内、结算日在预测折 [20,21,22,23]）不得读未来值并计入删失
+    prior = fit_right_censored_km_prior(
+        day_idx=np.array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 7, 8, 9, 10]),
+        settle_day_idx=np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 20, 21, 22, 23]),
+        is_locked=np.ones(15, dtype=bool),
+        cutoff_limit_ret_bp=np.zeros(15),
+        realized_ret_bp=np.array([-200.0] * 11 + [float("nan")] * 4),
+        board_labels=["创业板"] * 15,
+        fold_start_day_idx=12,
+        purge_days=1,
+        min_obs=5,
+    )
+    assert prior.n_censored_by_board["创业板"] == 4
+    assert prior.prior_by_board_bp["创业板"] >= 200.0
+
+
+def test_group_weighted_ridge_clone_invariance() -> None:
+    """校验 5 个共线克隆特征不会稀释 L2 正则化。"""
+    rng = np.random.default_rng(7)
+    x1 = rng.normal(size=(300, 1))
+    x2 = rng.normal(size=(300, 1))
+    y = 2.0 * x1[:, 0] + 1.5 * x2[:, 0] + rng.normal(scale=0.3, size=300)
+    m_clean = fit_group_weighted_ridge(np.hstack([x1, x2]), y, alpha_base=50.0)
+    # 复制 4 个 x1 克隆，总 5 个完全相同的 x1
+    m_cloned = fit_group_weighted_ridge(np.hstack([x1, x1, x1, x1, x1, x2]), y, alpha_base=50.0)
+    sum_cloned_w = float(np.sum(m_cloned.coef[:5]))
+    assert abs(sum_cloned_w - float(m_clean.coef[0])) < 0.05
+    assert abs(float(m_cloned.coef[5]) - float(m_clean.coef[1])) < 0.05
+
+
+def test_missing_v2_phi_table_fails_closed(tmp_path: Path) -> None:
+    """严禁在缺失 v2 stratified_phi_table 时静默回退 0.70。"""
+    v1_file = tmp_path / "v1.json"
+    v1_file.write_text(json.dumps({"schema": "v1", "r7_by_market_board": {}}), encoding="utf-8")
+    with pytest.raises(MissingPhiTableError):
+        load_strict_v2_phi_table(v1_file)
+
+
+def test_synthetic_oracle_injection() -> None:
+    """证伪测试 1：在末尾 300/688 板块注入精确 +60bp 信号，断言解析盈亏零误差与双模式对称。"""
+    ledger_rt = RuntimeInvocationLedger()
+    phi_tbl = _make_synthetic_phi_table()
+    # 末尾 300/688 股票注入精确 +60bp 纯中价毛利，开盘点差 8bp，被动平仓 2bp，税费 6.8bp
+    dates = ["2024-05-14", "2024-05-15"]
+    orders: list[LedgerIntentOrder] = []
+    oid = 1
+    for d in dates:
+        for code_idx, b_lbl in ((1800, "创业板"), (1900, "科创板")):
+            # 主动扫单验证解析真值：60.0 - 4.0(半点差) - 2.0(平仓) - 6.8(税费) = 47.20 bp
+            orders.append(
+                LedgerIntentOrder(
+                    order_id=oid,
+                    date=d,
+                    decision_ns=OPENING_ANCHOR_SLOT_V5_NS,
+                    code_idx=code_idx,
+                    board_label=b_lbl,
+                    side=Side.BUY_FIRST,
+                    notional_rmb=100_000.0,
+                    mid_px=40.0,
+                    limit_up_px=48.0,
+                    limit_down_px=32.0,
+                    expected_net_edge_bp=47.20,
+                    realized_mid_gross_bp=60.0,
+                    entry_slip_bp=4.0,
+                    exit_slip_bp=2.0,
+                    fee_bp=FEE_ROUNDTRIP_BP,
+                )
+            )
+            oid += 1
+
+    base_w = {1800: 0.5, 1900: 0.5}
+    cfg_f0 = make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0)
+    cfg_f1 = make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.10)
+    res_f0 = run_unified_t1_ledger(orders=orders, dates=dates, base_weights=base_w, config=cfg_f0, runtime_ledger=ledger_rt)
+    res_f1 = run_unified_t1_ledger(orders=orders, dates=dates, base_weights=base_w, config=cfg_f1, runtime_ledger=ledger_rt)
+
+    # 两笔每日 10 万，整户 1 亿 -> 单日精确 (2 * 100000 * 47.20e-4 / 1e8) * 1e4 = 0.0944 bp/d
+    expected_daily_bp = 0.0944
+    assert res_f0.max_conservation_err_rmb < 1e-6
+    assert abs(res_f0.mean_pure_t0_net_bp - expected_daily_bp) < 1e-8
+    # 同现金缓冲下 f_fut=0.0 与 f_fut=0.10 日内 T0 交易行为完全对称，绝不偷改 buy_first 权限
+    assert len(res_f0.settled_trades) == 4
+    assert len(res_f1.settled_trades) == 4
+    assert abs(res_f0.mean_pure_t0_net_bp - res_f1.mean_pure_t0_net_bp) < 1e-8
+
+    # 100% 现货 + 0 现金：纯买先自然因 free_cash==0 被拒单，而非靠暗中篡改权限开关
+    cfg_0cash = make_standard_portfolio_config(ALL_MKT_100_SPOT_0_CASH, f_fut=0.0)
+    res_0cash = run_unified_t1_ledger(orders=orders, dates=dates, base_weights=base_w, config=cfg_0cash)
+    assert len(res_0cash.settled_trades) == 0
+    assert res_0cash.cash_reject_count == 4
+
+    # 检查 M3 对宽点差(3跳)被动挂单优于主动扫单且未双扣全开盘点差
+    dec = select_microstructure_execution(
+        side=Side.BUY_FIRST,
+        board_code="300",
+        mid_px=15.0,
+        bid1_px=14.98,
+        ask1_px=15.01,  # 3 跳 = 20bp
+        seg_lcb_bp=(8.0, 12.0, 15.0, 5.0),
+        hazard_prob=0.002,
+        expected_tail_loss_bp=200.0,
+        prior_sigma_bp=30.0,
+        phi_table=phi_tbl,
+        runtime_ledger=ledger_rt,
+    )
+    assert dec.entry_cost_bp < 20.0
+    assert ledger_rt.counts["stratified_phi_table"] == 1
+
+
+def test_placebo_label_shuffle_and_poison_gate() -> None:
+    """证伪测试 2：跨日置乱标签归零；故意注入前视特征必须被显著相关性门禁捕获。"""
+    rng = np.random.default_rng(20261225)
+    n_days = 40
+    n_per_day = 80
+    n = n_days * n_per_day
+    days = np.repeat(np.arange(n_days), n_per_day)
+    x = rng.normal(size=(n, 6))
+    # 真实信号仅在未置乱下存在，跨日打乱后应趋近 0
+    true_y = (25.0 * x[:, 0] + rng.normal(scale=40.0, size=n))
+    perm_days = rng.permutation(n_days)
+    y_placebo = np.empty_like(true_y)
+    for d in range(n_days):
+        y_placebo[d * n_per_day : (d + 1) * n_per_day] = true_y[
+            perm_days[d] * n_per_day : (perm_days[d] + 1) * n_per_day
+        ]
+
+    y_seg = np.column_stack([y_placebo * 0.25] * 4)
+    sig = np.full(n, 40.0)
+    km = fit_right_censored_km_prior(
+        day_idx=np.arange(15),
+        settle_day_idx=np.arange(15),
+        is_locked=np.ones(15, dtype=bool),
+        cutoff_limit_ret_bp=np.zeros(15),
+        realized_ret_bp=np.full(15, -180.0),
+        board_labels=["深主板"] * 15,
+        fold_start_day_idx=20,
+    )
+    tr = days < 20
+    va = (days >= 20) & (days < 30)
+    te = days >= 30
+    pkt = fit_predict_segments_fold(
+        model_slot="opening_anchor",
+        x_train=x[tr],
+        y_seg_train_bp=y_seg[tr],
+        sigma_train_bp=sig[tr],
+        x_val=x[va],
+        y_seg_val_bp=y_seg[va],
+        sigma_val_bp=sig[va],
+        day_val=days[va],
+        x_test=x[te],
+        sigma_test_bp=sig[te],
+        day_test=days[te],
+        km_prior=km,
+        test_board_labels=["创业板"] * int(np.sum(te)),
+    )
+    # 置乱安慰剂预测均值不应出现虚假高毛利
+    assert abs(float(np.mean(pkt.segment_mean_bp.sum(axis=1)))) < 8.0
+    # 前视投毒自检：若特征等于未来标签，验证红队控制测试必然检出极强残差相关性
+    poison_x = np.column_stack([true_y, x[:, 1:]])
+    ctrl = rng.normal(size=(n, 4))
+    rt = run_red_team_four_questions(
+        dates=[f"2024-05-{(d % 28) + 1:02d}" for d in days[te]],
+        daily_net_bp=[1.0] * int(np.sum(te)),
+        daily_stressed_net_bp=[0.5] * int(np.sum(te)),
+        passive_full_denom_bp=1.0,
+        active_sweep_full_denom_bp=0.5,
+        signal_scores=poison_x[te, 0],
+        realized_gross_bp=true_y[te],
+        control_matrix=ctrl[te],
+    )
+    assert rt["q4_simple_attribute_control"]["residual_pearson_corr"] > 0.99
+
+
+def test_runtime_anti_theater_invocations() -> None:
+    """证伪测试 3：运行时防假标定调用次数断言（0 调用或退化常数必须直接报错）。"""
+    rt_bad = RuntimeInvocationLedger()
+    with pytest.raises(RuntimeTheaterError):
+        rt_bad.assert_active(["stratified_phi_table"])
+
+    rt_const = RuntimeInvocationLedger()
+    for _ in range(10):
+        rt_const.record("stratified_phi_table", 0.70)
+    with pytest.raises(RuntimeTheaterError):
+        rt_const.assert_active(["stratified_phi_table"], require_non_constant=["stratified_phi_table"])
+
+    # 真实跑完 M2 + M3 + M4 闭环后，所有关键组件调用计数 > 0 且非常数
+    rt_ok = RuntimeInvocationLedger()
+    phi_tbl = _make_synthetic_phi_table()
+    for board_c, s_abs in (("300", 30.0), ("688", 35.0), ("300", 5.0)):
+        phi_tbl.lookup(board_code=board_c, side=Side.BUY_FIRST, flow_regime="calm", signal_strength_abs_bp=s_abs, runtime_ledger=rt_ok)
+
+    km = fit_right_censored_km_prior(
+        day_idx=np.arange(25),
+        settle_day_idx=np.arange(25),
+        is_locked=np.ones(25, dtype=bool),
+        cutoff_limit_ret_bp=np.zeros(25),
+        realized_ret_bp=np.array([-150.0] * 12 + [-320.0] * 13),
+        board_labels=["深主板"] * 12 + ["创业板"] * 13,
+        fold_start_day_idx=30,
+    )
+    rng = np.random.default_rng(1)
+    fit_predict_segments_fold(
+        model_slot="opening_anchor",
+        x_train=rng.normal(size=(200, 3)),
+        y_seg_train_bp=rng.normal(scale=10.0, size=(200, 4)),
+        sigma_train_bp=np.full(200, 30.0),
+        x_val=rng.normal(size=(100, 3)),
+        y_seg_val_bp=rng.normal(scale=10.0, size=(100, 4)),
+        sigma_val_bp=np.full(100, 30.0),
+        day_val=np.repeat(np.arange(10), 10),
+        x_test=rng.normal(size=(50, 3)),
+        sigma_test_bp=np.full(50, 30.0),
+        day_test=np.repeat(np.arange(5), 10),
+        km_prior=km,
+        test_board_labels=["深主板"] * 25 + ["创业板"] * 25,
+        runtime_ledger=rt_ok,
+    )
+    sell_order = LedgerIntentOrder(
+        order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=1,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=25.0,
+        limit_up_px=30.0, limit_down_px=20.0, expected_net_edge_bp=12.0, realized_mid_gross_bp=25.0,
+        entry_slip_bp=3.0, exit_slip_bp=2.0,
+    )
+    sell_order2 = LedgerIntentOrder(
+        order_id=2, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS + 120 * 60_000_000_000, code_idx=2,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=25.0,
+        limit_up_px=30.0, limit_down_px=20.0, expected_net_edge_bp=12.0, realized_mid_gross_bp=25.0,
+        entry_slip_bp=3.0, exit_slip_bp=2.0,
+    )
+    run_unified_t1_ledger(
+        orders=[sell_order, sell_order2],
+        dates=["2024-05-14"],
+        base_weights={1: 0.5, 2: 0.5},
+        config=make_standard_portfolio_config(CONCENTRATED_CAPACITY_BASKET, f_fut=0.1),
+        runtime_ledger=rt_ok,
+    )
+    rt_ok.assert_active(
+        ["stratified_phi_table", "post_selection_shrinkage", "km_right_censored_hazard", "bellman_segment_lcb", "t1_shadow_price_lambda"],
+        require_non_constant=["stratified_phi_table", "t1_shadow_price_lambda"],
+    )
+
+
+def test_internal_netting_and_track_a_factories() -> None:
+    """校验逐股跨向内生对冲、平静零态分离、代数解绑、股性/惊奇度分解与近涨停禁卖。"""
+    # 1. 内生对冲：买先在途后遇卖先信号直接平今对冲，不消耗额外涨停准备金
+    o_buy = LedgerIntentOrder(
+        order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="深主板", side=Side.BUY_FIRST, notional_rmb=100_000.0, mid_px=20.0,
+        limit_up_px=22.0, limit_down_px=18.0, expected_net_edge_bp=15.0, realized_mid_gross_bp=25.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=OPENING_ANCHOR_SLOT_V5_NS + 30 * 60_000_000_000,
+    )
+    o_sell = LedgerIntentOrder(
+        order_id=2, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS + 60_000_000_000, code_idx=10,
+        board_label="深主板", side=Side.SELL_FIRST, notional_rmb=100_000.0, mid_px=20.0,
+        limit_up_px=22.0, limit_down_px=18.0, expected_net_edge_bp=15.0, realized_mid_gross_bp=20.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    res = run_unified_t1_ledger(
+        orders=[o_buy, o_sell], dates=["2024-05-14"], base_weights={10: 1.0},
+        config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0, enable_internal_netting=True),
+    )
+    assert res.internal_netting_count == 1
+    assert res.settled_trades[1].is_internal_netting is True
+    row1 = build_table1_paired_row("test", res, scope_label="1d")
+    tbl2 = build_table2_bias_matrix(res.settled_trades, n_days=1)
+    assert row1["n_trades"] == 2
+    assert len(tbl2["by_side"]) == 2
+
+    # 2. 平静零态 vs 缺数分离
+    x_raw = np.array([[np.nan, 1.0], [np.nan, np.nan]], dtype=np.float32)
+    xc, mask = separate_calm_zero_from_missing(
+        x_raw, np.array([False, True]), np.array([True, False]), sparse_event_col_indices=[0]
+    )
+    assert xc[0, 0] == 0.0 and mask[0, 0] == STATE_CALM_VALID_ZERO
+    assert np.isnan(xc[1, 0]) and mask[1, 0] == STATE_MISSING_OR_HALTED
+
+    # 3. 乘积代数解绑 & 股性/惊奇度 & 近涨停禁卖
+    ub = unbind_multiplicative_factors(np.array([2.0, 4.0]), {"f91": np.array([6.0, 20.0])})
+    np.testing.assert_allclose(ub.features[:, 0], np.array([3.0, 5.0]), atol=1e-6)
+    tr, sur = decompose_trait_and_surprise(
+        np.array([1.0, 2.0, 3.0, 4.0, 5.0, 10.0]),
+        np.arange(6), np.zeros(6, dtype=np.int64), np.zeros(6, dtype=np.int64),
+        lookback_days=20, min_hist_days=5,
+    )
+    assert np.isnan(tr[4]) and tr[5] == pytest.approx(3.0) and sur[5] == pytest.approx(7.0)
+    _, ban = compute_sell_exhaustion_score_with_limit_ban(
+        upper_wick_ratio=np.array([0.8, 0.8]),
+        retest_fail_count=np.array([2.0, 2.0]),
+        large_buy_decay=np.array([1.0, 1.0]),
+        sector_limit_up_breadth_drop=np.array([0.5, 0.5]),
+        mid_px=np.array([10.95, 10.0]),
+        limit_up_px=np.array([11.0, 11.0]),
+        min_dist_to_limit_up_bp=150.0,
+    )
+    assert bool(ban[0]) is True and bool(ban[1]) is False
+
+    # 4. 集中容量底仓权重和为 1 且严格排除高锁板低价股
+    bw = build_concentrated_capacity_basket_weights(
+        code_indices=np.arange(500),
+        prior_vol_bp=np.full(500, 180.0),
+        prior_depth_rmb=np.full(500, 500_000.0),
+        prior_mid_px=np.concatenate([np.full(100, 2.5), np.full(400, 30.0)]),
+        prior_lock_rate=np.full(500, 0.01),
+        top_k=350,
+    )
+    assert len(bw) == 350
+    assert abs(sum(bw.values()) - 1.0) < 1e-9
+    assert 0 not in bw  # 低价高跳负股(2.5元)被自动排在 350 名之外
+
+
+def test_internal_netting_releases_cash_exactly_once_and_demean_strips_drift() -> None:
+    """验证提前跨向内生对冲不双倍释放资金，且截面去均值剥离大盘漂移。"""
+    from research.t0_modular.m2_pure_prediction import demean_by_day_and_slot, fit_post_selection_shrinkage
+
+    o1 = LedgerIntentOrder(
+        order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="创业板", side=Side.BUY_FIRST, notional_rmb=100_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=OPENING_ANCHOR_SLOT_V5_NS + 60 * 60_000_000_000,
+    )
+    o2 = LedgerIntentOrder(
+        order_id=2, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS + 5 * 60_000_000_000, code_idx=10,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=100_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=20.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    # 晚于 o1 计划退出时刻的第三笔卖先不应触发内生对冲（o1 应已到期自动结清）
+    o3 = LedgerIntentOrder(
+        order_id=3, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS + 65 * 60_000_000_000, code_idx=10,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=100_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=15.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0,
+    )
+    res = run_unified_t1_ledger(
+        orders=[o1, o2, o3], dates=["2024-05-14"], base_weights={10: 1.0},
+        config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0, enable_internal_netting=True),
+    )
+    assert res.internal_netting_count == 1
+    assert res.settled_trades[1].is_internal_netting is True
+    assert res.settled_trades[2].is_internal_netting is False
+    assert res.max_conservation_err_rmb < 1e-6
+
+    # 截面去均值：注入每日 +50bp 共同大盘漂移后必须完全归零
+    raw_y = np.array([50.0, 60.0, 40.0, -30.0, -20.0, -40.0])
+    d_idx = np.array([0, 0, 0, 1, 1, 1])
+    dm = demean_by_day_and_slot(raw_y, d_idx)
+    np.testing.assert_allclose(dm, np.array([0.0, 10.0, -10.0, 0.0, 10.0, -10.0]), atol=1e-12)
+
+    # 分桶 HAC SE：尾部高噪声桶的标准误应明显大于中间低噪声桶
+    rng = np.random.default_rng(123)
+    p = rng.normal(size=1000)
+    d = np.repeat(np.arange(20), 50)
+    noise_scale = np.where(np.abs(p) > 1.2, 80.0, 8.0)
+    y_het = 10.0 * p + rng.normal(scale=noise_scale)
+    cal = fit_post_selection_shrinkage(p, y_het, d, n_buckets=5)
+    assert len(cal.bucket_se_daily) == 5
+    assert cal.bucket_se_daily[-1] > cal.bucket_se_daily[2] * 1.5
+

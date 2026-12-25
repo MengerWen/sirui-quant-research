@@ -71,6 +71,19 @@ inline constexpr std::array<I, n_decision_cutoffs> decision_cutoffs{
     (14 * 60 + 35) * minute, (14 * 60 + 45) * minute, (14 * 60 + 50) * minute
 };
 
+// v5 19-slot decision grid: inserts the 09:35:05 R-clock opening anchor slot between 09:35:00 and 09:40:00.
+inline constexpr std::size_t n_decision_cutoffs_v5 = 19;
+inline constexpr std::uint8_t opening_anchor_slot_v5_id = 2;
+inline constexpr std::array<I, n_decision_cutoffs_v5> decision_cutoffs_v5{
+    (9 * 60 + 31) * minute,  (9 * 60 + 35) * minute,  open5m_timely_cutoff_ns,
+    (9 * 60 + 40) * minute,  (9 * 60 + 45) * minute,  (9 * 60 + 55) * minute,
+    (10 * 60 + 5) * minute,  (10 * 60 + 20) * minute, (10 * 60 + 35) * minute,
+    (10 * 60 + 50) * minute, (11 * 60 + 5) * minute,  (11 * 60 + 20) * minute,
+    (13 * 60 + 5) * minute,  (13 * 60 + 25) * minute, (13 * 60 + 50) * minute,
+    (14 * 60 + 15) * minute, (14 * 60 + 35) * minute, (14 * 60 + 45) * minute,
+    (14 * 60 + 50) * minute
+};
+
 // 6 exit horizons: 0:+3m, 1:+5m, 2:+15m, 3:+30m, 4:+60m, 5:session_end(11:29/14:56)
 inline constexpr std::size_t n_exit_horizons = 6;
 inline constexpr std::array<I, 5> horizon_deltas_ns{
@@ -95,6 +108,19 @@ inline I exit_decision_ns(I t_dec, std::size_t h) {
         return std::min(pm_exit_sess_ns, pm_open_ns + (raw - am_close_ns));
     }
     return std::min(pm_exit_sess_ns, t_dec + delta);
+}
+
+// Strictly causal backward diurnal slot lookup for v5 19-slot grid (incl. 09:35:05 at slot 2).
+inline std::uint8_t nearest_diurnal_slot_v5(I t_dec) {
+    std::size_t best = 0;
+    for (std::size_t k = 1; k < n_decision_cutoffs_v5; ++k) {
+        if (decision_cutoffs_v5[k] <= t_dec) {
+            best = k;
+        } else {
+            break;
+        }
+    }
+    return static_cast<std::uint8_t>(best);
 }
 
 // Strictly causal backward diurnal slot lookup: largest cutoff <= t_dec (09:30..09:31 clamped to 0).
@@ -483,6 +509,14 @@ void extract_stock_panel_v3(const Stock& stock, std::uint32_t code_idx, bool l1_
                             View sector_etf_code = {});
 
 void extract_stock_panel_v4(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
+                            const std::vector<PanelSnapshot>& raw_rows,
+                            std::vector<PanelRowV4>& out_rows, PanelDiag& diag,
+                            const EtfRefContext* etf_ctx = nullptr,
+                            View sector_etf_code = {},
+                            const PanelV4StockPriors* priors = nullptr);
+
+// v5 19-slot extractor: preserves PanelRowV4 ABI while emitting 09:35:05 at slot 2.
+void extract_stock_panel_v5(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
                             const std::vector<PanelSnapshot>& raw_rows,
                             std::vector<PanelRowV4>& out_rows, PanelDiag& diag,
                             const EtfRefContext* etf_ctx = nullptr,

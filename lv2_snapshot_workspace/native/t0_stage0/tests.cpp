@@ -282,6 +282,15 @@ void panel_contract() {
     // 2. Exit clock transition contract across 6 horizons (+3m, +5m, +15m, +30m, +60m, session_end)
     require(n_decision_cutoffs == 18 && n_exit_horizons == 6 && pm_wake_max_ns <= 895 * minute,
             "v2 cutoff/horizon/pm_wake constants");
+    require(n_decision_cutoffs_v5 == 19 && decision_cutoffs_v5[opening_anchor_slot_v5_id] == open5m_timely_cutoff_ns,
+            "v5 19-slot grid places 09:35:05 at slot 2");
+    for (std::size_t k = 1; k < n_decision_cutoffs_v5; ++k) {
+        require(decision_cutoffs_v5[k - 1] < decision_cutoffs_v5[k], "v5 decision cutoffs strictly monotonic");
+    }
+    require(nearest_diurnal_slot_v5(open5m_timely_cutoff_ns) == opening_anchor_slot_v5_id,
+            "v5 diurnal slot maps 09:35:05 to opening anchor slot 2");
+    require(nearest_diurnal_slot_v5(open5m_timely_cutoff_ns - sec) == 1,
+            "v5 diurnal slot maps 09:35:04 to locked 09:35:00 slot 1");
     require(exit_decision_ns(571 * minute, 0) == 574 * minute, "09:31 +3m");
     require(exit_decision_ns(571 * minute, 1) == 576 * minute, "09:31 +5m");
     require(exit_decision_ns(571 * minute, 2) == 586 * minute, "09:31 +15m");
@@ -1605,6 +1614,44 @@ void l2_v3_contract() {
             "L2 v3 future truncation bit-identity on t1");
 }
 
+void panel_v5_opening_anchor_093505_contract() {
+    Stock st{"300750", "XSHE.chinext", 5000, 120 * scale, 80 * scale, false};
+    auto mk_snap = [&](I e, I r, double bid1, double ask1, std::int64_t vol_sh) {
+        PanelSnapshot s{};
+        s.e = e; s.r = r;
+        s.open = static_cast<I>(std::llround(100.0 * scale));
+        s.last = static_cast<I>(std::llround(0.5 * (bid1 + ask1) * scale));
+        s.volume = vol_sh * scale;
+        s.turnover = static_cast<I>(std::llround(s.last * static_cast<double>(vol_sh)));
+        s.total_qty[0] = 5000 * scale;
+        s.total_qty[1] = 5000 * scale;
+        for (int k = 0; k < 10; ++k) {
+            s.levels[0][k] = Level{static_cast<I>(std::llround((ask1 + 0.01 * k) * scale)), 500 * scale};
+            s.levels[1][k] = Level{static_cast<I>(std::llround((bid1 - 0.01 * k) * scale)), 500 * scale};
+        }
+        return s;
+    };
+    std::vector<PanelSnapshot> raw{
+        mk_snap(570 * minute, 570 * minute + 500 * ms, 99.99, 100.01, 1000),
+        mk_snap(574 * minute + 59 * sec, 575 * minute + 1 * sec, 100.09, 100.11, 5000),
+        mk_snap(575 * minute + 4 * sec, 575 * minute + 5 * sec, 100.19, 100.21, 6000),
+        mk_snap(575 * minute + 8 * sec, 575 * minute + 9 * sec, 100.29, 100.31, 7000),
+    };
+    std::vector<PanelRowV4> out;
+    PanelDiag dg{};
+    PanelV4StockPriors priors{1_000_000.0, 100.0};
+    extract_stock_panel_v5(st, 0, false, raw, out, dg, nullptr, {}, &priors);
+    require(out.size() >= n_decision_cutoffs_v5, "v5 emits at least 19 grid rows");
+    require(out[1].decision_at_ns == 575 * minute && out[1].slot_id == 1, "slot 1 is 09:35:00");
+    require((out[1].state_flags & flag_open5m_rclock_timely) == 0, "09:35:00 does NOT carry open5m timely flag");
+    require(out[2].decision_at_ns == open5m_timely_cutoff_ns && out[2].slot_id == opening_anchor_slot_v5_id,
+            "slot 2 is 09:35:05");
+    require((out[2].state_flags & flag_open5m_rclock_timely) != 0, "09:35:05 carries open5m timely flag");
+    require(std::abs(out[2].pre_bid1 - 100.19f) < 1e-2f, "09:35:05 uses causal <=09:35:05 bid1");
+    require(out[2].entry_next_snap_avail_ns >= 575 * minute + 8 * sec, "09:35:05 entry taker uses >=09:35:08 snapshot");
+    require(std::abs(out[2].entry_next_snap_ask1 - 100.31f) < 1e-2f, "09:35:05 entry taker ask1 matches 09:35:08");
+}
+
 }
 int main() {
     time_contract();
@@ -1617,5 +1664,6 @@ int main() {
     panel_v3_contract();
     panel_v4_contract();
     l2_v3_contract();
-    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2/v3/v4 and cutoff L2 v2/v3 (XSHE+XSHG) contracts passed\n";
+    panel_v5_opening_anchor_093505_contract();
+    std::cout<<"clock, book (1000 random ladders), SSE, gateway, fullday panel v2/v3/v4/v5 and cutoff L2 v2/v3 (XSHE+XSHG) contracts passed\n";
 }

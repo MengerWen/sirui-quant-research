@@ -650,7 +650,8 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
                               const EtfRefContext* etf_ctx, View sector_etf_code,
                               const PanelV4StockPriors* priors = nullptr) {
     constexpr bool EnableDefensive = (Version >= 3);
-    constexpr bool IsV4 = (Version == 4);
+    constexpr bool IsV4 = (Version >= 4);
+    constexpr bool UseV5Grid = (Version >= 5);
     constexpr std::size_t eff_max_off_wakes = IsV4 ? v4_max_wakeups_per_stock_day : max_wakeups_per_stock_day;
     constexpr std::size_t eff_max_def_wakes = IsV4 ? v4_max_def_wakeups_per_stock_day : max_def_wakeups_per_stock_day;
     constexpr I eff_off_cd_ns = IsV4 ? v4_debounce_ns : wake_cooldown_ns;
@@ -906,10 +907,17 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
         std::uint8_t slot;
     };
     std::vector<DecisionTarget> targets;
-    targets.reserve(n_decision_cutoffs + eff_max_off_wakes +
+    constexpr std::size_t eff_n_cutoffs = UseV5Grid ? n_decision_cutoffs_v5 : n_decision_cutoffs;
+    targets.reserve(eff_n_cutoffs + eff_max_off_wakes +
                     (EnableDefensive ? eff_max_def_wakes : 0));
-    for (std::size_t s = 0; s < n_decision_cutoffs; ++s) {
-        targets.push_back(DecisionTarget{decision_cutoffs[s], trig_grid, static_cast<std::uint8_t>(s)});
+    if constexpr (UseV5Grid) {
+        for (std::size_t s = 0; s < n_decision_cutoffs_v5; ++s) {
+            targets.push_back(DecisionTarget{decision_cutoffs_v5[s], trig_grid, static_cast<std::uint8_t>(s)});
+        }
+    } else {
+        for (std::size_t s = 0; s < n_decision_cutoffs; ++s) {
+            targets.push_back(DecisionTarget{decision_cutoffs[s], trig_grid, static_cast<std::uint8_t>(s)});
+        }
     }
 
     if (!l1_halted && m_len >= 2) {
@@ -938,8 +946,13 @@ void extract_stock_panel_impl(const Stock& stock, std::uint32_t code_idx, bool l
             const bool in_am = (eff_k >= am_wake_min_ns && eff_k <= am_wake_max_ns);
             const bool in_pm = (eff_k >= pm_wake_min_ns && eff_k <= eff_pm_wake_max_ns);
             if (!in_am && !in_pm) continue;
-            if (std::find(decision_cutoffs.begin(), decision_cutoffs.end(), eff_k) != decision_cutoffs.end())
-                continue;
+            if constexpr (UseV5Grid) {
+                if (std::find(decision_cutoffs_v5.begin(), decision_cutoffs_v5.end(), eff_k) != decision_cutoffs_v5.end())
+                    continue;
+            } else {
+                if (std::find(decision_cutoffs.begin(), decision_cutoffs.end(), eff_k) != decision_cutoffs.end())
+                    continue;
+            }
 
             std::uint8_t off_mask = 0;
             bool c_turn = false;
@@ -1525,6 +1538,15 @@ void extract_stock_panel_v4(const Stock& stock, std::uint32_t code_idx, bool l1_
                             const EtfRefContext* etf_ctx, View sector_etf_code,
                             const PanelV4StockPriors* priors) {
     extract_stock_panel_impl<PanelRowV4, 4>(
+        stock, code_idx, l1_halted, raw_rows, out_rows, diag, etf_ctx, sector_etf_code, priors);
+}
+
+void extract_stock_panel_v5(const Stock& stock, std::uint32_t code_idx, bool l1_halted,
+                            const std::vector<PanelSnapshot>& raw_rows,
+                            std::vector<PanelRowV4>& out_rows, PanelDiag& diag,
+                            const EtfRefContext* etf_ctx, View sector_etf_code,
+                            const PanelV4StockPriors* priors) {
+    extract_stock_panel_impl<PanelRowV4, 5>(
         stock, code_idx, l1_halted, raw_rows, out_rows, diag, etf_ctx, sector_etf_code, priors);
 }
 
