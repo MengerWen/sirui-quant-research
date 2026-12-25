@@ -3300,6 +3300,13 @@ def _w4_fold_worker_run(
         x_test_src_in = x_mat
         idx_test_in = idx_test
         feat_names_in = task["feature_names"]
+    test_sp_in: np.ndarray | None = None
+    if bool(task.get("zero_copy_shm", False)):
+        views_sp = direct_views if direct_views is not None else _W4_WORKER_VIEWS
+        if "spread_bp" in views_sp:
+            test_sp_in = np.asarray(views_sp["spread_bp"][idx_test], dtype=np.float64)
+    else:
+        test_sp_in = task.get("t_sp")
     res = fit_predict_wave4_asymmetric_fold(
         market=mkt,
         regime=task["regime"],
@@ -3324,6 +3331,7 @@ def _w4_fold_worker_run(
         sigma_core_by_h=sigma_core_by_h,
         sigma_val_by_h=sigma_val_by_h,
         sigma_test_by_h=sigma_test_by_h,
+        test_spread_bp=(test_sp_in if str(task["regime"]) in ("opening_anchor", "intraday_rolling") else None),
     )
     km_p = t_c["km_prior"]
     fa = dict(res["fold_audit"])

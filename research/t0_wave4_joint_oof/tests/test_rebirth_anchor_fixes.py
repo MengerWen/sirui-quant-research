@@ -423,11 +423,13 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
         sigma_core_by_h=sc,
         sigma_val_by_h=sv,
         sigma_test_by_h=st,
+        test_spread_bp=np.full(n_test, 6.0, dtype=np.float64),
     )
     fa = res["fold_audit"]
     assert fa["max_morning_static_reps_used"] is None
     assert fa["clone_threshold_used"] > 1.0
     assert fa["vol_standardized_mode"] is True
+    assert fa["mid_alpha_per_stock_spread_deduction"] is True
     assert fa["d_val_split_mode"] == "specialist_ridge_residual_full_dval_cal"
     assert fa["early_stopping_enabled"] is False
     assert fa["admission_audit"]["morning_static_capped_count"] == 0
@@ -437,6 +439,13 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
     fin = preds[np.isfinite(preds)]
     assert len(fin) == n_test
     assert np.max(np.abs(fin)) <= 6.0 * 25.0 + 1e-6
+    np.testing.assert_allclose(
+        res["pred_entry_lcb_test"]["15m"],
+        res["pred_cont_mid_lcb_test"]["15m"] - 6.0,
+        atol=1e-5,
+        rtol=1e-5,
+        equal_nan=True,
+    )
 
     res_stream = fit_predict_wave4_asymmetric_fold(
         market="XSHE",
@@ -461,6 +470,7 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
         sigma_core_by_h=sc,
         sigma_val_by_h=sv,
         sigma_test_by_h=st,
+        test_spread_bp=np.full(n_test, 6.0, dtype=np.float64),
     )
     np.testing.assert_allclose(
         res_stream["pred_entry_test"]["15m"],

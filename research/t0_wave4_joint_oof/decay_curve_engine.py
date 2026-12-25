@@ -808,6 +808,7 @@ def fit_predict_wave4_asymmetric_fold(
     sigma_core_by_h: Mapping[str, np.ndarray] | None = None,
     sigma_val_by_h: Mapping[str, np.ndarray] | None = None,
     sigma_test_by_h: Mapping[str, np.ndarray] | None = None,
+    test_spread_bp: Sequence[float] | np.ndarray | None = None,
     X_test_src: np.ndarray | None = None,
     idx_test: np.ndarray | None = None,
     test_chunk_rows: int = 65_536,
@@ -1226,6 +1227,13 @@ def fit_predict_wave4_asymmetric_fold(
             raise ValueError(f"sigma[{h_key}] 长度 {arr.shape[0]} != {expected_len}")
         return np.clip(np.where(np.isfinite(arr) & (arr > 0.0), arr, 20.0), 8.0, 500.0)
 
+    sp_te_arr: np.ndarray | None = None
+    if is_specialist_reg and test_spread_bp is not None:
+        sp_raw = np.asarray(test_spread_bp, dtype=np.float64)
+        if sp_raw.shape[0] != n_test:
+            raise ValueError(f"test_spread_bp 长度 {sp_raw.shape[0]} != n_test {n_test}")
+        sp_te_arr = np.maximum(0.0, np.where(np.isfinite(sp_raw), sp_raw, 10.0))
+
     cal_val_true_entry: dict[str, np.ndarray] = {}
     cal_val_true_cont: dict[str, np.ndarray] = {}
     eff_sig_test_by_h: dict[str, np.ndarray | None] = {}
@@ -1234,25 +1242,32 @@ def fit_predict_wave4_asymmetric_fold(
         sv_h = _sigma_vec(sigma_val_by_h, h, n_val)
         st_h = _sigma_vec(sigma_test_by_h, h, n_test)
         eff_sig_test_by_h[h] = st_h
-        yc_e = np.asarray(targets_core["entry_targets"][h], dtype=np.float64)
-        yv_e = np.asarray(targets_val["entry_targets"][h], dtype=np.float64)
         yc_c = np.asarray(targets_core["cont_mid_targets"][h], dtype=np.float64)
         yv_c = np.asarray(targets_val["cont_mid_targets"][h], dtype=np.float64)
         if sc_h is not None and sv_h is not None:
-            yc_e = np.where(np.isfinite(yc_e), np.clip(yc_e / sc_h, -6.0, 6.0), np.nan)
-            yv_e = np.where(np.isfinite(yv_e), np.clip(yv_e / sv_h, -6.0, 6.0), np.nan)
             yc_c = np.where(np.isfinite(yc_c), np.clip(yc_c / sc_h, -6.0, 6.0), np.nan)
             yv_c = np.where(np.isfinite(yv_c), np.clip(yv_c / sv_h, -6.0, 6.0), np.nan)
-
-        pv_e, pt_e = _fit_ensemble_one(yc_e, yv_e, is_binary=False)
-        pred_entry_val[h] = pv_e
-        pred_entry_test[h] = pt_e
-        cal_val_true_entry[h] = yv_e if not use_purged_split else yv_e[cal_mask]
 
         pv_c, pt_c = _fit_ensemble_one(yc_c, yv_c, is_binary=False)
         pred_cont_val[h] = pv_c
         pred_cont_test[h] = pt_c
         cal_val_true_cont[h] = yv_c if not use_purged_split else yv_c[cal_mask]
+
+        if sp_te_arr is not None:
+            # 专职模式仅训练并校准纯中价 alpha，进场点差按个股事前 spread_bp 逐票扣除
+            pred_entry_val[h] = pv_c
+            pred_entry_test[h] = pt_c
+            cal_val_true_entry[h] = cal_val_true_cont[h]
+        else:
+            yc_e = np.asarray(targets_core["entry_targets"][h], dtype=np.float64)
+            yv_e = np.asarray(targets_val["entry_targets"][h], dtype=np.float64)
+            if sc_h is not None and sv_h is not None:
+                yc_e = np.where(np.isfinite(yc_e), np.clip(yc_e / sc_h, -6.0, 6.0), np.nan)
+                yv_e = np.where(np.isfinite(yv_e), np.clip(yv_e / sv_h, -6.0, 6.0), np.nan)
+            pv_e, pt_e = _fit_ensemble_one(yc_e, yv_e, is_binary=False)
+            pred_entry_val[h] = pv_e
+            pred_entry_test[h] = pt_e
+            cal_val_true_entry[h] = yv_e if not use_purged_split else yv_e[cal_mask]
 
         _, pt_h = _fit_ensemble_one(
             np.asarray(targets_core["hazard_targets"][h], dtype=np.float64),
@@ -1275,23 +1290,14 @@ def fit_predict_wave4_asymmetric_fold(
     w_c_pos = None
     gram_all = None
 
-    # 4. W4-P2 + P0-16(b)(c)：在未见 D_val_cal 上做分期限边际 PAVA-HAC 校准；专职模式启用有限 T 带宽修正
+    # 4. W4-P2 + P0-16(b)(c)：在未见 D_val_cal 上做分期限边际 PAVA-HAC 校准；专职模式启用 100 箱与有限 T 带宽修正
     n_cal_u_days = max(1, len(cal_days))
-    eff_cal_max_bins = min(30, max(10, n_cal_u_days)) if is_specialist_reg else 60
+    eff_cal_max_bins = 100 if is_specialist_reg else 60
     eff_cal_hac_lag = min(5, max(1, n_cal_u_days // 6)) if is_specialist_reg else 5
     eff_cal_sidak_z = (
         float(SIDAK_Z_K6) * math.sqrt(float(n_cal_u_days) / (float(n_cal_u_days) + 30.0))
         if is_specialist_reg
         else float(SIDAK_Z_K7)
-    )
-    cal_entry = calibrate_post_selection_horizon_d_val(
-        val_raw_pred_by_h=pred_entry_val,
-        val_true_by_h=cal_val_true_entry,
-        val_dates=val_dates_cal,
-        min_bin_obs=min_bin_obs,
-        sidak_z=eff_cal_sidak_z,
-        max_bins=eff_cal_max_bins,
-        hac_lag=eff_cal_hac_lag,
     )
     cal_cont = calibrate_post_selection_horizon_d_val(
         val_raw_pred_by_h=pred_cont_val,
@@ -1302,15 +1308,21 @@ def fit_predict_wave4_asymmetric_fold(
         max_bins=eff_cal_max_bins,
         hac_lag=eff_cal_hac_lag,
     )
+    if sp_te_arr is not None:
+        cal_entry = cal_cont
+    else:
+        cal_entry = calibrate_post_selection_horizon_d_val(
+            val_raw_pred_by_h=pred_entry_val,
+            val_true_by_h=cal_val_true_entry,
+            val_dates=val_dates_cal,
+            min_bin_obs=min_bin_obs,
+            sidak_z=eff_cal_sidak_z,
+            max_bins=eff_cal_max_bins,
+            hac_lag=eff_cal_hac_lag,
+        )
     pred_entry_lcb_test: dict[str, np.ndarray] = {}
     pred_cont_mid_lcb_test: dict[str, np.ndarray] = {}
     for h in avail_hs:
-        e_lcb_h = _apply_lcb_calibration(
-            pred_entry_test[h],
-            cal_entry["per_horizon"].get(h, {}),
-            cal_entry["per_horizon_models"].get(h),
-            post_selection_model=None,
-        )
         c_lcb_h = _apply_lcb_calibration(
             pred_cont_test[h],
             cal_cont["per_horizon"].get(h, {}),
@@ -1319,10 +1331,21 @@ def fit_predict_wave4_asymmetric_fold(
         )
         st_h = eff_sig_test_by_h.get(h)
         if st_h is not None:
-            e_lcb_h = np.where(np.isfinite(e_lcb_h), np.clip(e_lcb_h, -6.0, 6.0) * st_h, np.nan)
             c_lcb_h = np.where(np.isfinite(c_lcb_h), np.clip(c_lcb_h, -6.0, 6.0) * st_h, np.nan)
-            pred_entry_test[h] = np.where(np.isfinite(pred_entry_test[h]), np.clip(pred_entry_test[h], -6.0, 6.0) * st_h, np.nan)
             pred_cont_test[h] = np.where(np.isfinite(pred_cont_test[h]), np.clip(pred_cont_test[h], -6.0, 6.0) * st_h, np.nan)
+        if sp_te_arr is not None:
+            e_lcb_h = np.where(np.isfinite(c_lcb_h), c_lcb_h - sp_te_arr, np.nan)
+            pred_entry_test[h] = np.where(np.isfinite(pred_cont_test[h]), pred_cont_test[h] - sp_te_arr, np.nan)
+        else:
+            e_lcb_h = _apply_lcb_calibration(
+                pred_entry_test[h],
+                cal_entry["per_horizon"].get(h, {}),
+                cal_entry["per_horizon_models"].get(h),
+                post_selection_model=None,
+            )
+            if st_h is not None:
+                e_lcb_h = np.where(np.isfinite(e_lcb_h), np.clip(e_lcb_h, -6.0, 6.0) * st_h, np.nan)
+                pred_entry_test[h] = np.where(np.isfinite(pred_entry_test[h]), np.clip(pred_entry_test[h], -6.0, 6.0) * st_h, np.nan)
         pred_entry_lcb_test[h] = e_lcb_h
         pred_cont_mid_lcb_test[h] = c_lcb_h
 
@@ -1345,6 +1368,7 @@ def fit_predict_wave4_asymmetric_fold(
         "l2_pre60s_physically_dropped": (reg == "confirmed_wakeup"),
         "unified_intraday_mode": (reg == "unified_intraday"),
         "vol_standardized_mode": bool(use_vol_standardization and sigma_core_by_h is not None and sigma_val_by_h is not None),
+        "mid_alpha_per_stock_spread_deduction": bool(sp_te_arr is not None),
         "clone_threshold_used": float(eff_clone_threshold),
         "max_morning_static_reps_used": (None if reg == "opening_anchor" else max_morning_static_reps),
         "admission_audit": adm_audit,
