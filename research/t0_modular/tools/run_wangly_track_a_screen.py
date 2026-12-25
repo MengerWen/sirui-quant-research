@@ -1291,8 +1291,8 @@ def main() -> int:
             acc = accumulate_orthogonal_factor_sections(
                 dates=oof_dates_str,
                 slot_keys=oof_slots,
-                feature_available_at_ns=DECISION_0935_NS,
-                decision_at_ns=DECISION_0935_NS,
+                feature_available_at_ns=np.full(len(oof_idx), DECISION_0935_NS, dtype=np.int64),
+                decision_at_ns=np.full(len(oof_idx), DECISION_0935_NS, dtype=np.int64),
                 candidate_factors=cand_dict,
                 clean_residual_bp_by_horizon={
                     h_nm: y_resid_mat[oof_idx, hi].astype(np.float32) for hi, h_nm in enumerate(HORIZONS)
@@ -1379,7 +1379,7 @@ def main() -> int:
 
     body: dict[str, Any] = {
         "schema": "t0_modular.wangly_track_a_receipt.v1",
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "mode": args.mode,
         "max_date_verified": assert_dev_max_date(dates, max_allowed=DEV_MAX_DATE, context="final_receipt"),
         "date_range": [dates[0], dates[-1]],

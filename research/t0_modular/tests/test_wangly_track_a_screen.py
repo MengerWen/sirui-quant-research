@@ -201,3 +201,39 @@ def test_dual_zero_security_code_validators() -> None:
         assert_zero_codes_strict({"bad": "ticker 000001"})
     with pytest.raises(ValueError):
         assert_zero_codes_contracts({"bad": float("nan")})
+
+
+def test_accumulate_orthogonal_factor_sections_timestamp_array_contract() -> None:
+    """回归验证正交因子筛选接口传入等长 int64 时戳数组时正常累积与 BH-FDR 汇总。"""
+    from research.t0_eval_fixture.factor_factory import (
+        accumulate_orthogonal_factor_sections,
+        finalize_orthogonal_factor_batch,
+    )
+
+    rng = np.random.default_rng(7)
+    oof_dates = ["2024-07-01", "2024-07-02", "2024-07-03", "2024-07-04"]
+    n_per_day = 30
+    n = len(oof_dates) * n_per_day
+    dates_arr = np.repeat(oof_dates, n_per_day)
+    slots_arr = np.full(n, "open_0935", dtype=object)
+    ts_ns = np.full(n, (9 * 3600 + 35 * 60) * 1_000_000_000, dtype=np.int64)
+    cand = rng.normal(size=n).astype(np.float32)
+    y_m = (5.0 * cand + rng.normal(scale=10.0, size=n)).astype(np.float32)
+
+    acc = accumulate_orthogonal_factor_sections(
+        dates=dates_arr,
+        slot_keys=slots_arr,
+        feature_available_at_ns=ts_ns,
+        decision_at_ns=ts_ns,
+        candidate_factors={"synth_orth": cand},
+        clean_residual_bp_by_horizon={"morning": y_m},
+        arrival_half_spread_bp=np.full(n, 4.0, dtype=np.float64),
+        prior_liquidity_rmb=np.full(n, 1e6, dtype=np.float64),
+        base_factors=rng.normal(size=(n, 2)),
+        f5_lock_flags=np.zeros(n, dtype=bool),
+        oof_dates=oof_dates,
+    )
+    rep = finalize_orthogonal_factor_batch([acc], min_coverage_rate=0.05)
+    assert rep["n_candidates"] == 1
+    assert "synth_orth" in rep["factors"]
+    assert 0.0 <= rep["factors"]["synth_orth"]["fdr_q_value_peak"] <= 1.0
