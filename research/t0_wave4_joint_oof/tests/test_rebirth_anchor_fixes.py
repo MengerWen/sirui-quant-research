@@ -428,6 +428,8 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
     assert fa["max_morning_static_reps_used"] is None
     assert fa["clone_threshold_used"] > 1.0
     assert fa["vol_standardized_mode"] is True
+    assert fa["d_val_split_mode"] == "specialist_ridge_residual_full_dval_cal"
+    assert fa["early_stopping_enabled"] is False
     assert fa["admission_audit"]["morning_static_capped_count"] == 0
     assert fa["admission_audit"]["admitted_count"] == len(f_names)
     assert fa["admission_audit"]["morning_static_kept"] == n_static
@@ -435,6 +437,45 @@ def test_opening_anchor_disables_24col_cap_and_bounds_vol_std_predictions() -> N
     fin = preds[np.isfinite(preds)]
     assert len(fin) == n_test
     assert np.max(np.abs(fin)) <= 6.0 * 25.0 + 1e-6
+
+    res_stream = fit_predict_wave4_asymmetric_fold(
+        market="XSHE",
+        regime="opening_anchor",
+        side="buy",
+        feature_names=f_names,
+        X_core=X_c,
+        X_val=X_v,
+        X_test=np.empty((0, len(f_names)), dtype=np.float32),
+        X_test_src=X_t,
+        idx_test=np.arange(n_test, dtype=np.int64),
+        test_chunk_rows=13,
+        targets_core=t_c,
+        targets_val=t_v,
+        val_dates=val_dates,
+        threads_per_worker=1,
+        num_boost_round=10,
+        early_stopping_rounds=5,
+        ensemble_specs=((31, 10, 7),),
+        max_morning_static_reps=24,
+        use_vol_standardization=True,
+        sigma_core_by_h=sc,
+        sigma_val_by_h=sv,
+        sigma_test_by_h=st,
+    )
+    np.testing.assert_allclose(
+        res_stream["pred_entry_test"]["15m"],
+        res["pred_entry_test"]["15m"],
+        atol=1e-5,
+        rtol=1e-5,
+        equal_nan=True,
+    )
+    np.testing.assert_allclose(
+        res_stream["pred_entry_lcb_test"]["15m"],
+        res["pred_entry_lcb_test"]["15m"],
+        atol=1e-5,
+        rtol=1e-5,
+        equal_nan=True,
+    )
 
 
 def test_szse344_preopen_filter_and_attach_gate_without_decay() -> None:
@@ -618,3 +659,46 @@ def test_all_six_financial_physics_probes_pass_and_catch_failures() -> None:
     # 探针 6：未授权正式台账递增
     with pytest.raises(FinancialPhysicsInvariantError):
         assert_formal_trial_ledger_burn_guard(allow_formal_trial_ledger_burn=False, context="step4-b-joint-oof")
+
+
+def test_limit_lock_zero_quote_midprice_and_xshe_quiet_entry_fallback() -> None:
+    n = 2
+    days = np.array([0, 0], dtype=np.int64)
+    t_out = build_dual_anchor_horizon_targets(
+        market="XSHE",
+        side="buy",
+        pre_bid1=np.array([10.00, 10.00], dtype=np.float64),
+        pre_ask1=np.array([10.00, 10.01], dtype=np.float64),
+        entry_next_bid1=np.array([10.00, np.nan], dtype=np.float64),
+        entry_next_ask1=np.array([10.00, np.nan], dtype=np.float64),
+        entry_buy_sweep_extra_bp=np.zeros(n),
+        entry_sell_sweep_extra_bp=np.zeros(n),
+        entry_1m_vwap=np.array([10.00, 10.005], dtype=np.float64),
+        spread_bp=np.array([0.0, 10.0], dtype=np.float64),
+        limit_down_px=np.array([9.0, 9.0], dtype=np.float64),
+        limit_up_px=np.array([11.0, 11.0], dtype=np.float64),
+        exit_by_horizon={
+            "15m": {
+                "bid1": np.array([11.0, 10.05], dtype=np.float64),
+                "ask1": np.array([0.0, 10.06], dtype=np.float64),  # 行 0 涨停单边空卖一 0.0
+                "locked": np.array([False, False], dtype=bool),
+                "f5_settle_day_idx": days,
+                "realized_f5_ret_bp": np.full(n, np.nan),
+            }
+        },
+        horizon_source_types={"15m": "r_clock_l10"},
+        day_idx=days,
+        f5_settle_day_idx=days,
+        is_f5_locked=np.zeros(n, dtype=bool),
+        cutoff_limit_ret_bp=np.full(n, -1000.0),
+        realized_f5_ret_bp=np.full(n, np.nan),
+        markets=np.array(["XSHE", "XSHE"], dtype=object),
+        boards=np.array(["00", "00"], dtype=object),
+        boundary_day_idx=5,
+        purge_days=1,
+        r7_by_market_board={},
+        split_name="synth_lock_mid",
+    )
+    assert math.isclose(float(t_out["cont_mid_targets"]["15m"][0]), 1000.0, abs_tol=1e-6)
+    assert math.isfinite(float(t_out["entry_targets"]["15m"][1]))
+    assert math.isclose(float(t_out["entry_targets"]["15m"][1]), (10.05 / 10.01 - 1.0) * 1e4, abs_tol=1e-6)

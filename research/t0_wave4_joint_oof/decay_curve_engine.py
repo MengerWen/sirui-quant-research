@@ -134,6 +134,18 @@ def build_dual_anchor_horizon_targets(
                 px_raw = pb * (1.0 - (latency_friction_bp + 0.25 * vwap_adv_bp) * 1e-4)
             px_clip = np.maximum(TICK_SIZE_RMB, np.minimum(lu, np.maximum(ld, px_raw)))
             entry_px = np.where(ok_sh, px_clip, entry_px)
+    elif mkt == "XSHE":
+        ok_sz_rest = (
+            (~ok_next)
+            & np.isfinite(pb)
+            & np.isfinite(pa_q)
+            & (pb > 0.0)
+            & (pa_q > 0.0)
+            & ((pa_q < lu - 1e-6) if side == "buy" else (pb > ld + 1e-6))
+        )
+        if np.any(ok_sz_rest):
+            rest_px = pa_q[ok_sz_rest] if side == "buy" else pb[ok_sz_rest]
+            entry_px[ok_sz_rest] = np.clip(rest_px, ld[ok_sz_rest], lu[ok_sz_rest])
 
     # 2. 成本反比权重 w = 1 / (1 + spread_bp / 10)
     cost_weights = 1.0 / (1.0 + np.maximum(0.0, np.where(np.isfinite(sp), sp, 0.0)) / 10.0)
@@ -205,7 +217,13 @@ def build_dual_anchor_horizon_targets(
         hd = exit_by_horizon[h]
         ex_b = np.asarray(hd["bid1"], dtype=np.float64)
         ex_a = np.asarray(hd["ask1"], dtype=np.float64)
-        mid_h = 0.5 * (ex_b + ex_a)
+        b_ok_h = np.isfinite(ex_b) & (ex_b > 0.0)
+        a_ok_h = np.isfinite(ex_a) & (ex_a > 0.0)
+        mid_h = np.where(
+            b_ok_h & a_ok_h,
+            0.5 * (ex_b + ex_a),
+            np.where(b_ok_h, ex_b, np.where(a_ok_h, ex_a, np.nan)),
+        )
         lck_h = np.asarray(hd.get("locked", np.zeros(n, dtype=bool)), dtype=bool)
         if side == "buy":
             ok_e = np.isfinite(entry_px) & np.isfinite(ex_b) & (entry_px > 0.0) & (ex_b > 0.0)
@@ -395,6 +413,8 @@ def calibrate_post_selection_horizon_d_val(
     selected_horizon_per_row: Sequence[str] | np.ndarray | None = None,
     min_bin_obs: int = 30,
     sidak_z: float = SIDAK_Z_K7,
+    max_bins: int = 60,
+    hac_lag: int = 5,
 ) -> dict[str, Any]:
     """W4-P2：严格在净化后折外 `D_val` 上执行选定期限后 PAVA-HAC 校准，稀疏箱强制退回 Šidák z=2.44。
 
@@ -439,10 +459,10 @@ def calibrate_post_selection_horizon_d_val(
             hist_scores=score_star[m_ps],
             hist_y_std=y_star[m_ps],
             hist_day_idx=d_idx_all[m_ps],
-            n_bins=min(60, max(3, n_ps // max(10, min_bin_obs))),
+            n_bins=min(int(max_bins), max(3, n_ps // max(10, min_bin_obs))),
             min_history=int(min_bin_obs),
             min_block_days=3,
-            hac_lag=5,
+            hac_lag=int(hac_lag),
             lcb_z=float(sidak_z),
         )
         ps_fallback = bool(ps_model.is_fallback)
@@ -477,10 +497,10 @@ def calibrate_post_selection_horizon_d_val(
             hist_scores=p_m,
             hist_y_std=y_m,
             hist_day_idx=d_m,
-            n_bins=min(60, max(3, n_obs // max(10, min_bin_obs))),
+            n_bins=min(int(max_bins), max(3, n_obs // max(10, min_bin_obs))),
             min_history=int(min_bin_obs),
             min_block_days=3,
-            hac_lag=5,
+            hac_lag=int(hac_lag),
             lcb_z=float(sidak_z),
         )
         per_h_models[h] = cal_model
@@ -937,18 +957,23 @@ def fit_predict_wave4_asymmetric_fold(
     w_core_base = np.asarray(targets_core["cost_weights"], dtype=np.float64)
     w_val_base = np.asarray(targets_val["cost_weights"], dtype=np.float64)
 
-    # R1-P0-6：早期折 D_val 饥荒保护——仅当去重后 >= 18 交易日（确保 D_val_cal >= 10 日）才执行 40%/1d/60% 切分早停
+    # R1-P0-6：早期折 D_val 饥荒保护；专职模式（opening_anchor / intraday_rolling）保留 100% D_val 用于校准并使用 Ridge+浅残差树
+    is_specialist_reg = reg in ("opening_anchor", "intraday_rolling")
     val_dates_arr = np.asarray([str(d)[:10] for d in val_dates], dtype=object)
     uniq_val_days = sorted(set(val_dates_arr.tolist()))
     use_purged_split = False
     use_early_stopping = False
-    eff_num_boost_round = min(int(num_boost_round), 80)
-    d_val_split_mode = "fixed_80_rounds_full_dval_cal_lt18_days"
+    eff_num_boost_round = min(int(num_boost_round), 40 if is_specialist_reg else 80)
+    d_val_split_mode = (
+        "specialist_ridge_residual_full_dval_cal"
+        if is_specialist_reg
+        else "fixed_80_rounds_full_dval_cal_lt18_days"
+    )
     es_days: list[str] = []
     cal_days: list[str] = list(uniq_val_days)
     es_mask = np.zeros(n_val, dtype=bool)
     cal_mask = np.ones(n_val, dtype=bool)
-    if len(uniq_val_days) >= 18:
+    if (not is_specialist_reg) and len(uniq_val_days) >= 18:
         n_es_days = max(1, min(len(uniq_val_days) - 2, int(math.floor(0.40 * len(uniq_val_days)))))
         cand_es_days = uniq_val_days[:n_es_days]
         cand_cal_days = uniq_val_days[n_es_days + 1 :]
@@ -971,6 +996,24 @@ def fit_predict_wave4_asymmetric_fold(
     Zv_cal = Zv_a if not use_purged_split else np.ascontiguousarray(Zv_a[cal_mask], dtype=np.float32)
     w_val_es = w_val_base[es_mask] if use_early_stopping else None
     val_dates_cal = val_dates_arr if not use_purged_split else val_dates_arr[cal_mask]
+
+    # 专职模式预计算加权 Ridge 线性底座矩阵（与波次 2 SZSE344/SSE340 ridge_alpha=100, tree_weight=0.40 一致）
+    Zc_clean: np.ndarray | None = None
+    Zv_clean: np.ndarray | None = None
+    Zt_clean: np.ndarray | None = None
+    w_c_pos: np.ndarray | None = None
+    gram_all: np.ndarray | None = None
+    if is_specialist_reg:
+        Zc_clean = np.clip(np.nan_to_num(Zc_a, nan=0.0, posinf=5.0, neginf=-5.0), -5.0, 5.0).astype(np.float64)
+        Zv_clean = (
+            np.clip(np.nan_to_num(Zv_cal, nan=0.0, posinf=5.0, neginf=-5.0), -5.0, 5.0).astype(np.float64)
+            if n_val_cal > 0
+            else np.zeros((0, Zc_a.shape[1]), dtype=np.float64)
+        )
+        if not stream_test and Zt_a is not None:
+            Zt_clean = np.clip(np.nan_to_num(Zt_a, nan=0.0, posinf=5.0, neginf=-5.0), -5.0, 5.0).astype(np.float64)
+        w_c_pos = np.maximum(w_core_base, 1e-6)
+        gram_all = Zc_clean.T @ (w_c_pos[:, None] * Zc_clean)
 
     # 3. 预构建唯一可复用直方图 Dataset（max_bin=255, free_raw_data=False），跨期限/锚点/seed 共享
     ds_params = _make_lgb_params(
@@ -1032,13 +1075,40 @@ def fit_predict_wave4_asymmetric_fold(
             if len(u_c) < 2:
                 const_p = float(np.clip(np.mean(y_c[fin_c]), 0.0, 1.0))
                 return np.full(n_val_cal, const_p, dtype=np.float64), np.full(n_test, const_p, dtype=np.float64)
+        is_lin_res = bool(is_specialist_reg and (not is_binary))
+        y_mean_r = 0.0
+        w_ridge: np.ndarray | None = None
+        y_target_tr = y_c
+        if is_lin_res:
+            assert Zc_clean is not None and w_c_pos is not None and gram_all is not None
+            n_fin_c = int(np.count_nonzero(fin_c))
+            reg_ridge = 100.0 * max(1.0, float(n_fin_c) / 10_000.0)
+            if np.all(fin_c):
+                w_sum_f = float(np.sum(w_c_pos))
+                y_mean_r = float(np.sum(w_c_pos * y_c) / w_sum_f)
+                gram_use = gram_all.copy()
+                rhs = Zc_clean.T @ (w_c_pos * (y_c - y_mean_r))
+            else:
+                Zc_f = Zc_clean[fin_c]
+                wf = w_c_pos[fin_c]
+                y_mean_r = float(np.sum(wf * y_c[fin_c]) / float(np.sum(wf)))
+                gram_use = Zc_f.T @ (wf[:, None] * Zc_f)
+                rhs = Zc_f.T @ (wf * (y_c[fin_c] - y_mean_r))
+            gram_use[np.diag_indices(gram_use.shape[0])] += reg_ridge
+            try:
+                w_ridge = np.linalg.solve(gram_use, rhs)
+            except np.linalg.LinAlgError:
+                w_ridge = np.linalg.lstsq(gram_use, rhs, rcond=1e-8)[0]
+            lin_core = y_mean_r + Zc_clean @ w_ridge
+            y_target_tr = np.where(fin_c, y_c - lin_core, np.nan)
+
         if np.all(fin_c):
             d_tr = ds_core
-            d_tr.set_label(y_c)
+            d_tr.set_label(y_target_tr)
             d_tr.set_weight(w_core_base)
         else:
             d_tr = ds_core.subset(np.flatnonzero(fin_c)).construct()
-            d_tr.set_label(y_c[fin_c])
+            d_tr.set_label(y_target_tr[fin_c])
             d_tr.set_weight(w_core_base[fin_c])
         d_va: Any | None = None
         if use_early_stopping and ds_val is not None and y_v_es is not None and fin_v_es is not None and w_val_es is not None:
@@ -1055,18 +1125,23 @@ def fit_predict_wave4_asymmetric_fold(
         pt_sum = np.zeros(n_test, dtype=np.float64)
         trained: list[tuple[Any, int | None]] = []
         for s_seed, s_leaves, s_depth in ensemble_specs:
+            s_leaves_eff = min(int(s_leaves), 15) if is_lin_res else int(s_leaves)
+            s_depth_eff = min(int(s_depth), 4) if is_lin_res else int(s_depth)
             p_run = _make_lgb_params(
                 num_threads=threads_per_worker,
                 seed=int(s_seed),
                 n_samples=int(np.count_nonzero(fin_c)),
-                num_leaves=int(s_leaves),
-                max_depth=int(s_depth),
+                num_leaves=s_leaves_eff,
+                max_depth=s_depth_eff,
                 max_bin_override=int(max_bin),
             )
             p_run["verbose"] = -1
             p_run["force_col_wise"] = True
             p_run["max_bin"] = int(max_bin)
             p_run["feature_pre_filter"] = False
+            if is_lin_res:
+                p_run["lambda_l2"] = max(float(p_run.get("lambda_l2", 10.0)), 50.0)
+                p_run["feature_fraction"] = min(float(p_run.get("feature_fraction", 0.75)), 0.60)
             if is_binary:
                 p_run["objective"] = "binary"
                 p_run["metric"] = "binary_logloss"
@@ -1096,6 +1171,7 @@ def fit_predict_wave4_asymmetric_fold(
         if d_va is not None and d_va is not ds_val:
             del d_va
 
+        inv_k = 1.0 / float(len(ensemble_specs))
         if n_test > 0:
             if stream_test:
                 for s in range(0, n_test, chunk_step):
@@ -1104,14 +1180,42 @@ def fit_predict_wave4_asymmetric_fold(
                     chunk = np.ascontiguousarray(sub[:, adm_cols_orig], dtype=np.float32)
                     del sub
                     _standardize_matrix_inplace_f32(chunk, med_a, sd_a)
-                    for bst, bi in trained:
-                        pt_sum[s:e] += np.asarray(bst.predict(chunk, num_iteration=bi), dtype=np.float64)
+                    if is_lin_res and w_ridge is not None:
+                        chunk_clean = np.clip(
+                            np.nan_to_num(chunk, nan=0.0, posinf=5.0, neginf=-5.0),
+                            -5.0,
+                            5.0,
+                        )
+                        lin_chunk = y_mean_r + chunk_clean @ w_ridge
+                        tree_c_sum = np.zeros(e - s, dtype=np.float64)
+                        for bst, bi in trained:
+                            tree_c_sum += np.asarray(bst.predict(chunk, num_iteration=bi), dtype=np.float64)
+                        pt_sum[s:e] = lin_chunk + 0.40 * (tree_c_sum * inv_k)
+                    else:
+                        for bst, bi in trained:
+                            pt_sum[s:e] += np.asarray(bst.predict(chunk, num_iteration=bi), dtype=np.float64)
                     del chunk
             else:
                 for bst, bi in trained:
                     pt_sum += np.asarray(bst.predict(Zt_a, num_iteration=bi), dtype=np.float64)
         del trained
-        inv_k = 1.0 / float(len(ensemble_specs))
+        if is_lin_res and w_ridge is not None:
+            lin_val = (
+                y_mean_r + Zv_clean @ w_ridge
+                if (Zv_clean is not None and n_val_cal > 0)
+                else np.zeros(0, dtype=np.float64)
+            )
+            pv_out = lin_val + 0.40 * (pv_sum * inv_k)
+            if stream_test:
+                pt_out = pt_sum
+            else:
+                lin_test = (
+                    y_mean_r + Zt_clean @ w_ridge
+                    if (Zt_clean is not None and n_test > 0)
+                    else np.zeros(0, dtype=np.float64)
+                )
+                pt_out = lin_test + 0.40 * (pt_sum * inv_k)
+            return pv_out, pt_out
         return pv_sum * inv_k, pt_sum * inv_k
 
     def _sigma_vec(src_map: Mapping[str, np.ndarray] | None, h_key: str, expected_len: int) -> np.ndarray | None:
@@ -1165,21 +1269,38 @@ def fit_predict_wave4_asymmetric_fold(
     Zv_es = None
     Zv_cal = None
     Zt_a = None
+    Zc_clean = None
+    Zv_clean = None
+    Zt_clean = None
+    w_c_pos = None
+    gram_all = None
 
-    # 4. W4-P2 + P0-16(b)(c)：在未见 D_val_cal 上做分期限边际 60 箱 PAVA-HAC 校准（无量纲标准化下根除 924 暴涨极值锁死）
+    # 4. W4-P2 + P0-16(b)(c)：在未见 D_val_cal 上做分期限边际 PAVA-HAC 校准；专职模式启用有限 T 带宽修正
+    n_cal_u_days = max(1, len(cal_days))
+    eff_cal_max_bins = min(30, max(10, n_cal_u_days)) if is_specialist_reg else 60
+    eff_cal_hac_lag = min(5, max(1, n_cal_u_days // 6)) if is_specialist_reg else 5
+    eff_cal_sidak_z = (
+        float(SIDAK_Z_K6) * math.sqrt(float(n_cal_u_days) / (float(n_cal_u_days) + 30.0))
+        if is_specialist_reg
+        else float(SIDAK_Z_K7)
+    )
     cal_entry = calibrate_post_selection_horizon_d_val(
         val_raw_pred_by_h=pred_entry_val,
         val_true_by_h=cal_val_true_entry,
         val_dates=val_dates_cal,
         min_bin_obs=min_bin_obs,
-        sidak_z=SIDAK_Z_K7,
+        sidak_z=eff_cal_sidak_z,
+        max_bins=eff_cal_max_bins,
+        hac_lag=eff_cal_hac_lag,
     )
     cal_cont = calibrate_post_selection_horizon_d_val(
         val_raw_pred_by_h=pred_cont_val,
         val_true_by_h=cal_val_true_cont,
         val_dates=val_dates_cal,
         min_bin_obs=min_bin_obs,
-        sidak_z=SIDAK_Z_K7,
+        sidak_z=eff_cal_sidak_z,
+        max_bins=eff_cal_max_bins,
+        hac_lag=eff_cal_hac_lag,
     )
     pred_entry_lcb_test: dict[str, np.ndarray] = {}
     pred_cont_mid_lcb_test: dict[str, np.ndarray] = {}
@@ -1229,7 +1350,7 @@ def fit_predict_wave4_asymmetric_fold(
         "admission_audit": adm_audit,
         "pava_calibration_source": str(cal_entry["pava_calibration_source"]),
         "pava_uses_insample_tr_pred": False,
-        "sidak_z": float(SIDAK_Z_K7),
+        "sidak_z": float(eff_cal_sidak_z),
         "d_val_split_mode": d_val_split_mode,
         "early_stopping_enabled": bool(use_early_stopping),
         "eff_num_boost_round": int(eff_num_boost_round),

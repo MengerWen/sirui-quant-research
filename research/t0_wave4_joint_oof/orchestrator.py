@@ -1866,7 +1866,13 @@ def _compute_cross_sectional_mkt_mid_ret_bp(
         hd = bundle.exit_data_by_horizon[src_k]
         ex_b = np.asarray(hd["bid1"], dtype=np.float64)
         ex_a = np.asarray(hd["ask1"], dtype=np.float64)
-        mid_h = 0.5 * (ex_b + ex_a)
+        b_ok = np.isfinite(ex_b) & (ex_b > 0.0)
+        a_ok = np.isfinite(ex_a) & (ex_a > 0.0)
+        mid_h = np.where(
+            b_ok & a_ok,
+            0.5 * (ex_b + ex_a),
+            np.where(b_ok, ex_b, np.where(a_ok, ex_a, np.nan)),
+        )
         ok_r = ok_pre & np.isfinite(mid_h) & (mid_h > 0.0)
         ret_bp = np.zeros(n_rows, dtype=np.float64)
         np.divide(mid_h, safe_pre, out=ret_bp, where=ok_r)
@@ -3636,6 +3642,30 @@ def _run_market_wave4_engine(
         & ((bundle.state_flags & FLAG_IS_ST) == 0)
         & ok_mid
     )
+    # 因果截面均值归一：消除 beta_h 估计衰减偏差（均值 < 1.0）在中性化时漏入大盘漂移
+    ts_key_beta = day_arr * 100_000_000_000_000 + dec_arr_all
+    _, ts_inv_b, ts_cnt_b = np.unique(ts_key_beta, return_inverse=True, return_counts=True)
+    bv_cnt_ts = np.bincount(ts_inv_b, weights=base_valid.astype(np.float64), minlength=len(ts_cnt_b))[ts_inv_b]
+
+    def _unit_mean_cs_beta(
+        b_vec: np.ndarray,
+        inv_arr: np.ndarray = ts_inv_b,
+        cnt_len: int = len(ts_cnt_b),
+        bv_ts: np.ndarray = bv_cnt_ts,
+    ) -> np.ndarray:
+        b_f64 = b_vec.astype(np.float64)
+        b_sum = np.bincount(
+            inv_arr,
+            weights=np.where(base_valid, b_f64, 0.0),
+            minlength=cnt_len,
+        )[inv_arr]
+        b_mean = np.where(bv_ts >= 20.0, b_sum / np.maximum(bv_ts, 1.0), 1.0)
+        return np.clip(b_f64 / np.maximum(b_mean, 0.25), 0.10, 3.50).astype(np.float32, copy=False)
+
+    beta_c_all = _unit_mean_cs_beta(beta_c_all)
+    for h_k in list(beta_h_all_by_h.keys()):
+        beta_h_all_by_h[h_k] = _unit_mean_cs_beta(beta_h_all_by_h[h_k])
+    del _unit_mean_cs_beta, ts_key_beta, ts_inv_b, ts_cnt_b, bv_cnt_ts
     mkt_mid_ret_by_h = {
         h_k: np.asarray(v_arr, dtype=np.float32)
         for h_k, v_arr in _compute_cross_sectional_mkt_mid_ret_bp(
@@ -3716,7 +3746,10 @@ def _run_market_wave4_engine(
         if b_test is None or b_test < 6:
             continue
         f_end = d_to_i.get(fold_starts[f_idx + 1], n_d) if f_idx + 1 < len(fold_starts) else n_d
-        val_start = max(2, int(b_test * 0.75))
+        if mode_norm in ("opening_anchor_only", "intraday_rolling_only", "dual_specialist"):
+            val_start = max(2, min(int(b_test * 0.75), max(int(b_test * 0.55), int(b_test) - 16)))
+        else:
+            val_start = max(2, int(b_test * 0.75))
         purge_d = 1
         core_day_mask = day_arr < max(1, val_start - purge_d)
         val_day_mask = (day_arr >= val_start) & (day_arr < max(val_start + 1, b_test - purge_d))
