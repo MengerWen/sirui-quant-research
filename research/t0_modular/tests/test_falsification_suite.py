@@ -616,28 +616,48 @@ def test_longitudinal_horizon_identity_and_dynamic_pit_weights() -> None:
 
 
 def test_audit_regressions_netting_split_locked_freeze_passive_and_nan_ridge() -> None:
-    """回归覆盖：内生对冲拆分零裸敞口、锁板禁盘中释放、被动 p_fill 纵向一致、分块 NaN 感知岭回归。"""
+    """回归覆盖：T+1 老仓对称校验、内生对冲截断零双计、锁板禁盘中释放、被动 p_fill 纵向一致、分块 NaN 感知岭回归。"""
     from research.t0_modular.m2_pure_prediction import fit_group_weighted_ridge_multi
 
-    # 1. 内生对冲 (matched, residual) 拆分 + 锁板腿禁止盘中提前释放资金
+    # 1a. BUY_FIRST with 0 old inventory must be rejected (symmetric A-share T+1 constraint)
+    o_buy_no_inv = LedgerIntentOrder(
+        order_id=100, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="创业板", side=Side.BUY_FIRST, notional_rmb=30_000.0, mid_px=30.0,
+        limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=OPENING_ANCHOR_SLOT_V5_NS + 60 * 60_000_000_000,
+    )
+    res_no_inv = run_unified_t1_ledger(
+        orders=[o_buy_no_inv], dates=["2024-05-14"], base_weights={99: 1.0},
+        config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0, enable_internal_netting=True),
+    )
+    assert len(res_no_inv.settled_trades) == 0
+    assert res_no_inv.inventory_reject_count == 1
+    assert res_no_inv.max_conservation_err_rmb < 1e-6
+
+    # 1b. With exactly 30k old inventory on code 10, o_buy_open (30k) fills and consumes old inventory;
+    #     o_sell_oversize (50k) nets 30k (truncated to [t1, t2], single roundtrip fee) and rejects 20k residual.
     o_buy_open = LedgerIntentOrder(
         order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
         board_label="创业板", side=Side.BUY_FIRST, notional_rmb=30_000.0, mid_px=30.0,
         limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=30.0,
         entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=OPENING_ANCHOR_SLOT_V5_NS + 60 * 60_000_000_000,
     )
-    # 反向卖先 50k：只有 30k 可内生对冲，其余 20k 必须校验老仓；base_weights 不含 code 10 -> 只能成交 30k！
     o_sell_oversize = LedgerIntentOrder(
         order_id=2, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS + 60_000_000_000, code_idx=10,
-        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=30.0,
+        board_label="创业板", side=Side.SELL_FIRST, notional_rmb=50_000.0, mid_px=30.3,
         limit_up_px=36.0, limit_down_px=24.0, expected_net_edge_bp=20.0, realized_mid_gross_bp=20.0,
         entry_slip_bp=2.0, exit_slip_bp=2.0,
     )
+    w_c10 = 30_000.0 / 90_000_000.0
     res_split = run_unified_t1_ledger(
-        orders=[o_buy_open, o_sell_oversize], dates=["2024-05-14"], base_weights={99: 1.0},
+        orders=[o_buy_open, o_sell_oversize], dates=["2024-05-14"], base_weights={10: w_c10, 99: 1.0 - w_c10},
         config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0, enable_internal_netting=True),
     )
+    assert res_split.settled_trades[0].notional_rmb == pytest.approx(30_000.0)
+    assert res_split.settled_trades[0].gross_mid_bp == pytest.approx(100.0, abs=1e-6)  # truncated 30.0 -> 30.3
     assert res_split.settled_trades[1].notional_rmb == pytest.approx(30_000.0)
+    assert res_split.settled_trades[1].gross_mid_bp == pytest.approx(0.0, abs=1e-9)
+    assert (res_split.settled_trades[0].fee_bp + res_split.settled_trades[1].fee_bp) == pytest.approx(FEE_ROUNDTRIP_BP, abs=1e-9)
     assert res_split.inventory_reject_count == 1
     assert res_split.max_conservation_err_rmb < 1e-6
 
@@ -773,4 +793,82 @@ def test_exit_lock_bit_polarity_and_passive_queue_calibration() -> None:
         d10_ask_rmb=np.full(n, 4_000_000.0, dtype=np.float32),
     )
     assert cal.fill_rate_1tick < 0.25
+
+
+def test_opus_audit_causal_rank_discrete_passive_m3_exit_and_multiday_lock() -> None:
+    """Covers Opus P0-2, P0-3, P1-1, P1-2, and P1-5."""
+    from research.t0_modular.m2_pure_prediction import compute_cross_sectional_rank_pct
+    from research.t0_modular.run_modular_dev_experiments import (
+        _CLOSE_1456_EXIT_NS,
+        check_passive_fill_3s_vec,
+    )
+
+    # 1. Opus P0-2: Mutating 14:35 scores must not change 09:35:05 cs_rank_pct
+    t_early = OPENING_ANCHOR_SLOT_V5_NS
+    t_late = (14 * 60 + 35) * 60_000_000_000
+    d_arr = np.zeros(80, dtype=np.int64)
+    t_arr = np.concatenate([np.full(40, t_early, dtype=np.int64), np.full(40, t_late, dtype=np.int64)])
+    s_a = np.concatenate([np.linspace(1.0, 40.0, 40), np.linspace(1.0, 40.0, 40)])
+    s_b = np.concatenate([np.linspace(1.0, 40.0, 40), np.linspace(1000.0, 2000.0, 40)])
+    r_a = compute_cross_sectional_rank_pct(s_a, d_arr, decision_ns=t_arr)
+    r_b = compute_cross_sectional_rank_pct(s_b, d_arr, decision_ns=t_arr)
+    np.testing.assert_array_equal(r_a[:40], r_b[:40])
+
+    # 2. Opus P0-3: Discrete 3s passive fill rejects LOCF / flat low-vol quotes and fills price-through
+    fills = check_passive_fill_3s_vec(
+        is_buy_first=np.array([True, True, True], dtype=bool),
+        bid1=np.array([10.00, 10.00, 10.00]),
+        ask1=np.array([10.01, 10.01, 10.01]),
+        en_buy_px=np.array([10.01, 10.01, 9.99]),
+        en_sell_px=np.array([10.00, 10.00, 9.98]),
+        t1m_rmb=np.array([100_000.0, 10_000_000.0, 100_000.0]),
+        d10_bid_rmb=np.array([4_000_000.0, 4_000_000.0, 4_000_000.0]),
+        d10_ask_rmb=np.array([4_000_000.0, 4_000_000.0, 4_000_000.0]),
+        is_locf_book=np.array([False, True, False], dtype=bool),
+    )
+    assert fills.tolist() == [False, False, True]
+
+    # 3. Opus P1-1: M3 exit_cost_bp matches 0.5 * spread_bp + median_exit_sweep_bp
+    phi_tbl = _make_synthetic_phi_table()
+    pcal = PassiveExecutionCalibration(exit_passive_cost_bp_floor=0.0, median_exit_sweep_bp=2.5)
+    dec = select_microstructure_execution(
+        side=Side.BUY_FIRST, board_code="300", mid_px=10.0, bid1_px=9.99, ask1_px=10.01,
+        seg_lcb_bp=(20.0, 10.0, 10.0, 10.0), hazard_prob=0.0, expected_tail_loss_bp=0.0,
+        prior_sigma_bp=25.0, phi_table=phi_tbl, passive_cal=pcal, force_active_sweep=True,
+    )
+    assert dec.exit_cost_bp == pytest.approx(0.5 * 20.0 + 2.5, abs=1e-9)
+
+    # 4. Opus P1-2 & P1-5: 14:56 close exit clock and multi-day locked leg freezes cash & inventory until unseal_date
+    assert _CLOSE_1456_EXIT_NS == (14 * 60 + 56) * 60_000_000_000
+    w_all = {10: 1.0}
+    o_lock = LedgerIntentOrder(
+        order_id=1, date="2024-05-14", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="创业板", side=Side.BUY_FIRST, notional_rmb=10_000_000.0, mid_px=20.0,
+        limit_up_px=24.0, limit_down_px=16.0, expected_net_edge_bp=30.0, realized_mid_gross_bp=-100.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=_CLOSE_1456_EXIT_NS,
+        is_exit_locked=True, f5_tail_loss_bp=50.0, unseal_date="2024-05-16",
+    )
+    # Day 2 has 10M free cash budget, ALL frozen by o_lock until 2024-05-16 -> new BUY_FIRST must be rejected
+    o_d2 = LedgerIntentOrder(
+        order_id=2, date="2024-05-15", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="创业板", side=Side.BUY_FIRST, notional_rmb=1_000_000.0, mid_px=20.0,
+        limit_up_px=24.0, limit_down_px=16.0, expected_net_edge_bp=30.0, realized_mid_gross_bp=20.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=_CLOSE_1456_EXIT_NS,
+    )
+    # Day 3 unseals -> cash returns, order fills
+    o_d3 = LedgerIntentOrder(
+        order_id=3, date="2024-05-16", decision_ns=OPENING_ANCHOR_SLOT_V5_NS, code_idx=10,
+        board_label="创业板", side=Side.BUY_FIRST, notional_rmb=1_000_000.0, mid_px=20.0,
+        limit_up_px=24.0, limit_down_px=16.0, expected_net_edge_bp=30.0, realized_mid_gross_bp=20.0,
+        entry_slip_bp=2.0, exit_slip_bp=2.0, exit_ns=_CLOSE_1456_EXIT_NS,
+    )
+    res_lock = run_unified_t1_ledger(
+        orders=[o_lock, o_d2, o_d3],
+        dates=["2024-05-14", "2024-05-15", "2024-05-16"],
+        base_weights=w_all,
+        config=make_standard_portfolio_config(ALL_MKT_90_SPOT_10_CASH, f_fut=0.0),
+    )
+    assert [t.order_id for t in res_lock.settled_trades] == [1, 3]
+    assert res_lock.cash_reject_count == 1
+    assert res_lock.max_conservation_err_rmb < 1e-6
 

@@ -11,7 +11,7 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import heapq
 import math
 from typing import Any, Mapping, Sequence
@@ -62,6 +62,7 @@ class LedgerIntentOrder:
     price_tick_tier: str = "5-20元(中跳负)"
     exec_mode: str = "active_sweep"
     intent_weight: float = 1.0  # 全意图分母权重（被动未成交按 D04 折算保留）
+    unseal_date: str = ""  # 锁板腿跨日结转解锁交易日（YYYY-MM-DD；"" 表示当日释放）
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,14 @@ class OpenLeg:
     planned_exit_ns: int
     is_exit_locked: bool = False
     released: bool = False
+    unseal_date: str = ""
+    entry_mid_px: float = 0.0
+    gross_mid_bp: float = 0.0
+    entry_slip_bp: float = 0.0
+    exit_slip_bp: float = 0.0
+    fee_bp: float = FEE_ROUNDTRIP_BP
+    f5_tail_loss_bp: float = 0.0
+    settled_idx: int = -1
 
 
 @dataclass
@@ -166,6 +175,8 @@ class PortfolioConfig:
     shadow_price_max_bp: float = 6.0  # 开盘初期老仓稀缺期权溢价上限（收盘前衰减至 0）
     limit_up_reserve_ratio: float = 1.12  # 卖出后按涨停价锁定买回准备金系数（20% 板按个股涨停价动态放大）
     fee_rate_one_way: float = 0.00034
+    cap_to_available_inventory: bool = True
+    enforce_board_lot: bool = False
 
     def __post_init__(self) -> None:
         total_w = self.spot_weight + self.free_cash_weight + self.futures_im_weight
@@ -322,6 +333,16 @@ class LedgerRunResult:
     runtime_invocations: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
+def _apply_board_lot(notional_rmb: float, mid_px: float, board_label: str, enforce_lot: bool) -> float:
+    if (not enforce_lot) or (not (math.isfinite(mid_px) and mid_px > 0.0)):
+        return float(notional_rmb)
+    if board_label == "科创板":
+        shares = int(math.floor(float(notional_rmb) / mid_px + 1e-9))
+        return float(shares * mid_px) if shares >= 200 else 0.0
+    lots = int(math.floor(float(notional_rmb) / (100.0 * mid_px) + 1e-9))
+    return float((lots * 100.0) * mid_px) if lots >= 1 else 0.0
+
+
 def run_unified_t1_ledger(
     *,
     orders: Sequence[LedgerIntentOrder],
@@ -331,7 +352,7 @@ def run_unified_t1_ledger(
     base_weights_by_date: Mapping[str, Mapping[int, float]] | None = None,
     runtime_ledger: RuntimeInvocationLedger | None = None,
 ) -> LedgerRunResult:
-    """统一单路径执行逐日逐笔 T+1 动态账簿结算与守恒断言。"""
+    """统一单路径执行逐日逐笔 T+1 动态账簿结算、跨日锁板结转与守恒断言。"""
     equity = float(config.initial_equity_rmb)
     spot_total_rmb = equity * float(config.spot_weight)
     base_free_cash = equity * float(config.free_cash_weight)
@@ -351,9 +372,13 @@ def run_unified_t1_ledger(
     cash_rej_cnt = 0
     inv_rej_cnt = 0
     max_cons_err = 0.0
+    carried_locks: list[dict[str, Any]] = []
 
     for day in dates:
-        free_cash = base_free_cash
+        carried_locks = [c for c in carried_locks if str(c["unseal_date"]) > day]
+        carried_cash_start = sum(float(c["locked_cash_rmb"]) for c in carried_locks)
+        day_start_free_cash = max(0.0, base_free_cash - carried_cash_start)
+        free_cash = day_start_free_cash
         reserved_cash = 0.0
         pending_cash_releases: list[tuple[int, float]] = []  # (release_ns, amount_rmb)
         expiry_heap: list[tuple[int, int, int, OpenLeg]] = []  # (planned_exit_ns, seq_id, code_idx, leg)
@@ -363,6 +388,11 @@ def run_unified_t1_ledger(
             int(c): StockInventoryState(old_sellable_rmb=spot_total_rmb * float(w))
             for c, w in day_weights.items()
         }
+        for c_lk in carried_locks:
+            st_c = inv_map.get(int(c_lk["code_idx"]))
+            if st_c is not None:
+                st_c.old_sellable_rmb = max(0.0, st_c.old_sellable_rmb - float(c_lk["locked_inv_rmb"]))
+        day_start_settled_len = len(settled)
         day_pnl_rmb = 0.0
         day_gross_rmb = 0.0
         day_entry_slip_rmb = 0.0
@@ -418,7 +448,7 @@ def run_unified_t1_ledger(
             if notional <= 0.0:
                 continue
 
-            # 3) 精确拆分内生对冲量 matched_rmb 与剩余新开仓量 residual_rmb（严禁对未扣老仓/未锁资金敞口记账！）
+            # 3) 精确拆分内生对冲量 matched_rmb 与剩余新开仓量 residual_rmb
             matched_rmb = 0.0
             if config.enable_internal_netting:
                 if o.side == Side.SELL_FIRST:
@@ -427,74 +457,111 @@ def run_unified_t1_ledger(
                     matched_rmb = min(st.open_sell_first_rmb, notional)
             residual_rmb = max(0.0, notional - matched_rmb)
 
-            # 4) 仅对 residual_rmb 执行对称 T+1 股份、影子价格与涨停准备金校验
+            # 4) 仅对 residual_rmb 执行对称 A 股 T+1 老仓、影子价格、整手与资金校验
             planned_exit = max(o.decision_ns + 1, int(o.exit_ns) if o.exit_ns else (o.decision_ns + 5 * MINUTE_NS))
             residual_committed = False
+            eff_residual = 0.0
+            new_lg: OpenLeg | None = None
             residual_rej_reason: str | None = None
             if residual_rmb > 1e-6:
-                if o.side == Side.BUY_FIRST:
-                    if free_cash + 1e-6 < residual_rmb:
-                        cash_rej_cnt += 1
-                        residual_rej_reason = "insufficient_free_cash"
-                    else:
-                        free_cash -= residual_rmb
-                        total_cash_committed_ledger += residual_rmb
-                        st.intraday_bought_locked_rmb += residual_rmb
-                        new_lg = OpenLeg(
-                            order_id=o.order_id,
-                            side=Side.BUY_FIRST,
-                            notional_rmb=residual_rmb,
-                            extra_lock_rmb=0.0,
-                            planned_exit_ns=planned_exit,
-                            is_exit_locked=bool(o.is_exit_locked),
-                        )
-                        st.active_buy_legs.append(new_lg)
-                        heap_seq += 1
-                        heapq.heappush(expiry_heap, (planned_exit, heap_seq, o.code_idx, new_lg))
-                        residual_committed = True
+                if st.old_sellable_rmb <= 1e-6:
+                    inv_rej_cnt += 1
+                    residual_rej_reason = "insufficient_old_inventory"
                 else:
-                    if st.old_sellable_rmb + 1e-6 < residual_rmb:
+                    cand_res = (
+                        min(residual_rmb, st.old_sellable_rmb)
+                        if config.cap_to_available_inventory
+                        else residual_rmb
+                    )
+                    if cand_res > st.old_sellable_rmb + 1e-6:
                         inv_rej_cnt += 1
                         residual_rej_reason = "insufficient_old_inventory"
-                    elif config.enable_t1_shadow_price and o.expected_net_edge_bp < compute_t1_shadow_price_bp(
-                        o.decision_ns, max_shadow_bp=config.shadow_price_max_bp, runtime_ledger=runtime_ledger
-                    ):
-                        shadow_rej_cnt += 1
-                        residual_rej_reason = "below_t1_shadow_price"
                     else:
-                        if (
-                            math.isfinite(o.limit_up_px)
-                            and math.isfinite(o.mid_px)
-                            and o.mid_px > 0.0
-                            and 0.0 < o.limit_up_px <= o.mid_px * 1.5
+                        cand_res = _apply_board_lot(cand_res, float(o.mid_px), o.board_label, config.enforce_board_lot)
+                        if cand_res <= 1e-6:
+                            inv_rej_cnt += 1
+                            residual_rej_reason = "insufficient_old_inventory"
+                        elif config.enable_t1_shadow_price and o.expected_net_edge_bp < compute_t1_shadow_price_bp(
+                            o.decision_ns, max_shadow_bp=config.shadow_price_max_bp, runtime_ledger=runtime_ledger
                         ):
-                            lu_mult = max(1.0, (o.limit_up_px / o.mid_px) * (1.0 + config.fee_rate_one_way))
-                        elif math.isfinite(o.limit_up_px) and math.isfinite(o.mid_px) and o.mid_px > 0.0 and o.limit_up_px > o.mid_px * 1.5:
-                            # 无涨跌幅新股日封顶按保守 1.24 倍预留准备金
-                            lu_mult = 1.24
+                            shadow_rej_cnt += 1
+                            residual_rej_reason = "below_t1_shadow_price"
+                        elif o.side == Side.BUY_FIRST:
+                            if free_cash + 1e-6 < cand_res:
+                                cash_rej_cnt += 1
+                                residual_rej_reason = "insufficient_free_cash"
+                            else:
+                                free_cash -= cand_res
+                                st.old_sellable_rmb -= cand_res
+                                total_cash_committed_ledger += cand_res
+                                st.intraday_bought_locked_rmb += cand_res
+                                eff_residual = cand_res
+                                new_lg = OpenLeg(
+                                    order_id=o.order_id,
+                                    side=Side.BUY_FIRST,
+                                    notional_rmb=cand_res,
+                                    extra_lock_rmb=0.0,
+                                    planned_exit_ns=planned_exit,
+                                    is_exit_locked=bool(o.is_exit_locked),
+                                    unseal_date=str(o.unseal_date),
+                                    entry_mid_px=float(o.mid_px),
+                                    gross_mid_bp=float(o.realized_mid_gross_bp),
+                                    entry_slip_bp=float(o.entry_slip_bp),
+                                    exit_slip_bp=float(o.exit_slip_bp),
+                                    fee_bp=float(o.fee_bp),
+                                    f5_tail_loss_bp=float(o.f5_tail_loss_bp),
+                                )
+                                st.active_buy_legs.append(new_lg)
+                                heap_seq += 1
+                                heapq.heappush(expiry_heap, (planned_exit, heap_seq, o.code_idx, new_lg))
+                                residual_committed = True
                         else:
-                            lu_mult = config.limit_up_reserve_ratio
-                        extra_lock = residual_rmb * (lu_mult - 1.0)
-                        if free_cash + 1e-6 < extra_lock:
-                            cash_rej_cnt += 1
-                            residual_rej_reason = "insufficient_limit_up_reserve"
-                        else:
-                            st.old_sellable_rmb -= residual_rmb
-                            free_cash -= extra_lock
-                            total_cash_committed_ledger += extra_lock
-                            reserved_cash += residual_rmb + extra_lock
-                            new_lg = OpenLeg(
-                                order_id=o.order_id,
-                                side=Side.SELL_FIRST,
-                                notional_rmb=residual_rmb,
-                                extra_lock_rmb=extra_lock,
-                                planned_exit_ns=planned_exit,
-                                is_exit_locked=bool(o.is_exit_locked),
-                            )
-                            st.active_sell_legs.append(new_lg)
-                            heap_seq += 1
-                            heapq.heappush(expiry_heap, (planned_exit, heap_seq, o.code_idx, new_lg))
-                            residual_committed = True
+                            if (
+                                math.isfinite(o.limit_up_px)
+                                and math.isfinite(o.mid_px)
+                                and o.mid_px > 0.0
+                                and 0.0 < o.limit_up_px <= o.mid_px * 1.5
+                            ):
+                                lu_mult = max(1.0, (o.limit_up_px / o.mid_px) * (1.0 + config.fee_rate_one_way))
+                            elif (
+                                math.isfinite(o.limit_up_px)
+                                and math.isfinite(o.mid_px)
+                                and o.mid_px > 0.0
+                                and o.limit_up_px > o.mid_px * 1.5
+                            ):
+                                # 无涨跌幅新股日封顶按保守 1.24 倍预留准备金
+                                lu_mult = 1.24
+                            else:
+                                lu_mult = config.limit_up_reserve_ratio
+                            extra_lock = cand_res * (lu_mult - 1.0)
+                            if free_cash + 1e-6 < extra_lock:
+                                cash_rej_cnt += 1
+                                residual_rej_reason = "insufficient_limit_up_reserve"
+                            else:
+                                st.old_sellable_rmb -= cand_res
+                                free_cash -= extra_lock
+                                total_cash_committed_ledger += extra_lock
+                                reserved_cash += cand_res + extra_lock
+                                eff_residual = cand_res
+                                new_lg = OpenLeg(
+                                    order_id=o.order_id,
+                                    side=Side.SELL_FIRST,
+                                    notional_rmb=cand_res,
+                                    extra_lock_rmb=extra_lock,
+                                    planned_exit_ns=planned_exit,
+                                    is_exit_locked=bool(o.is_exit_locked),
+                                    unseal_date=str(o.unseal_date),
+                                    entry_mid_px=float(o.mid_px),
+                                    gross_mid_bp=float(o.realized_mid_gross_bp),
+                                    entry_slip_bp=float(o.entry_slip_bp),
+                                    exit_slip_bp=float(o.exit_slip_bp),
+                                    fee_bp=float(o.fee_bp),
+                                    f5_tail_loss_bp=float(o.f5_tail_loss_bp),
+                                )
+                                st.active_sell_legs.append(new_lg)
+                                heap_seq += 1
+                                heapq.heappush(expiry_heap, (planned_exit, heap_seq, o.code_idx, new_lg))
+                                residual_committed = True
 
             if residual_rej_reason is not None and matched_rmb <= 1e-6:
                 rejected.append(
@@ -526,127 +593,215 @@ def run_unified_t1_ledger(
                     )
                 )
 
-            # 5) 实际消减可对冲未锁板反向腿并安排唯一一次回款释放
-            is_internal_net = False
+            # 5) 内生对冲：截断原腿盈亏至 [t1, t_net]（绝不双计未来毛利或双倍税费）并安排唯一一次回款释放
             if matched_rmb > 1e-6:
                 rem_to_close = matched_rmb
-                if o.side == Side.SELL_FIRST:
-                    released_now = 0.0
-                    for lg in st.active_buy_legs:
-                        if rem_to_close <= 1e-6:
-                            break
-                        if lg.released or lg.is_exit_locked or lg.notional_rmb <= 1e-6:
-                            continue
-                        take = min(lg.notional_rmb, rem_to_close)
+                matched_half_fee_rmb = 0.0
+                target_legs = st.active_buy_legs if o.side == Side.SELL_FIRST else st.active_sell_legs
+                released_now = 0.0
+                for lg in target_legs:
+                    if rem_to_close <= 1e-6:
+                        break
+                    if lg.released or lg.is_exit_locked or lg.notional_rmb <= 1e-6:
+                        continue
+                    take = min(lg.notional_rmb, rem_to_close)
+                    if o.side == Side.SELL_FIRST:
                         lg.notional_rmb -= take
-                        rem_to_close -= take
                         released_now += take
-                        if lg.notional_rmb <= 1e-6:
-                            lg.released = True
-                    st.active_buy_legs = [x for x in st.active_buy_legs if not x.released]
-                    if released_now > 1e-6:
-                        pending_cash_releases.append((o.decision_ns + config.receipt_delay_ns, released_now))
-                else:
-                    released_extra = 0.0
-                    for lg in st.active_sell_legs:
-                        if rem_to_close <= 1e-6:
-                            break
-                        if lg.released or lg.is_exit_locked or lg.notional_rmb <= 1e-6:
-                            continue
-                        take = min(lg.notional_rmb, rem_to_close)
+                    else:
                         frac = take / max(1e-6, lg.notional_rmb)
                         ext_rel = lg.extra_lock_rmb * frac
                         lg.notional_rmb -= take
                         lg.extra_lock_rmb -= ext_rel
                         reserved_cash -= (take + ext_rel)
-                        rem_to_close -= take
-                        released_extra += ext_rel
-                        if lg.notional_rmb <= 1e-6:
-                            lg.released = True
+                        released_now += ext_rel
+                    rem_to_close -= take
+                    if lg.notional_rmb <= 1e-6:
+                        lg.released = True
+
+                    if math.isfinite(o.mid_px) and o.mid_px > 0.0 and math.isfinite(lg.entry_mid_px) and lg.entry_mid_px > 0.0:
+                        trunc_gross_bp = (
+                            ((float(o.mid_px) / lg.entry_mid_px) - 1.0) * 1e4
+                            if lg.side == Side.BUY_FIRST
+                            else ((lg.entry_mid_px / float(o.mid_px)) - 1.0) * 1e4
+                        )
+                    else:
+                        trunc_gross_bp = 0.0
+
+                    # 冲回被截断部分原预记账毛利/离场滑点/半边税费/尾损，改记 [t1, t_net] 真实截断值
+                    dg_rmb = take * (trunc_gross_bp - lg.gross_mid_bp) * 1e-4
+                    dex_rmb = take * (0.0 - lg.exit_slip_bp) * 1e-4
+                    dfee_rmb = take * (-0.5 * lg.fee_bp) * 1e-4
+                    dtail_rmb = take * (0.0 - lg.f5_tail_loss_bp) * 1e-4
+                    dnet_rmb = dg_rmb - dex_rmb - dfee_rmb - dtail_rmb
+                    day_gross_rmb += dg_rmb
+                    day_exit_slip_rmb += dex_rmb
+                    day_fee_rmb += dfee_rmb
+                    day_tail_rmb += dtail_rmb
+                    day_pnl_rmb += dnet_rmb
+                    matched_half_fee_rmb += take * (0.5 * lg.fee_bp) * 1e-4
+
+                    if 0 <= lg.settled_idx < len(settled):
+                        rec_old = settled[lg.settled_idx]
+                        rn = max(1e-6, rec_old.notional_rmb)
+                        ng = rec_old.gross_mid_bp + (take * (trunc_gross_bp - lg.gross_mid_bp)) / rn
+                        nex = rec_old.exit_slip_bp + (take * (-lg.exit_slip_bp)) / rn
+                        nfee = rec_old.fee_bp + (take * (-0.5 * lg.fee_bp)) / rn
+                        ntail = rec_old.f5_tail_loss_bp + (take * (-lg.f5_tail_loss_bp)) / rn
+                        nnet_bp = ng - rec_old.entry_slip_bp - nex - nfee - ntail
+                        nnet_rmb = rn * nnet_bp * 1e-4
+                        settled[lg.settled_idx] = replace(
+                            rec_old,
+                            gross_mid_bp=ng,
+                            exit_slip_bp=nex,
+                            fee_bp=nfee,
+                            f5_tail_loss_bp=ntail,
+                            net_trade_bp=nnet_bp,
+                            net_pnl_rmb=nnet_rmb,
+                            account_net_bp=(nnet_rmb / equity) * 1e4,
+                        )
+
+                if o.side == Side.SELL_FIRST:
+                    st.active_buy_legs = [x for x in st.active_buy_legs if not x.released]
+                else:
                     st.active_sell_legs = [x for x in st.active_sell_legs if not x.released]
-                    if released_extra > 1e-6:
-                        pending_cash_releases.append((o.decision_ns + config.receipt_delay_ns, released_extra))
-                is_internal_net = True
+                if released_now > 1e-6:
+                    pending_cash_releases.append((o.decision_ns + config.receipt_delay_ns, released_now))
                 internal_net_cnt += 1
 
-            exec_notional = matched_rmb + (residual_rmb if residual_committed else 0.0)
-            if exec_notional <= 1e-6:
-                continue
-
-            # 精确盈亏恒等式：净利严格按实占资金成交额 exec_notional 计量（零裸敞口记账）
-            gross_rmb = exec_notional * (float(o.realized_mid_gross_bp) * 1e-4)
-            en_slip_rmb = exec_notional * (float(o.entry_slip_bp) * 1e-4)
-            ex_slip_rmb = exec_notional * (float(o.exit_slip_bp) * 1e-4)
-            fee_rmb = exec_notional * (float(o.fee_bp) * 1e-4)
-            tail_rmb = exec_notional * (float(o.f5_tail_loss_bp) * 1e-4)
-            net_rmb = gross_rmb - en_slip_rmb - ex_slip_rmb - fee_rmb - tail_rmb
-            net_bp_trade = (
-                float(o.realized_mid_gross_bp)
-                - float(o.entry_slip_bp)
-                - float(o.exit_slip_bp)
-                - float(o.fee_bp)
-                - float(o.f5_tail_loss_bp)
-            )
-            acct_bp = (net_rmb / equity) * 1e4
-
-            day_gross_rmb += gross_rmb
-            day_entry_slip_rmb += en_slip_rmb
-            day_exit_slip_rmb += ex_slip_rmb
-            day_fee_rmb += fee_rmb
-            day_tail_rmb += tail_rmb
-            day_pnl_rmb += net_rmb
-            day_notional_rmb += exec_notional
-
-            settled.append(
-                SettledTradeRecord(
-                    order_id=o.order_id,
-                    date=day,
-                    decision_ns=o.decision_ns,
-                    code_idx=o.code_idx,
-                    board_label=o.board_label,
-                    side=o.side,
-                    notional_rmb=exec_notional,
-                    gross_mid_bp=float(o.realized_mid_gross_bp),
-                    entry_slip_bp=float(o.entry_slip_bp),
-                    exit_slip_bp=float(o.exit_slip_bp),
-                    fee_bp=float(o.fee_bp),
-                    f5_tail_loss_bp=float(o.f5_tail_loss_bp),
-                    net_trade_bp=net_bp_trade,
-                    net_pnl_rmb=net_rmb,
-                    account_net_bp=acct_bp,
-                    is_internal_netting=is_internal_net,
-                    is_exit_locked=bool(o.is_exit_locked),
-                    session_bucket=o.session_bucket,
-                    price_tick_tier=o.price_tick_tier,
-                    exec_mode=o.exec_mode,
+                m_en_rmb = matched_rmb * float(o.entry_slip_bp) * 1e-4
+                m_net_rmb = -m_en_rmb - matched_half_fee_rmb
+                m_fee_bp = (matched_half_fee_rmb / matched_rmb) * 1e4
+                day_entry_slip_rmb += m_en_rmb
+                day_fee_rmb += matched_half_fee_rmb
+                day_pnl_rmb += m_net_rmb
+                settled.append(
+                    SettledTradeRecord(
+                        order_id=o.order_id,
+                        date=day,
+                        decision_ns=o.decision_ns,
+                        code_idx=o.code_idx,
+                        board_label=o.board_label,
+                        side=o.side,
+                        notional_rmb=matched_rmb,
+                        gross_mid_bp=0.0,
+                        entry_slip_bp=float(o.entry_slip_bp),
+                        exit_slip_bp=0.0,
+                        fee_bp=m_fee_bp,
+                        f5_tail_loss_bp=0.0,
+                        net_trade_bp=-float(o.entry_slip_bp) - m_fee_bp,
+                        net_pnl_rmb=m_net_rmb,
+                        account_net_bp=(m_net_rmb / equity) * 1e4,
+                        is_internal_netting=True,
+                        is_exit_locked=False,
+                        session_bucket=o.session_bucket,
+                        price_tick_tier=o.price_tick_tier,
+                        exec_mode=o.exec_mode,
+                    )
                 )
-            )
 
-        # 日终结算全部未释放的在途本金、锁板敞口与待回款，硬断言资金与准备金守恒
-        for st_any in inv_map.values():
+            if residual_committed and eff_residual > 1e-6 and new_lg is not None:
+                gross_rmb = eff_residual * (float(o.realized_mid_gross_bp) * 1e-4)
+                en_slip_rmb = eff_residual * (float(o.entry_slip_bp) * 1e-4)
+                ex_slip_rmb = eff_residual * (float(o.exit_slip_bp) * 1e-4)
+                fee_rmb = eff_residual * (float(o.fee_bp) * 1e-4)
+                tail_rmb = eff_residual * (float(o.f5_tail_loss_bp) * 1e-4)
+                net_rmb = gross_rmb - en_slip_rmb - ex_slip_rmb - fee_rmb - tail_rmb
+                net_bp_trade = (
+                    float(o.realized_mid_gross_bp)
+                    - float(o.entry_slip_bp)
+                    - float(o.exit_slip_bp)
+                    - float(o.fee_bp)
+                    - float(o.f5_tail_loss_bp)
+                )
+                acct_bp = (net_rmb / equity) * 1e4
+
+                day_gross_rmb += gross_rmb
+                day_entry_slip_rmb += en_slip_rmb
+                day_exit_slip_rmb += ex_slip_rmb
+                day_fee_rmb += fee_rmb
+                day_tail_rmb += tail_rmb
+                day_pnl_rmb += net_rmb
+                day_notional_rmb += eff_residual
+
+                new_lg.settled_idx = len(settled)
+                settled.append(
+                    SettledTradeRecord(
+                        order_id=o.order_id,
+                        date=day,
+                        decision_ns=o.decision_ns,
+                        code_idx=o.code_idx,
+                        board_label=o.board_label,
+                        side=o.side,
+                        notional_rmb=eff_residual,
+                        gross_mid_bp=float(o.realized_mid_gross_bp),
+                        entry_slip_bp=float(o.entry_slip_bp),
+                        exit_slip_bp=float(o.exit_slip_bp),
+                        fee_bp=float(o.fee_bp),
+                        f5_tail_loss_bp=float(o.f5_tail_loss_bp),
+                        net_trade_bp=net_bp_trade,
+                        net_pnl_rmb=net_rmb,
+                        account_net_bp=acct_bp,
+                        is_internal_netting=False,
+                        is_exit_locked=bool(o.is_exit_locked),
+                        session_bucket=o.session_bucket,
+                        price_tick_tier=o.price_tick_tier,
+                        exec_mode=o.exec_mode,
+                    )
+                )
+
+        # 日终结算未锁板在途腿；仍锁板且 unseal_date > day 的腿结转至未来开板日（继续冻结现金与老仓）
+        new_carried_cash_today = 0.0
+        for c_k, st_any in inv_map.items():
             for lg in st_any.active_buy_legs:
                 if not lg.released:
-                    free_cash += lg.notional_rmb
-                    total_cash_released_ledger += lg.notional_rmb
+                    if lg.is_exit_locked and lg.unseal_date and lg.unseal_date > day:
+                        carried_locks.append({
+                            "unseal_date": lg.unseal_date,
+                            "code_idx": c_k,
+                            "locked_cash_rmb": lg.notional_rmb,
+                            "locked_inv_rmb": lg.notional_rmb,
+                        })
+                        new_carried_cash_today += lg.notional_rmb
+                    else:
+                        free_cash += lg.notional_rmb
+                        total_cash_released_ledger += lg.notional_rmb
                     lg.released = True
             for lg in st_any.active_sell_legs:
                 if not lg.released:
-                    free_cash += lg.extra_lock_rmb
-                    total_cash_released_ledger += lg.extra_lock_rmb
+                    if lg.is_exit_locked and lg.unseal_date and lg.unseal_date > day:
+                        carried_locks.append({
+                            "unseal_date": lg.unseal_date,
+                            "code_idx": c_k,
+                            "locked_cash_rmb": lg.extra_lock_rmb,
+                            "locked_inv_rmb": lg.notional_rmb,
+                        })
+                        new_carried_cash_today += lg.extra_lock_rmb
+                    else:
+                        free_cash += lg.extra_lock_rmb
+                        total_cash_released_ledger += lg.extra_lock_rmb
                     reserved_cash -= (lg.notional_rmb + lg.extra_lock_rmb)
                     lg.released = True
         for _rel_ns, amt in pending_cash_releases:
             free_cash += amt
             total_cash_released_ledger += amt
-        cash_roundtrip_err = abs(free_cash - base_free_cash)
-        commit_rel_err = abs(total_cash_committed_ledger - total_cash_released_ledger)
+        cash_roundtrip_err = abs((free_cash + new_carried_cash_today) - day_start_free_cash)
+        commit_rel_err = abs(total_cash_committed_ledger - (total_cash_released_ledger + new_carried_cash_today))
         reserved_err = abs(reserved_cash)
+        sum_day_settled_pnl = sum(t.net_pnl_rmb for t in settled[day_start_settled_len:])
         reconciled_pnl = day_gross_rmb - day_entry_slip_rmb - day_exit_slip_rmb - day_fee_rmb - day_tail_rmb
-        cons_err = max(abs(day_pnl_rmb - reconciled_pnl), cash_roundtrip_err, commit_rel_err, reserved_err)
+        cons_err = max(
+            abs(day_pnl_rmb - reconciled_pnl),
+            abs(day_pnl_rmb - sum_day_settled_pnl),
+            cash_roundtrip_err,
+            commit_rel_err,
+            reserved_err,
+        )
         max_cons_err = max(max_cons_err, cons_err)
         if cons_err > EQUITY_CONSERVATION_TOL_RMB:
             raise AssertionError(
                 f"资金守恒误差越界 ({day}): pnl_err={abs(day_pnl_rmb - reconciled_pnl):.3e}, "
+                f"settled_err={abs(day_pnl_rmb - sum_day_settled_pnl):.3e}, "
                 f"cash_rt_err={cash_roundtrip_err:.3e}, commit_rel_err={commit_rel_err:.3e}, "
                 f"reserved_err={reserved_err:.3e}"
             )

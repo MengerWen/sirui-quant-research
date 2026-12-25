@@ -5,8 +5,9 @@ import math
 from typing import Any, Mapping, Sequence
 
 import numpy as np
+from scipy import stats
 
-from .contracts import INITIAL_EQUITY_RMB, assert_zero_security_codes
+from .contracts import INITIAL_EQUITY_RMB, assert_zero_security_codes, student_t_finite_sample_z
 from .m2_pure_prediction import compute_newey_west_se
 from .m4_unified_ledger import LedgerRunResult, SettledTradeRecord
 
@@ -116,25 +117,59 @@ def run_paired_hac_comparison(
     base_daily_bp: Sequence[float],
     *,
     max_lag: int = 5,
+    n_comparisons: int = 7,
 ) -> dict[str, Any]:
-    """配对日收益差值 Newey-West HAC 检验。"""
+    """配对日收益差值 Newey-West HAC 检验（含 Sidak 有限样本家族校正置信区间）。"""
     c = np.asarray(cand_daily_bp, dtype=np.float64)
     b = np.asarray(base_daily_bp, dtype=np.float64)
     if len(c) != len(b):
         raise ValueError(f"配对序列长度不一致: {len(c)} vs {len(b)}")
     diff = c - b
+    n_d = int(len(diff))
     mean_d = float(np.mean(diff))
     se_d = compute_newey_west_se(diff, max_lag=max_lag)
     se_finite = math.isfinite(se_d)
     t_stat = (mean_d / se_d) if (se_finite and se_d > 0.0) else 0.0
+    z_sidak = student_t_finite_sample_z(max(2, n_d), alpha_family=0.05, n_comparisons=max(1, int(n_comparisons)), two_sided=True)
+    p_two_sided = float(2.0 * stats.t.sf(abs(t_stat), df=max(4, n_d - 1))) if se_finite and n_d >= 2 else None
     return {
-        "n_days": int(len(diff)),
+        "n_days": n_d,
         "mean_delta_bp_per_day": mean_d,
         "hac_se_bp_per_day": float(se_d) if se_finite else None,
         "hac_t_stat": float(t_stat),
+        "two_sided_p_approx": p_two_sided,
         "ci95_low_bp_per_day": float(mean_d - 1.96 * se_d) if se_finite else None,
         "ci95_high_bp_per_day": float(mean_d + 1.96 * se_d) if se_finite else None,
+        "sidak_z_crit": float(z_sidak),
+        "sidak_ci95_low_bp_per_day": float(mean_d - z_sidak * se_d) if se_finite else None,
+        "sidak_ci95_high_bp_per_day": float(mean_d + z_sidak * se_d) if se_finite else None,
     }
+
+
+def annotate_holm_bonferroni(
+    paired_map: Mapping[str, dict[str, Any]],
+    *,
+    alpha_family: float = 0.05,
+) -> dict[str, dict[str, Any]]:
+    """Annotate paired HAC results with Holm-Bonferroni step-down significance thresholds."""
+    out: dict[str, dict[str, Any]] = {k: dict(v) for k, v in paired_map.items()}
+    valid_keys = [k for k, v in out.items() if v.get("two_sided_p_approx") is not None]
+    valid_keys.sort(key=lambda k: float(out[k]["two_sided_p_approx"]))
+    m = len(valid_keys)
+    rejected_prefix = True
+    for rank, k in enumerate(valid_keys):
+        adj_alpha = float(alpha_family) / float(max(1, m - rank))
+        pval = float(out[k]["two_sided_p_approx"])
+        is_sig = bool(rejected_prefix and pval <= adj_alpha)
+        if not is_sig:
+            rejected_prefix = False
+        out[k]["holm_adjusted_alpha"] = adj_alpha
+        out[k]["holm_significant"] = is_sig
+    for k in out:
+        if k not in valid_keys:
+            out[k]["holm_adjusted_alpha"] = None
+            out[k]["holm_significant"] = False
+    return out
 
 
 def run_red_team_four_questions(

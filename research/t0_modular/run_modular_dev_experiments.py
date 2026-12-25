@@ -24,6 +24,7 @@ os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace as dc_replace
 from datetime import datetime, timezone
 import gc
 from hashlib import sha256
@@ -76,6 +77,7 @@ from research.t0_modular.contracts import (
 from research.t0_modular.m1_panel_clock import detect_valid_two_sided_book
 from research.t0_modular.m2_pure_prediction import (
     PredictionPacket,
+    compute_cross_sectional_rank_pct,
     demean_by_day_and_slot,
     fit_predict_segments_fold,
     fit_right_censored_km_prior,
@@ -93,6 +95,7 @@ from research.t0_modular.m4_unified_ledger import (
     run_unified_t1_ledger,
 )
 from research.t0_modular.m5_microscope_and_falsification import (
+    annotate_holm_bonferroni,
     build_table1_paired_row,
     build_table2_bias_matrix,
     run_paired_hac_comparison,
@@ -148,6 +151,7 @@ DEFAULT_PHI_V2_PATH = Path(
 DEFAULT_OPEN093505_CACHE_DIR = Path("/tmp/wenjie-t0fp-clean-modular-out/open093505_v5_cache")
 
 _V4_HORIZON_MAP = (1, 2, 4, 5)  # 0->5m(v4:1), 1->15m(v4:2), 2->60m(v4:4), 3->close_1456(v4:5)
+_CLOSE_1456_EXIT_NS = (14 * 60 + 56) * 60_000_000_000
 # Exiting BUY_FIRST (long) sells into BID -> blocked when SELL is locked (empty BID / limit-down)
 _LONG_EXIT_SELL_LOCK_BITS = (
     exit_next_sell_bit(1),
@@ -1202,6 +1206,67 @@ def detect_position_exit_locks(
     return np.vstack(lock_buy_first_rows), np.vstack(lock_sell_first_rows)
 
 
+def check_passive_fill_3s_vec(
+    *,
+    is_buy_first: np.ndarray,
+    bid1: np.ndarray,
+    ask1: np.ndarray,
+    en_buy_px: np.ndarray,
+    en_sell_px: np.ndarray,
+    t1m_rmb: np.ndarray,
+    d10_bid_rmb: np.ndarray,
+    d10_ask_rmb: np.ndarray,
+    is_locf_book: np.ndarray,
+    order_notional_rmb: float = 50_000.0,
+) -> np.ndarray:
+    """Discrete 3s passive-post fill rule: strict price-through or fresh queue depletion."""
+    b1 = np.asarray(bid1, dtype=np.float64)
+    a1 = np.asarray(ask1, dtype=np.float64)
+    eb = np.asarray(en_buy_px, dtype=np.float64)
+    es = np.asarray(en_sell_px, dtype=np.float64)
+    locf = np.asarray(is_locf_book, dtype=bool)
+    t3s = np.maximum(0.0, np.nan_to_num(np.asarray(t1m_rmb, dtype=np.float64), nan=0.0)) / 20.0
+    db = np.maximum(0.0, np.nan_to_num(np.asarray(d10_bid_rmb, dtype=np.float64), nan=0.0))
+    da = np.maximum(0.0, np.nan_to_num(np.asarray(d10_ask_rmb, dtype=np.float64), nan=0.0))
+
+    b_thru = (
+        (~locf)
+        & np.isfinite(b1)
+        & (b1 > 0.0)
+        & (
+            (np.isfinite(eb) & (eb > 0.0) & (eb <= b1 + 1e-4))
+            | (np.isfinite(es) & (es > 0.0) & (es < b1 - 1e-4))
+        )
+    )
+    b_same = (
+        (~locf)
+        & np.isfinite(b1)
+        & (b1 > 0.0)
+        & np.isfinite(es)
+        & (np.abs(es - b1) <= 1e-4)
+        & (t3s >= 0.20 * db + float(order_notional_rmb))
+    )
+    s_thru = (
+        (~locf)
+        & np.isfinite(a1)
+        & (a1 > 0.0)
+        & (
+            (np.isfinite(es) & (es > 0.0) & (es >= a1 - 1e-4))
+            | (np.isfinite(eb) & (eb > 0.0) & (eb > a1 + 1e-4))
+        )
+    )
+    s_same = (
+        (~locf)
+        & np.isfinite(a1)
+        & (a1 > 0.0)
+        & np.isfinite(eb)
+        & (np.abs(eb - a1) <= 1e-4)
+        & (t3s >= 0.20 * da + float(order_notional_rmb))
+    )
+    is_b = np.asarray(is_buy_first, dtype=bool)
+    return np.where(is_b, b_thru | b_same, s_thru | s_same)
+
+
 def _calibrate_passive_fold(
     *,
     tr_idx: np.ndarray,
@@ -1213,71 +1278,80 @@ def _calibrate_passive_fold(
     t1m_rmb: np.ndarray,
     d10_bid_rmb: np.ndarray,
     d10_ask_rmb: np.ndarray,
+    is_locf_book: np.ndarray | None = None,
+    exit_buy_sweep_bp: np.ndarray | None = None,
+    exit_sell_sweep_bp: np.ndarray | None = None,
 ) -> PassiveExecutionCalibration:
-    """Strictly causal (< va_lo) passive fill calibration combining price-through and 3s queue depletion."""
+    """Strictly causal (< va_lo) passive fill calibration aligned to discrete 3s replay and exit sweep."""
     b1_tr = bid1[tr_idx].astype(np.float64)
     a1_tr = ask1[tr_idx].astype(np.float64)
     eb_tr = en_buy_px[tr_idx].astype(np.float64)
     es_tr = en_sell_px[tr_idx].astype(np.float64)
+    locf_tr = (
+        np.asarray(is_locf_book[tr_idx], dtype=bool)
+        if is_locf_book is not None
+        else np.zeros(len(tr_idx), dtype=bool)
+    )
     sp_ticks = (a1_tr - b1_tr) / 0.01
 
-    # Definite price-through fills over the next 3s snapshot
-    b_thru = (
-        np.isfinite(b1_tr)
-        & (b1_tr > 0)
-        & (
-            (np.isfinite(eb_tr) & (eb_tr > 0) & (eb_tr <= b1_tr + 1e-4))
-            | (np.isfinite(es_tr) & (es_tr > 0) & (es_tr < b1_tr - 1e-4))
-        )
+    b_fill = check_passive_fill_3s_vec(
+        is_buy_first=np.ones(len(tr_idx), dtype=bool),
+        bid1=b1_tr,
+        ask1=a1_tr,
+        en_buy_px=eb_tr,
+        en_sell_px=es_tr,
+        t1m_rmb=t1m_rmb[tr_idx],
+        d10_bid_rmb=d10_bid_rmb[tr_idx],
+        d10_ask_rmb=d10_ask_rmb[tr_idx],
+        is_locf_book=locf_tr,
     )
-    s_thru = (
-        np.isfinite(a1_tr)
-        & (a1_tr > 0)
-        & (
-            (np.isfinite(es_tr) & (es_tr > 0) & (es_tr >= a1_tr - 1e-4))
-            | (np.isfinite(eb_tr) & (eb_tr > 0) & (eb_tr > a1_tr + 1e-4))
-        )
+    s_fill = check_passive_fill_3s_vec(
+        is_buy_first=np.zeros(len(tr_idx), dtype=bool),
+        bid1=b1_tr,
+        ask1=a1_tr,
+        en_buy_px=eb_tr,
+        en_sell_px=es_tr,
+        t1m_rmb=t1m_rmb[tr_idx],
+        d10_bid_rmb=d10_bid_rmb[tr_idx],
+        d10_ask_rmb=d10_ask_rmb[tr_idx],
+        is_locf_book=locf_tr,
     )
-    # Unchanged-quote 3s back-of-queue depletion probability
-    t3s = np.maximum(0.0, np.nan_to_num(t1m_rmb[tr_idx].astype(np.float64), nan=0.0)) / 20.0
-    q_buy = np.clip(
-        t3s / np.maximum(50_000.0, 0.25 * np.maximum(0.0, np.nan_to_num(d10_bid_rmb[tr_idx].astype(np.float64), nan=0.0))),
-        0.05,
-        0.60,
-    )
-    q_sell = np.clip(
-        t3s / np.maximum(50_000.0, 0.25 * np.maximum(0.0, np.nan_to_num(d10_ask_rmb[tr_idx].astype(np.float64), nan=0.0))),
-        0.05,
-        0.60,
-    )
-    b_same = (~b_thru) & np.isfinite(es_tr) & np.isfinite(b1_tr) & (b1_tr > 0) & (np.abs(es_tr - b1_tr) <= 1e-4)
-    s_same = (~s_thru) & np.isfinite(eb_tr) & np.isfinite(a1_tr) & (a1_tr > 0) & (np.abs(eb_tr - a1_tr) <= 1e-4)
-    b_prob = np.where(b_thru, 1.0, np.where(b_same, q_buy, 0.0))
-    s_prob = np.where(s_thru, 1.0, np.where(s_same, q_sell, 0.0))
-    touch = 0.5 * (b_prob + s_prob)
+    touch = 0.5 * (b_fill.astype(np.float64) + s_fill.astype(np.float64))
 
     def _rate(mask: np.ndarray, fb: float) -> float:
         if int(np.sum(mask)) < 200:
             return fb
-        return float(np.clip(np.mean(touch[mask]), 0.15, 0.85))
+        return float(np.clip(np.mean(touch[mask]), 0.05, 0.85))
 
-    r1 = _rate(sp_ticks <= 1.25, 0.50)
-    r2 = _rate((sp_ticks > 1.25) & (sp_ticks <= 2.5), 0.38)
-    rw = _rate(sp_ticks > 2.5, 0.28)
+    r1 = _rate(sp_ticks <= 1.25, 0.35)
+    r2 = _rate((sp_ticks > 1.25) & (sp_ticks <= 2.5), 0.25)
+    rw = _rate(sp_ticks > 2.5, 0.18)
     # Adverse move relative to prior volatility when resting order fails to fill
-    miss_buy = (b_prob < 0.5) & np.isfinite(eb_tr) & (eb_tr > 0) & (b1_tr > 0)
+    miss_buy = (~b_fill) & np.isfinite(eb_tr) & (eb_tr > 0) & (b1_tr > 0)
     if int(np.sum(miss_buy)) >= 200:
         adv_bp = np.maximum(0.0, (eb_tr[miss_buy] / b1_tr[miss_buy] - 1.0) * 1e4)
         sig_s = np.maximum(8.0, np.minimum(120.0, prior_sigma[tr_idx][miss_buy].astype(np.float64) * 0.25))
         adv_coef = float(np.clip(np.nanmedian(adv_bp / sig_s), 0.08, 0.65))
     else:
         adv_coef = 0.18
+
+    med_ex_sw = 0.0
+    if exit_buy_sweep_bp is not None and exit_sell_sweep_bp is not None and len(tr_idx) > 0:
+        sw_avg = 0.5 * (
+            np.maximum(0.0, np.nan_to_num(exit_buy_sweep_bp[tr_idx].astype(np.float64), nan=0.0))
+            + np.maximum(0.0, np.nan_to_num(exit_sell_sweep_bp[tr_idx].astype(np.float64), nan=0.0))
+        )
+        fin_sw = sw_avg[np.isfinite(sw_avg)]
+        if len(fin_sw) > 0:
+            med_ex_sw = float(np.median(fin_sw))
+
     return PassiveExecutionCalibration(
         fill_rate_1tick=r1,
         fill_rate_2tick=r2,
         fill_rate_wide=rw,
         adverse_miss_bp_per_sigma=adv_coef,
         exit_passive_cost_bp_floor=0.0,
+        median_exit_sweep_bp=med_ex_sw,
         max_tick_burden_skip_bp=18.0,
     )
 
@@ -1388,6 +1462,7 @@ def _fit_market_specs_parallel(
             train_idx=tr_idx,
             val_idx=va_idx,
             test_idx=te_idx,
+            decision_test=data["decision_ns"][te_idx],
         )
 
         sell_pkt: PredictionPacket | None = None
@@ -1429,6 +1504,7 @@ def _fit_market_specs_parallel(
                 train_idx=tr_idx,
                 val_idx=va_idx,
                 test_idx=te_idx,
+                decision_test=data["decision_ns"][te_idx],
             )
 
         passive_cal = _calibrate_passive_fold(
@@ -1441,6 +1517,9 @@ def _fit_market_specs_parallel(
             t1m_rmb=data["turnover_1m"],
             d10_bid_rmb=data["d10_bid_rmb"],
             d10_ask_rmb=data["d10_ask_rmb"],
+            is_locf_book=data["is_locf_book"],
+            exit_buy_sweep_bp=data["exit15_bsw"],
+            exit_sell_sweep_bp=data["exit15_ssw"],
         )
 
         cap_rows: list[tuple[int, float, float, float, float, int]] = []
@@ -1561,7 +1640,12 @@ def _emit_market_orders(
     skipped_high_tick_cnt = 0
     skipped_neg_ev_cnt = 0
     skipped_entry_lock_cnt = 0
+    unfilled_passive_cnt = 0
     n_intents = 0
+    t1m_arr = data["turnover_1m"]
+    d10_bid_arr = data["d10_bid_rmb"]
+    d10_ask_arr = data["d10_ask_rmb"]
+    locf_arr = data["is_locf_book"]
 
     for fo in fold_outputs:
         te_idx = fo["te_idx"]
@@ -1589,17 +1673,7 @@ def _emit_market_orders(
             cum_lcb_sell = cum_mu_sell - cum_se * z_vec[None, :]
             sell_opt_h_all = np.argmax(cum_lcb_sell, axis=1).astype(np.int64)
             sell_lcb_all = cum_lcb_sell[np.arange(len(te_idx)), sell_opt_h_all]
-            sell_rank_all = np.full(len(te_idx), np.nan, dtype=np.float64)
-            d_te = day_idx[te_idx]
-            for dv in np.unique(d_te):
-                m_d = np.flatnonzero((d_te == dv) & np.isfinite(sell_lcb_all))
-                if len(m_d) == 1:
-                    sell_rank_all[m_d[0]] = 1.0
-                elif len(m_d) > 1:
-                    ord_i = np.argsort(sell_lcb_all[m_d], kind="mergesort")
-                    rk = np.empty(len(m_d), dtype=np.float64)
-                    rk[ord_i] = np.linspace(0.0, 1.0, len(m_d))
-                    sell_rank_all[m_d] = rk
+            sell_rank_all = compute_cross_sectional_rank_pct(sell_lcb_all, day_idx[te_idx], decision_ns=dec_ns[te_idx])
             sell_seg_lcb_mat = -bpkt.segment_mean_bp - bpkt.segment_se_bp * z_vec[None, :]
             sell_haz_all = bpkt.hazard_prob
             sell_tail_all = bpkt.expected_tail_loss_bp
@@ -1619,6 +1693,7 @@ def _emit_market_orders(
 
         for loc_i in cand_locs.tolist():
             gi = int(te_idx[loc_i])
+            n_intents += 1
             b_ok = bool(b_cand[loc_i])
             s_ok = bool(s_cand[loc_i])
             choose_buy = (float(buy_lcb_all[loc_i]) >= float(sell_lcb_all[loc_i])) if (b_ok and s_ok) else b_ok
@@ -1637,8 +1712,21 @@ def _emit_market_orders(
                 en_px_real = float(en_1m_vwap[gi]) if use_1m_vwap_entry else float(en_buy_px[gi])
                 sw_extra = 0.0 if use_1m_vwap_entry else float(en_buy_sw[gi])
                 is_lck = bool(lock_buy_h[h_opt, loc_i])
+                if not math.isfinite(real_mid_gross):
+                    is_lck = True
+                    fallback_g = 0.0
+                    fallback_dm = 0.0
+                    for h_prev in range(h_opt - 1, -1, -1):
+                        gv = float(cum_ret_by_h[loc_i, h_prev])
+                        if math.isfinite(gv):
+                            fallback_g = gv
+                            dv_m = float(dm_by_h[loc_i, h_prev])
+                            fallback_dm = dv_m if math.isfinite(dv_m) else gv
+                            break
+                    real_mid_gross = fallback_g
+                    real_mid_dm = fallback_dm
+                settle_d = int(data["buy_settle_di"][gi])
                 if is_lck:
-                    settle_d = int(data["buy_settle_di"][gi])
                     t_raw = float(data["buy_tail_bp"][gi])
                     raw_f5_tail = t_raw if (settle_d < n_days_tot and math.isfinite(t_raw)) else float(bpkt.km_prior.lookup_bp(b_lbl))
                 else:
@@ -1658,8 +1746,21 @@ def _emit_market_orders(
                 en_px_real = float(en_1m_vwap[gi]) if use_1m_vwap_entry else float(en_sell_px[gi])
                 sw_extra = 0.0 if use_1m_vwap_entry else float(en_sell_sw[gi])
                 is_lck = bool(lock_sell_h[h_opt, loc_i])
+                if not math.isfinite(real_mid_gross):
+                    is_lck = True
+                    fallback_g = 0.0
+                    fallback_dm = 0.0
+                    for h_prev in range(h_opt - 1, -1, -1):
+                        gv = float(-cum_ret_by_h[loc_i, h_prev])
+                        if math.isfinite(gv):
+                            fallback_g = gv
+                            dv_m = float(-dm_by_h[loc_i, h_prev])
+                            fallback_dm = dv_m if math.isfinite(dv_m) else gv
+                            break
+                    real_mid_gross = fallback_g
+                    real_mid_dm = fallback_dm
+                settle_d = int(data["sell_settle_di"][gi])
                 if is_lck:
-                    settle_d = int(data["sell_settle_di"][gi])
                     t_raw = float(data["sell_tail_bp"][gi])
                     raw_f5_tail = t_raw if (settle_d < n_days_tot and math.isfinite(t_raw)) else float(sell_km.lookup_bp(b_lbl))
                 else:
@@ -1667,9 +1768,6 @@ def _emit_market_orders(
                 en_valid = (not en_locked) and math.isfinite(en_px_real) and en_px_real > 0.0 and mid_px[gi] > 0.0
                 real_en_slip = (((mid_px[gi] / en_px_real) - 1.0) * 1e4 + sw_extra) if en_valid else float("nan")
 
-            if not math.isfinite(real_mid_gross):
-                continue
-            n_intents += 1
             if not en_valid:
                 skipped_entry_lock_cnt += 1
                 continue
@@ -1748,24 +1846,45 @@ def _emit_market_orders(
             ex_sw = float(ex_ssws[h_opt][gi]) if side == Side.BUY_FIRST else float(ex_bsws[h_opt][gi])
             exit_slip_real = 0.5 * ex_sp_bp + ex_sw + 0.5 * extra_tk * active_dec.tick_burden_bp
 
+            passive_filled = bool(
+                check_passive_fill_3s_vec(
+                    is_buy_first=np.array([side == Side.BUY_FIRST], dtype=bool),
+                    bid1=np.array([float(bid1[gi])]),
+                    ask1=np.array([float(ask1[gi])]),
+                    en_buy_px=np.array([float(en_buy_px[gi])]),
+                    en_sell_px=np.array([float(en_sell_px[gi])]),
+                    t1m_rmb=np.array([float(t1m_arr[gi])]),
+                    d10_bid_rmb=np.array([float(d10_bid_arr[gi])]),
+                    d10_ask_rmb=np.array([float(d10_ask_arr[gi])]),
+                    is_locf_book=np.array([bool(locf_arr[gi])], dtype=bool),
+                )[0]
+            )
+            passive_fill_en_slip = (
+                (
+                    (((float(bid1[gi]) / float(mid_px[gi])) - 1.0) * 1e4)
+                    if side == Side.BUY_FIRST
+                    else (((float(mid_px[gi]) / float(ask1[gi])) - 1.0) * 1e4)
+                )
+                + 0.5 * extra_tk * active_dec.tick_burden_bp
+                if (float(mid_px[gi]) > 0.0 and float(bid1[gi]) > 0.0 and float(ask1[gi]) > 0.0)
+                else 0.0
+            )
             active_pnl = real_mid_gross - (real_en_slip + extra_lat) - exit_slip_real - FEE_ROUNDTRIP_BP - raw_f5_tail
-            pf_p = passive_dec.expected_fill_prob
             passive_pnl = (
-                pf_p * (real_mid_gross - exit_slip_real - FEE_ROUNDTRIP_BP - raw_f5_tail)
-                - passive_dec.entry_cost_bp
+                (real_mid_gross - passive_fill_en_slip - exit_slip_real - FEE_ROUNDTRIP_BP - raw_f5_tail)
+                if passive_filled
+                else 0.0
             )
             active_full_pnls.append(active_pnl)
             passive_full_pnls.append(passive_pnl)
 
             is_passive_exec = use_passive and (ex_dec.action == ExecutionAction.PASSIVE_POST_1L)
             if is_passive_exec:
-                # Scale passive PnL by p_fill to stay on the same full-denominator unit as M3
-                pf_e = ex_dec.expected_fill_prob
-                ord_gross = pf_e * real_mid_gross
-                ord_en_slip = ex_dec.entry_cost_bp
-                ord_ex_slip = pf_e * exit_slip_real
-                ord_fee = pf_e * FEE_ROUNDTRIP_BP
-                ord_tail = pf_e * raw_f5_tail
+                ord_gross = real_mid_gross
+                ord_en_slip = passive_fill_en_slip
+                ord_ex_slip = exit_slip_real
+                ord_fee = FEE_ROUNDTRIP_BP
+                ord_tail = raw_f5_tail
             else:
                 ord_gross = real_mid_gross
                 ord_en_slip = real_en_slip + extra_lat
@@ -1791,9 +1910,19 @@ def _emit_market_orders(
                     skipped_neg_ev_cnt += 1
                 continue
 
-            # 午休感知退出时钟（复用权威 panel_v4_schema.exit_decision_ns_v4）
-            exit_ns_exact = int(exit_decision_ns_v4(np.array([int(dec_ns[gi])], dtype=np.int64), _V4_HORIZON_MAP[h_opt])[0])
-            exit_ns_exact = min(CLOSE_FORCE_EXIT_NS, exit_ns_exact)
+            if is_passive_exec and (not passive_filled):
+                unfilled_passive_cnt += 1
+                continue
+
+            # Exit clock: horizon 3 (60m_close) holds until 14:56:00; shorter horizons use lunch-aware v4 clock
+            if h_opt == 3:
+                exit_ns_exact = _CLOSE_1456_EXIT_NS
+            else:
+                exit_ns_exact = int(
+                    exit_decision_ns_v4(np.array([int(dec_ns[gi])], dtype=np.int64), _V4_HORIZON_MAP[h_opt])[0]
+                )
+                exit_ns_exact = min(_CLOSE_1456_EXIT_NS, exit_ns_exact)
+            unseal_d_str = (dates[settle_d] if settle_d < n_days_tot else "9999-12-31") if is_lck else ""
             lu_safe = float(lu_px[gi]) if has_lim[gi] else float("nan")
             ld_safe = float(ld_px[gi]) if has_lim[gi] else float("nan")
             orders.append(
@@ -1819,6 +1948,7 @@ def _emit_market_orders(
                     session_bucket=classify_session_bucket(int(dec_ns[gi])),
                     price_tick_tier=classify_price_tick_tier(float(mid_px[gi])),
                     exec_mode=ex_dec.action.value,
+                    unseal_date=unseal_d_str,
                 )
             )
             oid += 1
@@ -1830,6 +1960,7 @@ def _emit_market_orders(
         "skipped_high_tick_cnt": skipped_high_tick_cnt,
         "skipped_neg_ev_cnt": skipped_neg_ev_cnt,
         "skipped_entry_lock_cnt": skipped_entry_lock_cnt,
+        "unfilled_passive_cnt": unfilled_passive_cnt,
         "active_full_pnls": active_full_pnls,
         "passive_full_pnls": passive_full_pnls,
         "sig_scores": sig_scores,
@@ -1846,7 +1977,7 @@ def _build_table3_anonymized_cards(l_res: LedgerRunResult) -> list[dict[str, Any
     by_net = sorted(settled, key=lambda t: t.net_trade_bp, reverse=True)
     for t in by_net[:5]:
         cards.append({
-            "category": "最佳盈利单", "order_id": int(t.order_id), "date": t.date,
+            "category": "最佳盈利单", "order_id": int(t.order_id), "date": t.date[:7],
             "session_bucket": t.session_bucket, "board_label": t.board_label, "price_tick_tier": t.price_tick_tier,
             "side": "买先" if t.side == Side.BUY_FIRST else "卖先", "exec_mode": t.exec_mode,
             "gross_mid_bp": round(t.gross_mid_bp, 2), "entry_slip_bp": round(t.entry_slip_bp, 2),
@@ -1856,7 +1987,7 @@ def _build_table3_anonymized_cards(l_res: LedgerRunResult) -> list[dict[str, Any
         })
     for t in reversed(by_net[-5:]):
         cards.append({
-            "category": "最大亏损单", "order_id": int(t.order_id), "date": t.date,
+            "category": "最大亏损单", "order_id": int(t.order_id), "date": t.date[:7],
             "session_bucket": t.session_bucket, "board_label": t.board_label, "price_tick_tier": t.price_tick_tier,
             "side": "买先" if t.side == Side.BUY_FIRST else "卖先", "exec_mode": t.exec_mode,
             "gross_mid_bp": round(t.gross_mid_bp, 2), "entry_slip_bp": round(t.entry_slip_bp, 2),
@@ -1867,7 +1998,7 @@ def _build_table3_anonymized_cards(l_res: LedgerRunResult) -> list[dict[str, Any
     locked = sorted([t for t in settled if t.is_exit_locked], key=lambda t: t.f5_tail_loss_bp, reverse=True)
     for t in locked[:5]:
         cards.append({
-            "category": "涨跌停锁板单", "order_id": int(t.order_id), "date": t.date,
+            "category": "涨跌停锁板单", "order_id": int(t.order_id), "date": t.date[:7],
             "session_bucket": t.session_bucket, "board_label": t.board_label, "price_tick_tier": t.price_tick_tier,
             "side": "买先" if t.side == Side.BUY_FIRST else "卖先", "exec_mode": t.exec_mode,
             "gross_mid_bp": round(t.gross_mid_bp, 2), "entry_slip_bp": round(t.entry_slip_bp, 2),
@@ -1878,7 +2009,7 @@ def _build_table3_anonymized_cards(l_res: LedgerRunResult) -> list[dict[str, Any
     rej_sorted = sorted(l_res.rejected_orders, key=lambda r: abs(r.expected_net_edge_bp), reverse=True)
     for r in rej_sorted[:5]:
         cards.append({
-            "category": "高跳负/影子价拒单", "order_id": int(r.order_id), "date": r.date,
+            "category": "高跳负/影子价拒单", "order_id": int(r.order_id), "date": r.date[:7],
             "session_bucket": classify_session_bucket(r.decision_ns), "board_label": r.board_label,
             "price_tick_tier": "拒单拦截", "side": "买先" if r.side == Side.BUY_FIRST else "卖先",
             "exec_mode": "rejected", "gross_mid_bp": round(r.gross_mid_bp, 2),
@@ -1938,10 +2069,13 @@ def _merge_and_run_ledger(
         if template_name == CONCENTRATED_CAPACITY_BASKET
         else orders
     )
-    cfg = make_standard_portfolio_config(
-        template_name, f_fut=f_fut,
-        enable_internal_netting=enable_internal_netting,
-        enable_t1_shadow_price=enable_t1_shadow_price,
+    cfg = dc_replace(
+        make_standard_portfolio_config(
+            template_name, f_fut=f_fut,
+            enable_internal_netting=enable_internal_netting,
+            enable_t1_shadow_price=enable_t1_shadow_price,
+        ),
+        enforce_board_lot=True,
     )
     l_res = run_unified_t1_ledger(
         orders=filt_orders, dates=eval_dates, base_weights=fallback_weights,
@@ -2020,7 +2154,7 @@ def main() -> None:
 
     combined_orders: dict[str, list[LedgerIntentOrder]] = {k: [] for k in variant_defs}
     variant_meta: dict[str, dict[str, Any]] = {
-        k: {"n_intents": 0, "skipped_high_tick": 0, "skipped_neg_ev": 0, "skipped_entry_lock": 0, "act_pnls": [], "pas_pnls": [], "scores": [], "gross": [], "cost": [], "days": [], "ctrl": []}
+        k: {"n_intents": 0, "skipped_high_tick": 0, "skipped_neg_ev": 0, "skipped_entry_lock": 0, "unfilled_passive": 0, "act_pnls": [], "pas_pnls": [], "scores": [], "gross": [], "cost": [], "days": [], "ctrl": []}
         for k in variant_defs
     }
     cap_rows_by_fold: dict[tuple[int, int, int, int], list[tuple[int, float, float, float, float, int]]] = {}
@@ -2120,6 +2254,7 @@ def main() -> None:
             vm["skipped_high_tick"] += em["skipped_high_tick_cnt"]
             vm["skipped_neg_ev"] += em["skipped_neg_ev_cnt"]
             vm["skipped_entry_lock"] += em["skipped_entry_lock_cnt"]
+            vm["unfilled_passive"] += em["unfilled_passive_cnt"]
             vm["act_pnls"].extend(em["active_full_pnls"])
             vm["pas_pnls"].extend(em["passive_full_pnls"])
             vm["scores"].extend(em["sig_scores"])
@@ -2160,14 +2295,21 @@ def main() -> None:
     base_lr = ledger_results["Baseline_Clean_AllMkt_90_10"]
     abc_lr = ledger_results["+ABC_Full_Modular_System"]
     abc_stress_lr = ledger_results["+ABC_Stressed_2s_HalfTick"]
-    paired_hac = {
-        k: run_paired_hac_comparison(ledger_results[k].daily_pure_t0_net_bp, base_lr.daily_pure_t0_net_bp)
-        for k in (
-            "+A_Unbound_TraitSurprise_SellBan", "+B_TickAware_PassiveSelector",
-            "+C_Top400_Netting_ShadowPrice", "+AB_Factors_And_PassiveExec",
-            "+ABC_Full_Modular_System", "+ABC_AllMkt_100_0Cash", "+ABC_AllMkt_90_10Cash",
-        )
-    }
+    paired_hac = annotate_holm_bonferroni(
+        {
+            k: run_paired_hac_comparison(
+                ledger_results[k].daily_pure_t0_net_bp,
+                base_lr.daily_pure_t0_net_bp,
+                n_comparisons=7,
+            )
+            for k in (
+                "+A_Unbound_TraitSurprise_SellBan", "+B_TickAware_PassiveSelector",
+                "+C_Top400_Netting_ShadowPrice", "+AB_Factors_And_PassiveExec",
+                "+ABC_Full_Modular_System", "+ABC_AllMkt_100_0Cash", "+ABC_AllMkt_90_10Cash",
+            )
+        },
+        alpha_family=0.05,
+    )
 
     vm_abc = variant_meta["+ABC_Full_Modular_System"]
     red_team = run_red_team_four_questions(
@@ -2250,6 +2392,7 @@ def main() -> None:
                 "skipped_high_tick": variant_meta[k]["skipped_high_tick"],
                 "skipped_neg_ev": variant_meta[k]["skipped_neg_ev"],
                 "skipped_entry_lock": variant_meta[k]["skipped_entry_lock"],
+                "unfilled_passive": variant_meta[k]["unfilled_passive"],
                 "filled_trades": len(lr.settled_trades),
                 "internal_netting_count": lr.internal_netting_count,
                 "shadow_price_reject_count": lr.shadow_price_reject_count,
@@ -2266,7 +2409,14 @@ def main() -> None:
         "timing_093500_093505_094000": timing_comp,
         "red_team_four_questions_abc": red_team,
         "runtime_invocations": rt_ledger.summary(),
-        "trial_count_note": "dev_only_modular_rebuild_track_a_plus_b_plus_c",
+        "trial_count_ledger": {
+            "inherited_xshe": 9,
+            "inherited_xshg": 4,
+            "inherited_total": 13,
+            "dev_matrix_comparisons": 7,
+            "cumulative_dev_trials": 20,
+            "holdout_trials": 0,
+        },
     }
     assert_zero_security_codes(receipt, context=f"modular_receipt_{args.mode}")
     args.out_json.parent.mkdir(parents=True, exist_ok=True)

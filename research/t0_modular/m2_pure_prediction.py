@@ -590,23 +590,58 @@ def fit_post_selection_shrinkage(
     )
 
 
-def compute_cross_sectional_rank_pct(scores: np.ndarray, day_idx: np.ndarray) -> np.ndarray:
-    """按交易日计算截面分位排名 (0..1)，支持精确覆盖率配额门控。"""
+def compute_cross_sectional_rank_pct(
+    scores: np.ndarray,
+    day_idx: np.ndarray,
+    decision_ns: np.ndarray | None = None,
+) -> np.ndarray:
+    """Causal cross-sectional percentile rank (0..1).
+
+    When ``decision_ns`` is supplied, ranks strictly within each simultaneous
+    grid slice (>=30 rows) in ascending chronological order and ranks sparse
+    asynchronous wakeup rows (<30 rows) against the most recently observed
+    earlier grid slice, preventing same-day future-slot leakage.
+    """
     s = np.asarray(scores, dtype=np.float64)
     d = np.asarray(day_idx, dtype=np.int64)
+    t_arr = None if decision_ns is None else np.asarray(decision_ns, dtype=np.int64)
     out = np.full(len(s), np.nan, dtype=np.float64)
     for dv in np.unique(d):
-        m = (d == dv) & np.isfinite(s)
-        idx = np.flatnonzero(m)
-        if len(idx) == 0:
+        m_day = (d == dv) & np.isfinite(s)
+        idx_day = np.flatnonzero(m_day)
+        if len(idx_day) == 0:
             continue
-        if len(idx) == 1:
-            out[idx[0]] = 1.0
+        if t_arr is None:
+            if len(idx_day) == 1:
+                out[idx_day[0]] = 1.0
+                continue
+            ord_i = np.argsort(s[idx_day], kind="mergesort")
+            ranks = np.empty(len(idx_day), dtype=np.float64)
+            ranks[ord_i] = np.linspace(0.0, 1.0, len(idx_day))
+            out[idx_day] = ranks
             continue
-        ord_i = np.argsort(s[idx], kind="mergesort")
-        ranks = np.empty(len(idx), dtype=np.float64)
-        ranks[ord_i] = np.linspace(0.0, 1.0, len(idx))
-        out[idx] = ranks
+
+        latest_grid_sorted: np.ndarray | None = None
+        for t_val in np.unique(t_arr[idx_day]):
+            idx_t = idx_day[t_arr[idx_day] == t_val]
+            n_t = len(idx_t)
+            if n_t >= 30:
+                ord_i = np.argsort(s[idx_t], kind="mergesort")
+                ranks = np.empty(n_t, dtype=np.float64)
+                ranks[ord_i] = np.linspace(0.0, 1.0, n_t)
+                out[idx_t] = ranks
+                latest_grid_sorted = s[idx_t][ord_i]
+            elif latest_grid_sorted is not None and len(latest_grid_sorted) > 0:
+                out[idx_t] = np.searchsorted(latest_grid_sorted, s[idx_t], side="right") / float(
+                    len(latest_grid_sorted)
+                )
+            elif n_t > 1:
+                ord_i = np.argsort(s[idx_t], kind="mergesort")
+                ranks = np.empty(n_t, dtype=np.float64)
+                ranks[ord_i] = np.linspace(0.0, 1.0, n_t)
+                out[idx_t] = ranks
+            else:
+                out[idx_t[0]] = 0.5
     return out
 
 
@@ -637,6 +672,7 @@ def fit_predict_segments_fold(
     train_idx: np.ndarray | None = None,
     val_idx: np.ndarray | None = None,
     test_idx: np.ndarray | None = None,
+    decision_test: np.ndarray | None = None,
 ) -> PredictionPacket:
     """在单折上独立拟合四段无重叠纯中价特质收益预测与事后收缩校准（支持 row_idx 零拷贝视图）。"""
     tr_idx_arr = None if train_idx is None else np.asarray(train_idx, dtype=np.int64)
@@ -737,7 +773,7 @@ def fit_predict_segments_fold(
         [km_prior.lookup_bp(b_lbl, runtime_ledger=runtime_ledger) for b_lbl in test_board_labels],
         dtype=np.float64,
     )
-    rank_pct = compute_cross_sectional_rank_pct(total_lcb, day_test)
+    rank_pct = compute_cross_sectional_rank_pct(total_lcb, day_test, decision_ns=decision_test)
     return PredictionPacket(
         model_slot=model_slot,
         segment_mean_bp=seg_mu,

@@ -153,6 +153,7 @@ class PassiveExecutionCalibration:
     fill_rate_wide: float = 0.44
     adverse_miss_bp_per_sigma: float = 0.18  # 未成交逆向急拉惩罚系数（D04）
     exit_passive_cost_bp_floor: float = 1.50
+    median_exit_sweep_bp: float = 0.0
     max_tick_burden_skip_bp: float = 18.0  # 单跳 > 18bp（约 <5.5 元）强校验门槛
 
     def fill_probability(self, spread_ticks: float) -> float:
@@ -229,10 +230,13 @@ def select_microstructure_execution(
     else:
         raise MissingPhiTableError("select_microstructure_execution 必须提供 v2 phi_table（拒绝默认 0.70）")
 
-    # 主动扫单：入场付半个点差 + 冲击余量；常规离场匹配被动退出曲线（避免双扣全开盘宽点差）
+    # 主动扫单：入场付半个点差 + 冲击余量；离场按训练折估计的半个点差 + 退出扫单冲击（与 M4 同尺）
     sweep_entry_cost = 0.5 * eff_spread_bp + float(extra_latency_slip_bp) + (1.0 - eff_phi) * 0.5 * tau_bp
-    passive_exit_cost = max(passive_cal.exit_passive_cost_bp_floor, 0.25 * eff_spread_bp) + 0.5 * float(extra_tick_stress) * tau_bp
-    active_net = total_gross_lcb - sweep_entry_cost - passive_exit_cost - float(fee_bp) - risk_cost_bp
+    expected_exit_cost = (
+        max(passive_cal.exit_passive_cost_bp_floor, 0.5 * eff_spread_bp + float(passive_cal.median_exit_sweep_bp))
+        + 0.5 * float(extra_tick_stress) * tau_bp
+    )
+    active_net = total_gross_lcb - sweep_entry_cost - expected_exit_cost - float(fee_bp) - risk_cost_bp
 
     # 被动挂单（己方一档）：成交时省下半个点差（entry_cost_fill ~ 0），未成交按 D04 逆向急拉惩罚 + 超时追单计量
     p_fill = passive_cal.fill_probability(spread_ticks)
@@ -242,7 +246,7 @@ def select_microstructure_execution(
     passive_fill_entry_cost = max(0.0, 0.5 * float(extra_tick_stress) * tau_bp)
     miss_total_penalty = d04_miss_penalty + float(extra_latency_slip_bp)
     passive_net_full_denom = (
-        p_fill * (total_gross_lcb - passive_fill_entry_cost - passive_exit_cost - float(fee_bp) - risk_cost_bp)
+        p_fill * (total_gross_lcb - passive_fill_entry_cost - expected_exit_cost - float(fee_bp) - risk_cost_bp)
         - (1.0 - p_fill) * miss_total_penalty
     )
     eff_passive_entry_slip = p_fill * passive_fill_entry_cost + (1.0 - p_fill) * miss_total_penalty
@@ -289,8 +293,8 @@ def select_microstructure_execution(
         return ExecutionDecision(
             action=ExecutionAction.PASSIVE_POST_1L,
             entry_cost_bp=eff_passive_entry_slip,
-            exit_cost_bp=passive_exit_cost,
-            total_roundtrip_slip_bp=eff_passive_entry_slip + passive_exit_cost,
+            exit_cost_bp=expected_exit_cost,
+            total_roundtrip_slip_bp=eff_passive_entry_slip + expected_exit_cost,
             fee_bp=float(fee_bp) * p_fill,
             expected_fill_prob=p_fill,
             adverse_d04_penalty_bp=(1.0 - p_fill) * miss_total_penalty,
@@ -304,8 +308,8 @@ def select_microstructure_execution(
     return ExecutionDecision(
         action=ExecutionAction.ACTIVE_SWEEP,
         entry_cost_bp=sweep_entry_cost,
-        exit_cost_bp=passive_exit_cost,
-        total_roundtrip_slip_bp=sweep_entry_cost + passive_exit_cost,
+        exit_cost_bp=expected_exit_cost,
+        total_roundtrip_slip_bp=sweep_entry_cost + expected_exit_cost,
         fee_bp=float(fee_bp),
         expected_fill_prob=1.0,
         adverse_d04_penalty_bp=0.0,

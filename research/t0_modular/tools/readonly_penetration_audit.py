@@ -322,6 +322,11 @@ def main() -> None:
 
     payload = {
         "schema": "t0_modular.phase1_server_penetration.v2",
+        "turnover_basis_note": (
+            "W4 historical summary reports two-way turnover (~2x one-way roundtrip), whereas M5 uses "
+            "one-way roundtrip notional turnover (day_notional_rmb / equity). W3 gross_mid_bp is "
+            "derived net of exit slippage (exit_slip_bp=0) and is not directly additive with W4 pure mid gross."
+        ),
         "max_date_verified": max(w4_dates | w3_dates) if (w4_dates or w3_dates) else None,
         "w4_n_days": len(w4_dates),
         "w4_n_signals": len(w4_rows),
