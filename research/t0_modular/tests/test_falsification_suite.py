@@ -669,3 +669,46 @@ def test_audit_regressions_netting_split_locked_freeze_passive_and_nan_ridge() -
     with pytest.raises(ValueError):
         assert_zero_security_codes({"bad": float("nan")})
 
+    # 5. Zero-copy row_idx path matches pre-sliced fit_predict_segments_fold bit-for-bit
+    from research.t0_modular.m2_pure_prediction import RightCensoredKMPrior, fit_predict_segments_fold
+
+    rng_z = np.random.default_rng(123)
+    x_all = rng_z.normal(size=(400, 6)).astype(np.float32)
+    x_all[5:25, 2] = np.nan
+    y_all = rng_z.normal(scale=12.0, size=(400, 4)).astype(np.float64)
+    sig_all = rng_z.uniform(10.0, 40.0, size=400)
+    days_all = np.repeat(np.arange(20, dtype=np.int64), 20)
+    slots_all = np.tile(np.arange(4, dtype=np.int64), 100)
+    tr_i = np.arange(0, 240, dtype=np.int64)
+    va_i = np.arange(240, 340, dtype=np.int64)
+    te_i = np.arange(340, 400, dtype=np.int64)
+    km_stub = RightCensoredKMPrior(
+        prior_by_board_bp={"沪主板": 100.0, "深主板": 100.0, "创业板": 200.0, "科创板": 200.0},
+        global_prior_bp=120.0,
+        n_observed_by_board={"沪主板": 5, "深主板": 5, "创业板": 5, "科创板": 5},
+        n_censored_by_board={"沪主板": 1, "深主板": 1, "创业板": 1, "科创板": 1},
+    )
+    b_lbls = ["创业板"] * len(te_i)
+    pkt_sliced = fit_predict_segments_fold(
+        model_slot="test_zc",
+        x_train=x_all[tr_i], y_seg_train_bp=y_all[tr_i], sigma_train_bp=sig_all[tr_i],
+        x_val=x_all[va_i], y_seg_val_bp=y_all[va_i], sigma_val_bp=sig_all[va_i], day_val=days_all[va_i],
+        x_test=x_all[te_i], sigma_test_bp=sig_all[te_i], day_test=days_all[te_i],
+        km_prior=km_stub, test_board_labels=b_lbls,
+        day_train=days_all[tr_i], slot_train=slots_all[tr_i], slot_val=slots_all[va_i],
+        alpha_base=10.0,
+    )
+    pkt_idx = fit_predict_segments_fold(
+        model_slot="test_zc",
+        x_train=x_all, y_seg_train_bp=y_all[tr_i], sigma_train_bp=sig_all[tr_i],
+        x_val=x_all, y_seg_val_bp=y_all[va_i], sigma_val_bp=sig_all[va_i], day_val=days_all[va_i],
+        x_test=x_all, sigma_test_bp=sig_all[te_i], day_test=days_all[te_i],
+        km_prior=km_stub, test_board_labels=b_lbls,
+        day_train=days_all[tr_i], slot_train=slots_all[tr_i], slot_val=slots_all[va_i],
+        alpha_base=10.0,
+        train_idx=tr_i, val_idx=va_i, test_idx=te_i,
+    )
+    np.testing.assert_array_equal(pkt_sliced.segment_mean_bp, pkt_idx.segment_mean_bp)
+    np.testing.assert_array_equal(pkt_sliced.total_gross_lcb_bp, pkt_idx.total_gross_lcb_bp)
+    np.testing.assert_array_equal(pkt_sliced.optimal_horizon_idx, pkt_idx.optimal_horizon_idx)
+

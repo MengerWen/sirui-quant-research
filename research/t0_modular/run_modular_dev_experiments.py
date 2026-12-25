@@ -11,8 +11,16 @@ from __future__ import annotations
 
 import os
 
-for _env_k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ[_env_k] = "2"
+for _env_k in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+    "BLIS_NUM_THREADS",
+):
+    os.environ[_env_k] = "1"
+os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +37,10 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 import pyarrow as pa
+import pyarrow.compute as pc
+
+pa.set_cpu_count(4)
+pa.set_io_thread_count(4)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for _p in (REPO_ROOT, REPO_ROOT / "scripts", REPO_ROOT / "因子" / "algobench" / "src"):
@@ -480,6 +492,11 @@ def _load_w4_daily_lookup(
     key = f"{S3_W4_TRACK2}/daily_priors_w4_{mkt.lower()}.parquet"
     raw = s3.get_large(key)
     tbl = cat.read_parquet_bytes(raw, columns=["date", "code", *W4_DAILY_COLS], source_label=key, date_col="date")
+    d_str_arr = pc.utf8_slice_codeunits(pc.cast(tbl["date"], pa.string()), 0, 10)
+    keep_mask = pc.is_in(d_str_arr, value_set=pa.array(sorted(date_set), type=pa.string()))
+    tbl = tbl.filter(keep_mask)
+    if tbl.num_rows == 0:
+        return {}
     dates_col = [str(d)[:10] for d in tbl["date"].to_pylist()]
     codes_col = [str(c).split(".", 1)[0].zfill(6) for c in tbl["code"].to_pylist()]
     mat = np.column_stack(
@@ -633,7 +650,7 @@ def _load_single_market_full(
             next_cid_map["XSHG"] = cid + 1
 
     # 4. 单块预分配 x_buf（仅在偶发超出时扩充，彻底消除 day_x_slices 与 x_full 并存双倍峰值）
-    init_cap = max(65_536, len(dates) * (39_000 if mkt == "XSHE" else 31_000))
+    init_cap = max(65_536, len(dates) * (35_000 if mkt == "XSHE" else 28_200))
     x_buf = np.empty((init_cap, n_total_cols), dtype=np.float32)
     cur_row = 0
 
@@ -1002,14 +1019,15 @@ def _load_single_market_full(
         "all_feature_names": all_feature_names,
         "x_full": x_full,
     }
-    for k, arr_list in meta_lists.items():
+    for k in list(meta_lists.keys()):
+        arr_list = meta_lists.pop(k)
         if k in ("log_seg_ret_bp", "cum_simple_ret_bp"):
-            out[k] = np.vstack(arr_list).astype(np.float64)
+            out[k] = np.vstack(arr_list).astype(np.float32, copy=False)
         elif k in ("day_idx", "code_idx", "board_id", "industry_id", "decision_ns", "slot_id", "state_flags", "exit_lock_flags", "has_leg_code", "is_locf_book", "has_limits", "buy_settle_di", "sell_settle_di"):
             out[k] = np.concatenate(arr_list)
         else:
-            out[k] = np.concatenate(arr_list).astype(np.float64)
-        meta_lists[k] = []
+            out[k] = np.concatenate(arr_list).astype(np.float32, copy=False)
+        del arr_list
     del meta_lists
 
     # 原地平静零态分离（仅在解锁、双边有效、未停牌且确实有该日老因子分片行时补 0.0）
@@ -1115,6 +1133,8 @@ def _load_single_market_full(
     )
     out["turn_surge_col"] = x_full[:, idx_off_snap + BASE_SNAP_FEATURES.index("rclock_5m_turn_surge_ratio")].copy()
     out["load_seconds"] = round(time.monotonic() - t0, 2)
+    gc.collect()
+    pa.default_memory_pool().release_unused()
     return out
 
 
@@ -1128,9 +1148,13 @@ def _calibrate_passive_fold(
     prior_sigma: np.ndarray,
 ) -> PassiveExecutionCalibration:
     """严格基于训练折（< va_lo）真实 t0+3s 挂单成交触达率与逆向漂移标定被动挂单参数。"""
-    sp_ticks = (ask1[tr_idx] - bid1[tr_idx]) / 0.01
-    b_fill = np.isfinite(en_sell_px[tr_idx]) & np.isfinite(bid1[tr_idx]) & (bid1[tr_idx] > 0) & (en_sell_px[tr_idx] <= bid1[tr_idx] + 1e-4)
-    s_fill = np.isfinite(en_buy_px[tr_idx]) & np.isfinite(ask1[tr_idx]) & (ask1[tr_idx] > 0) & (en_buy_px[tr_idx] >= ask1[tr_idx] - 1e-4)
+    b1_tr = bid1[tr_idx].astype(np.float64)
+    a1_tr = ask1[tr_idx].astype(np.float64)
+    eb_tr = en_buy_px[tr_idx].astype(np.float64)
+    es_tr = en_sell_px[tr_idx].astype(np.float64)
+    sp_ticks = (a1_tr - b1_tr) / 0.01
+    b_fill = np.isfinite(es_tr) & np.isfinite(b1_tr) & (b1_tr > 0) & (es_tr <= b1_tr + 1e-4)
+    s_fill = np.isfinite(eb_tr) & np.isfinite(a1_tr) & (a1_tr > 0) & (eb_tr >= a1_tr - 1e-4)
     touch = 0.5 * (b_fill.astype(np.float64) + s_fill.astype(np.float64))
 
     def _rate(mask: np.ndarray, fb: float) -> float:
@@ -1142,10 +1166,10 @@ def _calibrate_passive_fold(
     r2 = _rate((sp_ticks > 1.25) & (sp_ticks <= 2.5), 0.58)
     rw = _rate(sp_ticks > 2.5, 0.44)
     # 未触达时的逆向移动相对事前波动率系数
-    miss_buy = (~b_fill) & np.isfinite(en_buy_px[tr_idx]) & (en_buy_px[tr_idx] > 0) & (bid1[tr_idx] > 0)
+    miss_buy = (~b_fill) & np.isfinite(eb_tr) & (eb_tr > 0) & (b1_tr > 0)
     if int(np.sum(miss_buy)) >= 200:
-        adv_bp = np.maximum(0.0, (en_buy_px[tr_idx][miss_buy] / bid1[tr_idx][miss_buy] - 1.0) * 1e4)
-        sig_s = np.maximum(8.0, np.minimum(120.0, prior_sigma[tr_idx][miss_buy] * 0.25))
+        adv_bp = np.maximum(0.0, (eb_tr[miss_buy] / b1_tr[miss_buy] - 1.0) * 1e4)
+        sig_s = np.maximum(8.0, np.minimum(120.0, prior_sigma[tr_idx][miss_buy].astype(np.float64) * 0.25))
         adv_coef = float(np.clip(np.nanmedian(adv_bp / sig_s), 0.08, 0.65))
     else:
         adv_coef = 0.18
@@ -1159,18 +1183,14 @@ def _calibrate_passive_fold(
     )
 
 
-def _fit_market_folds_parallel(
+def _fit_market_specs_parallel(
     *,
     data: dict[str, Any],
-    x_buy_mat: np.ndarray,
-    x_sell_mat: np.ndarray | None,
+    specs: Sequence[dict[str, Any]],
     folds: list[tuple[int, int, int, int]],
-    model_tag: str,
-    fit_independent_sell: bool,
-    slot_filter_mask: np.ndarray | None = None,
     runtime_ledger: RuntimeInvocationLedger | None = None,
-) -> list[dict[str, Any]]:
-    """全量行（无 20k 截断）8×2 核并行拟合各折预测包与因果风险率。"""
+) -> dict[str, list[dict[str, Any]]]:
+    """统一单池 16×1 零拷贝并发拟合单一市场全部模型规格与折次。"""
     day_idx = data["day_idx"]
     board_id = data["board_id"]
     bid1 = data["bid1_px"]
@@ -1181,16 +1201,14 @@ def _fit_market_folds_parallel(
     elf = data["exit_lock_flags"]
     log_seg_ret = data["log_seg_ret_bp"]
     prior_sigma = data["prior_sigma_bp"]
-    valid_book = data["valid_book"]
-    if slot_filter_mask is not None:
-        valid_book = valid_book & slot_filter_mask
+    base_valid_book = data["valid_book"]
 
-    # 真实锁板检测：同时核验 C++ exit_lock_flags 位与盘口空侧/触板价（彻底治愈空卖盘 0.0 漏判！）
+    # 真实锁板检测：同时核验 C++ exit_lock_flags 位与盘口空侧/触板价
     def _lk_buy(b_arr: np.ndarray, bit: int) -> np.ndarray:
-        return valid_book & (((elf & bit) != 0) | (~np.isfinite(b_arr)) | (b_arr <= 0.0) | (has_lim & (b_arr <= ld_px + 1e-4)))
+        return base_valid_book & (((elf & bit) != 0) | (~np.isfinite(b_arr)) | (b_arr <= 0.0) | (has_lim & (b_arr <= ld_px + 1e-4)))
 
     def _lk_sell(a_arr: np.ndarray, bit: int) -> np.ndarray:
-        return valid_book & (((elf & bit) != 0) | (~np.isfinite(a_arr)) | (a_arr <= 0.0) | (has_lim & (a_arr >= lu_px - 1e-4)))
+        return base_valid_book & (((elf & bit) != 0) | (~np.isfinite(a_arr)) | (a_arr <= 0.0) | (has_lim & (a_arr >= lu_px - 1e-4)))
 
     lock_buy_h = np.vstack([
         _lk_buy(data["exit5_bid"], _EXIT_LOCK_BUY_BITS[0]),
@@ -1216,16 +1234,30 @@ def _fit_market_folds_parallel(
             rates[bid_i] = (float(np.sum(is_lck_arr[hist_nz[mb]])) + 1.0) / (float(np.sum(mb)) + 500.0)
         return np.array([rates.get(int(bi), glob) for bi in te_b], dtype=np.float64)
 
-    def _run_one_fold(f_bounds: tuple[int, int, int, int]) -> dict[str, Any] | None:
+    tasks: list[tuple[int, int, dict[str, Any], tuple[int, int, int, int]]] = []
+    for sp_i, sp in enumerate(specs):
+        for f_i, fb in enumerate(folds):
+            tasks.append((sp_i, f_i, sp, fb))
+
+    def _run_task(task: tuple[int, int, dict[str, Any], tuple[int, int, int, int]]) -> tuple[int, int, dict[str, Any] | None]:
+        sp_i, f_i, sp, f_bounds = task
+        slot_mask = sp.get("slot_filter_mask")
+        valid_book = (base_valid_book & slot_mask) if slot_mask is not None else base_valid_book
+        x_buy_mat = sp["x_buy_mat"]
+        x_sell_mat = sp.get("x_sell_mat")
+        fit_independent_sell = bool(sp.get("fit_independent_sell", False))
+        record_rt = bool(sp.get("record_rt", False)) and (runtime_ledger is not None)
+        collect_cap = bool(sp.get("collect_cap", False))
+
         tr_lo, va_lo, te_lo, te_hi = f_bounds
         tr_idx = np.flatnonzero(valid_book & (day_idx >= tr_lo) & (day_idx < va_lo) & tr_fin_seg)
         va_idx = np.flatnonzero(valid_book & (day_idx >= va_lo) & (day_idx < te_lo) & tr_fin_seg)
         # Keep limit-locked and halted rows in te_idx instead of filtering by future exit finiteness
         te_idx = np.flatnonzero(valid_book & (day_idx >= te_lo) & (day_idx < te_hi))
         if len(tr_idx) < 30 or len(va_idx) < 15 or len(te_idx) < 5:
-            return None
+            return sp_i, f_i, None
 
-        fold_rt = RuntimeInvocationLedger() if runtime_ledger is not None else None
+        fold_rt = RuntimeInvocationLedger() if record_rt else None
         hist_all_nz = np.flatnonzero(valid_book & (day_idx < (te_lo - 1)))
         hist_buy_nz = np.flatnonzero((day_idx < (te_lo - 1)) & lock_buy_any)
         km_buy = fit_right_censored_km_prior(
@@ -1233,7 +1265,7 @@ def _fit_market_folds_parallel(
             settle_day_idx=data["buy_settle_di"][hist_buy_nz],
             is_locked=np.ones(len(hist_buy_nz), dtype=bool),
             cutoff_limit_ret_bp=np.zeros(len(hist_buy_nz)),
-            realized_ret_bp=-data["buy_tail_bp"][hist_buy_nz],
+            realized_ret_bp=-data["buy_tail_bp"][hist_buy_nz].astype(np.float64),
             board_labels=[_BOARD_LABELS[int(board_id[i])] for i in hist_buy_nz],
             fold_start_day_idx=te_lo,
             purge_days=1,
@@ -1241,16 +1273,18 @@ def _fit_market_folds_parallel(
         )
         haz_buy_te = _board_hazard(hist_all_nz, lock_buy_any, board_id[te_idx])
         te_boards = [_BOARD_LABELS[int(board_id[i])] for i in te_idx]
+        y_tr_buy = log_seg_ret[tr_idx].astype(np.float64)
+        y_va_buy = log_seg_ret[va_idx].astype(np.float64)
         buy_pkt: PredictionPacket = fit_predict_segments_fold(
-            model_slot=f"{model_tag}_buy",
-            x_train=x_buy_mat[tr_idx],
-            y_seg_train_bp=log_seg_ret[tr_idx],
+            model_slot=f"{sp['model_tag']}_buy",
+            x_train=x_buy_mat,
+            y_seg_train_bp=y_tr_buy,
             sigma_train_bp=prior_sigma[tr_idx],
-            x_val=x_buy_mat[va_idx],
-            y_seg_val_bp=log_seg_ret[va_idx],
+            x_val=x_buy_mat,
+            y_seg_val_bp=y_va_buy,
             sigma_val_bp=prior_sigma[va_idx],
             day_val=day_idx[va_idx],
-            x_test=x_buy_mat[te_idx],
+            x_test=x_buy_mat,
             sigma_test_bp=prior_sigma[te_idx],
             day_test=day_idx[te_idx],
             km_prior=km_buy,
@@ -1262,6 +1296,9 @@ def _fit_market_folds_parallel(
             alpha_base=40.0,
             hazard_test_prob=haz_buy_te,
             runtime_ledger=fold_rt,
+            train_idx=tr_idx,
+            val_idx=va_idx,
+            test_idx=te_idx,
         )
 
         sell_pkt: PredictionPacket | None = None
@@ -1272,7 +1309,7 @@ def _fit_market_folds_parallel(
                 settle_day_idx=data["sell_settle_di"][hist_sell_nz],
                 is_locked=np.ones(len(hist_sell_nz), dtype=bool),
                 cutoff_limit_ret_bp=np.zeros(len(hist_sell_nz)),
-                realized_ret_bp=-data["sell_tail_bp"][hist_sell_nz],
+                realized_ret_bp=-data["sell_tail_bp"][hist_sell_nz].astype(np.float64),
                 board_labels=[_BOARD_LABELS[int(board_id[i])] for i in hist_sell_nz],
                 fold_start_day_idx=te_lo,
                 purge_days=1,
@@ -1281,14 +1318,14 @@ def _fit_market_folds_parallel(
             haz_sell_te = _board_hazard(hist_all_nz, lock_sell_any, board_id[te_idx])
             sell_pkt = fit_predict_segments_fold(
                 model_slot="sell_exhaustion",
-                x_train=x_sell_mat[tr_idx],
-                y_seg_train_bp=-log_seg_ret[tr_idx],
+                x_train=x_sell_mat,
+                y_seg_train_bp=-y_tr_buy,
                 sigma_train_bp=prior_sigma[tr_idx],
-                x_val=x_sell_mat[va_idx],
-                y_seg_val_bp=-log_seg_ret[va_idx],
+                x_val=x_sell_mat,
+                y_seg_val_bp=-y_va_buy,
                 sigma_val_bp=prior_sigma[va_idx],
                 day_val=day_idx[va_idx],
-                x_test=x_sell_mat[te_idx],
+                x_test=x_sell_mat,
                 sigma_test_bp=prior_sigma[te_idx],
                 day_test=day_idx[te_idx],
                 km_prior=km_sell,
@@ -1300,6 +1337,9 @@ def _fit_market_folds_parallel(
                 alpha_base=40.0,
                 hazard_test_prob=haz_sell_te,
                 runtime_ledger=fold_rt,
+                train_idx=tr_idx,
+                val_idx=va_idx,
+                test_idx=te_idx,
             )
 
         passive_cal = _calibrate_passive_fold(
@@ -1311,29 +1351,30 @@ def _fit_market_folds_parallel(
             prior_sigma=prior_sigma,
         )
 
-        # Compute causal capacity metrics over the full <= te_lo-1 universe
-        hc = data["code_idx"][tr_idx]
-        ord_hc = np.argsort(hc, kind="mergesort")
-        hc_s = hc[ord_hc]
-        uniq_c, start_i = np.unique(hc_s, return_index=True)
-        end_i = np.append(start_i[1:], len(hc_s))
-        dep_tr = (data["d10_ask_rmb"] + data["d10_bid_rmb"])[tr_idx][ord_hc]
-        px_tr = data["mid_px"][tr_idx][ord_hc]
-        lk_tr = (lock_buy_any | lock_sell_any)[tr_idx][ord_hc]
-        sig_tr = prior_sigma[tr_idx][ord_hc]
-        ind_tr = data["industry_id"][tr_idx][ord_hc]
-        cap_rows = []
-        for k_u, cid in enumerate(uniq_c.tolist()):
-            s0, s1 = int(start_i[k_u]), int(end_i[k_u])
-            cap_rows.append((
-                int(cid),
-                float(np.nanmedian(sig_tr[s0:s1])),
-                float(np.nanmedian(dep_tr[s0:s1])),
-                float(np.nanmedian(px_tr[s0:s1])),
-                float(np.mean(lk_tr[s0:s1])),
-                int(ind_tr[s0]),
-            ))
-        return {
+        cap_rows: list[tuple[int, float, float, float, float, int]] = []
+        if collect_cap:
+            # Compute causal capacity metrics over the full <= te_lo-1 universe
+            hc = data["code_idx"][tr_idx]
+            ord_hc = np.argsort(hc, kind="mergesort")
+            hc_s = hc[ord_hc]
+            uniq_c, start_i = np.unique(hc_s, return_index=True)
+            end_i = np.append(start_i[1:], len(hc_s))
+            dep_tr = (data["d10_ask_rmb"][tr_idx].astype(np.float64) + data["d10_bid_rmb"][tr_idx].astype(np.float64))[ord_hc]
+            px_tr = data["mid_px"][tr_idx].astype(np.float64)[ord_hc]
+            lk_tr = (lock_buy_any | lock_sell_any)[tr_idx][ord_hc]
+            sig_tr = prior_sigma[tr_idx].astype(np.float64)[ord_hc]
+            ind_tr = data["industry_id"][tr_idx][ord_hc]
+            for k_u, cid in enumerate(uniq_c.tolist()):
+                s0, s1 = int(start_i[k_u]), int(end_i[k_u])
+                cap_rows.append((
+                    int(cid),
+                    float(np.nanmedian(sig_tr[s0:s1])),
+                    float(np.nanmedian(dep_tr[s0:s1])),
+                    float(np.nanmedian(px_tr[s0:s1])),
+                    float(np.mean(lk_tr[s0:s1])),
+                    int(ind_tr[s0]),
+                ))
+        return sp_i, f_i, {
             "bounds": f_bounds,
             "te_idx": te_idx,
             "buy_pkt": buy_pkt,
@@ -1345,24 +1386,27 @@ def _fit_market_folds_parallel(
             "fold_rt": fold_rt,
         }
 
-    workers = max(1, min(8, len(folds)))
+    workers = max(1, min(16, len(tasks)))
     if workers == 1:
-        res_list = [_run_one_fold(f) for f in folds]
+        raw_results = [_run_task(t) for t in tasks]
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            res_list = list(pool.map(_run_one_fold, folds))
-    out_folds = [r for r in res_list if r is not None]
-    if runtime_ledger is not None:
-        for rf in out_folds:
-            frt: RuntimeInvocationLedger | None = rf.pop("fold_rt", None)
-            if frt is not None:
-                for k_rt, vals_rt in frt.samples.items():
-                    for v_rt in vals_rt:
-                        runtime_ledger.record(k_rt, v_rt)
-                for k_rt, cnt_rt in frt.counts.items():
-                    if k_rt not in frt.samples:
-                        runtime_ledger.counts[k_rt] = runtime_ledger.counts.get(k_rt, 0) + cnt_rt
-    return out_folds
+            raw_results = list(pool.map(_run_task, tasks))
+
+    by_spec: dict[str, list[dict[str, Any]]] = {str(sp["key"]): [] for sp in specs}
+    for sp_i, _f_i, rf in sorted(raw_results, key=lambda x: (x[0], x[1])):
+        if rf is None:
+            continue
+        frt: RuntimeInvocationLedger | None = rf.pop("fold_rt", None)
+        if runtime_ledger is not None and frt is not None:
+            for k_rt, vals_rt in frt.samples.items():
+                for v_rt in vals_rt:
+                    runtime_ledger.record(k_rt, v_rt)
+            for k_rt, cnt_rt in frt.counts.items():
+                if k_rt not in frt.samples:
+                    runtime_ledger.counts[k_rt] = runtime_ledger.counts.get(k_rt, 0) + cnt_rt
+        by_spec[str(specs[sp_i]["key"])].append(rf)
+    return by_spec
 
 
 def _emit_market_orders(
@@ -1469,19 +1513,22 @@ def _emit_market_orders(
             sell_tail_all = bpkt.expected_tail_loss_bp
             sell_km = bpkt.km_prior
 
-        cum_ret_by_h = cum_simple_all[te_idx]
+        cum_ret_by_h = cum_simple_all[te_idx].astype(np.float64)
         dm_by_h = np.column_stack([
             demean_by_day_and_slot(cum_ret_by_h[:, h], day_idx[te_idx], slot_id[te_idx])
             for h in range(4)
         ])
 
-        for loc_i, gi in enumerate(te_idx):
-            b_ok = math.isfinite(buy_rank_all[loc_i]) and buy_rank_all[loc_i] >= (1.0 - top_pct_quota)
-            s_ok = math.isfinite(sell_rank_all[loc_i]) and sell_rank_all[loc_i] >= (1.0 - top_pct_quota)
-            if use_track_a_sell and bool(sell_limit_ban[gi]):
-                s_ok = False
-            if not b_ok and not s_ok:
-                continue
+        b_cand = np.isfinite(buy_rank_all) & (buy_rank_all >= (1.0 - top_pct_quota))
+        s_cand = np.isfinite(sell_rank_all) & (sell_rank_all >= (1.0 - top_pct_quota))
+        if use_track_a_sell:
+            s_cand = s_cand & (~sell_limit_ban[te_idx])
+        cand_locs = np.flatnonzero(b_cand | s_cand)
+
+        for loc_i in cand_locs.tolist():
+            gi = int(te_idx[loc_i])
+            b_ok = bool(b_cand[loc_i])
+            s_ok = bool(s_cand[loc_i])
             choose_buy = (float(buy_lcb_all[loc_i]) >= float(sell_lcb_all[loc_i])) if (b_ok and s_ok) else b_ok
             b_lbl = _BOARD_LABELS[int(board_id[gi])]
 
@@ -1939,34 +1986,29 @@ def main() -> None:
         x_full = mkt_data["x_full"]
         x_base = x_full[:, : mkt_data["n_base_cols"]]
         x_a_buy = x_full[:, : mkt_data["n_track_a_buy_cols"]]
-        base_folds = _fit_market_folds_parallel(
-            data=mkt_data, x_buy_mat=x_base, x_sell_mat=None, folds=folds,
-            model_tag=f"{mkt}_base", fit_independent_sell=False, runtime_ledger=rt_ledger,
+        spec_list: list[dict[str, Any]] = [
+            {"key": "base", "x_buy_mat": x_base, "x_sell_mat": None, "model_tag": f"{mkt}_base", "fit_independent_sell": False, "record_rt": True, "collect_cap": True},
+            {"key": "track_a", "x_buy_mat": x_a_buy, "x_sell_mat": x_full, "model_tag": f"{mkt}_track_a", "fit_independent_sell": True, "record_rt": True, "collect_cap": False},
+        ]
+        if args.mode in ("l0_30d", "full425d"):
+            spec_list.extend([
+                {"key": "093500", "x_buy_mat": x_base, "x_sell_mat": None, "model_tag": f"{mkt}_t3500", "fit_independent_sell": False, "slot_filter_mask": (mkt_data["decision_ns"] == 34_500_000_000_000), "record_rt": False, "collect_cap": False},
+                {"key": "093505", "x_buy_mat": x_a_buy, "x_sell_mat": x_full, "model_tag": f"{mkt}_t3505", "fit_independent_sell": True, "slot_filter_mask": (mkt_data["decision_ns"] == OPENING_ANCHOR_SLOT_V5_NS), "record_rt": False, "collect_cap": False},
+                {"key": "094000", "x_buy_mat": x_a_buy, "x_sell_mat": x_full, "model_tag": f"{mkt}_t0940", "fit_independent_sell": True, "slot_filter_mask": (mkt_data["decision_ns"] == 34_800_000_000_000), "record_rt": False, "collect_cap": False},
+            ])
+        spec_results = _fit_market_specs_parallel(
+            data=mkt_data, specs=spec_list, folds=folds, runtime_ledger=rt_ledger
         )
-        a_folds = _fit_market_folds_parallel(
-            data=mkt_data, x_buy_mat=x_a_buy, x_sell_mat=x_full, folds=folds,
-            model_tag=f"{mkt}_track_a", fit_independent_sell=True, runtime_ledger=rt_ledger,
-        )
+        base_folds = spec_results["base"]
+        a_folds = spec_results["track_a"]
         for fo in base_folds:
             cap_rows_by_fold.setdefault(fo["bounds"], []).extend(fo["cap_rows"])
 
         timing_folds: dict[str, list[dict[str, Any]]] = {}
         if args.mode in ("l0_30d", "full425d"):
-            timing_folds["093500"] = _fit_market_folds_parallel(
-                data=mkt_data, x_buy_mat=x_base, x_sell_mat=None, folds=folds,
-                model_tag=f"{mkt}_t3500", fit_independent_sell=False,
-                slot_filter_mask=(mkt_data["decision_ns"] == 34_500_000_000_000),
-            )
-            timing_folds["093505"] = _fit_market_folds_parallel(
-                data=mkt_data, x_buy_mat=x_a_buy, x_sell_mat=x_full, folds=folds,
-                model_tag=f"{mkt}_t3505", fit_independent_sell=True,
-                slot_filter_mask=(mkt_data["decision_ns"] == OPENING_ANCHOR_SLOT_V5_NS),
-            )
-            timing_folds["094000"] = _fit_market_folds_parallel(
-                data=mkt_data, x_buy_mat=x_a_buy, x_sell_mat=x_full, folds=folds,
-                model_tag=f"{mkt}_t0940", fit_independent_sell=True,
-                slot_filter_mask=(mkt_data["decision_ns"] == 34_800_000_000_000),
-            )
+            timing_folds["093500"] = spec_results["093500"]
+            timing_folds["093505"] = spec_results["093505"]
+            timing_folds["094000"] = spec_results["094000"]
 
         for vname, vcfg in variant_defs.items():
             if "timing" in vcfg:
@@ -1994,8 +2036,9 @@ def main() -> None:
             vm["days"].extend(em["sig_days"])
             vm["ctrl"].extend(em["ctrl_rows"])
 
-        del x_base, x_a_buy, x_full, base_folds, a_folds, timing_folds, mkt_data
+        del x_base, x_a_buy, x_full, spec_list, spec_results, base_folds, a_folds, timing_folds, mkt_data
         gc.collect()
+        pa.default_memory_pool().release_unused()
 
     eval_dates = sorted({dates[di] for (_tr, _va, te_lo, te_hi) in folds for di in range(te_lo, min(te_hi, len(dates)))})
     w_all_mkt, fb_all_mkt = _build_dynamic_weights_by_date(
