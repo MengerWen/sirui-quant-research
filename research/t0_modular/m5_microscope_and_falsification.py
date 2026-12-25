@@ -125,14 +125,15 @@ def run_paired_hac_comparison(
     diff = c - b
     mean_d = float(np.mean(diff))
     se_d = compute_newey_west_se(diff, max_lag=max_lag)
-    t_stat = (mean_d / se_d) if (math.isfinite(se_d) and se_d > 0.0) else 0.0
+    se_finite = math.isfinite(se_d)
+    t_stat = (mean_d / se_d) if (se_finite and se_d > 0.0) else 0.0
     return {
         "n_days": int(len(diff)),
         "mean_delta_bp_per_day": mean_d,
-        "hac_se_bp_per_day": float(se_d),
+        "hac_se_bp_per_day": float(se_d) if se_finite else None,
         "hac_t_stat": float(t_stat),
-        "ci95_low_bp_per_day": float(mean_d - 1.96 * se_d) if math.isfinite(se_d) else float("nan"),
-        "ci95_high_bp_per_day": float(mean_d + 1.96 * se_d) if math.isfinite(se_d) else float("nan"),
+        "ci95_low_bp_per_day": float(mean_d - 1.96 * se_d) if se_finite else None,
+        "ci95_high_bp_per_day": float(mean_d + 1.96 * se_d) if se_finite else None,
     }
 
 
