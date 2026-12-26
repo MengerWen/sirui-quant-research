@@ -181,3 +181,30 @@ wangly 的 /tmp/wangly-t0ia-model-w11 内 projection.json 和 orders.json 仅留
 summary.json 和 digests.json 只含计数、身份及摘要。D 为可从签收日片恢复的旧分参照，common_D 和 common_T 为同池对照。
 head_sha256、top5_sha256 为有序六位代码字符串数组的 UTF-8 紧凑 JSON 摘要，无空格无换行。
 order_sha256 为 gate2 的完整前 5% 代码按 LF 分隔且无尾换行的摘要。
+
+### 累计复权因子与排序资格
+
+| 复用函数 | 适用范围 |
+|---|---|
+| 305adb265 的 sz_native/prepare_sz.stock_days | 原函数固定 17 个月和风险、行业等数据。独立入口只保留从 2024 年 5 月起按代码日期排序的因子链。用原提交未改写的 stock_days 函数和隔离的合成依赖逐值差分。scripts/factor_candidates_tplusone 的直接前填不能还原首个有效比例的回退。 |
+| 同版 day_project | 优先读取原 52 列二进制日片的代码轴、累计因子和参考价，逐日核原 key_sha 与列签收。prepare-audit.json 的跨日汇总不能替代四个独立签收。 |
+| base.sources.Reader.footer、intervals、signed | 缺逐日原件时由主控另单选用原签收五月至九月月档，先核所有月界，再读已签收对象并仅投影深市必要列。 |
+| eligibility.signed、picks、digests、publish | 重验原四日名单与排序，按有限正因子过滤后仍按深交所统一排名，仅输出差异与摘要。 |
+
+cashfive_grid.priority2_5_c3 使用 morning/pre/sz、priority2，不开共识和 prior_normal。sim.cpp ranks 筛正权重、正参考价、正累计因子、未退市及有限分数。stage1a_ledger.cpp 的 positive 同时要求有限。
+上市日期参与 executable，未进入该排名谓词。prefund_plan.hpp 在排名后用 old[i] × factor 核可用老股，因子为正不证明有库存。
+
+同机复验在独立检出中加载 base@9e8a3b99e 的 research/t0_index_alpha 和仓库根。先核 W11 原机目录、签收件与单锁守护环境。守护内负载如下，输出目录须用独立绝对路径。
+
+```bash
+mod=research.t0_index_alpha.model.factor_check
+python -B -m "$mod" --out "$out" --daily "$old_work" --daily-proof "$proof" --daily-pin "$proof_sha"
+python -B -m "$mod" --out "$out" --verify "$result_sha"
+```
+
+首选原工作目录下的 codes.txt、joint-codes.txt 和 projection/YYYY-MM-DD.bin。独立验签的 JSON 包含 history、codes_sha256、days。days 按四日键保存原 day_project 的 day、rows、key_sha、column_sha，使用索引 0 和 2。保留原始目录只读，不可拿待验文件自行计算摘要充当签收。
+若无逐日签收，在后续获授权的原机单独以 `python -B -m "$mod" --out "$out" --warmup` 启用五个已签收月档的只读路径。已提供的签收不符即停，禁止自动切换。两条路径各自产生 factor-check.json。相同参数重跑逐字节核验，--verify 只核验已有回执的外部摘要与身份。
+
+复核测试需要本机 Git 对象 305adb265 和 base@9e8a3b99e 的导入路径。通过 scripts/run_windows_pytest.py 运行 test_factor_check.py。合成依赖为原函数固定的 17 个清单位置提供五个月数据和 12 个空表，不访问真实表。输入无穷值拒读，缺失值按原算法处理。stock_days_positive_check 记录当日原生产端正值条件，最终资格另按有限正值过滤。
+
+run_cashfive_server.sh 钉住的 d4b.scores 整体散列不能单独证明四日有效掩码。须追加绑定旧母件的逐日 XSHE/morning 有序键、有限分数掩码、分值摘要和对照轴，另列日片外键、换码及缺分交集。不接受按位置拼接或用库存补分。
