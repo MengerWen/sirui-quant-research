@@ -56,19 +56,19 @@ def test_frozen_identity(native, tmp_path):
 
 def consumer(tmp_path, monkeypatch):
     import importlib
-    import sys
+    from uuid import uuid4
+
     root = Path(os.environ["EXEC_FACTOR_TREE"]).resolve(strict=True)
     cmd = ["git", "-C", str(root)]
-    # Read only the pinned blobs, even while the factor owner edits their own branch.
-    package = tmp_path/"factor"
+    # 独立包名让指定提交的相对导入与已加载的本地因子包互不干扰。
+    package = tmp_path / f"_t0_factor_{uuid4().hex}"
     package.mkdir()
     for name in ("__init__", "sources", "screen", "accounting", "adapter", "run_adapter",
                  "window_signal", "run_window"):
         blob = FACTOR+":research/t0_index_alpha/factor/"+name+".py"
         (package/(name+".py")).write_bytes(subprocess.check_output(cmd+["show", blob]))
     monkeypatch.syspath_prepend(str(tmp_path))
-    assert "factor" not in sys.modules
-    run_window = importlib.import_module("factor.run_window")
+    run_window = importlib.import_module(f"{package.name}.run_window")
     assert Path(run_window.__file__).resolve().parent == package
     return run_window
 
@@ -106,7 +106,14 @@ def make_bundle(native, folder, mode, run):
 
 def test_consumer(native, tmp_path, monkeypatch):
     import pandas as pd
+    import sys
+    from types import ModuleType
+
+    existing = sys.modules.get("factor", ModuleType("factor"))
+    monkeypatch.setitem(sys.modules, "factor", existing)
     run = consumer(tmp_path, monkeypatch)
+    assert sys.modules["factor"] is existing
+    assert run.__package__ != "factor"
     receipt = {"factor": FACTOR, "synthetic": True, "cases": {}}
     for mode, expected in (("raw", 228), ("projection", 0), ("late", 216), ("bundle", 216)):
         src, dst = tmp_path/mode, tmp_path/(mode+"_factor")
