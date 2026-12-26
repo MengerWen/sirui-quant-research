@@ -279,3 +279,29 @@ python -B -m research.t0_index_alpha.model.frozen_rank --full
 ```
 
 输出位于 `/tmp/wangly-t0ia-model-w20/{gate,full}`，`plans` 和 `results` 留在原机。汇总 `summary.json` 的 `data.groups` 依次按体制与板块（00、30 或 all）索引。native 表示各自有分数的股票，common 表示八组均有分数的股票。head、extension、top5 表示头 2%、2–5% 和全部前 5%。每个模型减 B 或 D 的 in/out/shared 分别为新入、被挤出和重叠；vs_native 是共同池相对本模型原生入选的变动。n、seen、missing 分别为原名单、有效标签和缺标签数量，observed_mean_bp 按有标签的股票日等权。两个 9 月属于额外切片，不与六个体制重复加总。
+
+## 冻结替换与双端证据
+
+只读 W20 已签收的每日原池和共同池头部、扩展名单。对 T_relative_bp、D4b、B0 两两求交及双向差集，保留各自申请数。日板固定，分体制与两个 9 月另报。缺证不补位，不计为执行失败。
+
+| 入口 | 复用与边界 |
+| --- | --- |
+| frozen_rank.SignedReader、shards._day_table、oof._load | 先核 W20 锁和 W19 日清单。只投影已签收的 morning 报价日片，逐对象核版本、页尾、日期和摘要，核原键集。使用 W20 名单与结果摘要，不调用排序、训练或取行情入口。 |
+| paired.settlements、settle、marked.mark、factor.probe_costs | 仅核 W9 签收与 W10 锁定名单，逐格验回已有 W10 结果。原机四日固定 100 股买先、11:20 尝试卖出，十档逐笔、费用及收盘估值沿用原签收。剔除错期别名的执行证据，保留申请缺口。 |
+| evidence.cell、windows、gap、fixed | 每侧独立统计，同一证券日只配原始键。窗口假设与十档回放分开。缺任一执行记录或未平缺收盘则对应整组净额为空。 |
+| frozen_rank.seal、strata | 逐日原子断点，绑定版本、日期、上游摘要。中断后原命令续缺日，损坏停机。按日释放报价和名单，只常驻固定四日探针及匿名汇总。 |
+
+先在同机验证 W10 的三个依赖检出和本模块固定提交。沿用 W20 的单重锁 guard、1×16、亲和 0–14、100G、零交换和 streaming_bounded，单日不限行。以下为守护内负载，第一条重复核对无改写后方可执行第二条。
+
+```bash
+prior=/tmp/wangly-t0ia-model-w10
+export PYTHONPATH="$prior/base-src/research/t0_index_alpha:$prior/capacity-src/research/t0_index_alpha:$prior/factor-src/research/t0_index_alpha:$PYTHONPATH"
+python -B -m research.t0_index_alpha.model.evidence --gate
+python -B -m research.t0_index_alpha.model.evidence --full
+```
+
+原机 /tmp/wangly-t0ia-model-w21 的 gate、full 各自签收 summary.json。data.daily 按日期和板块给出两池各段，window 数组依次对应 daily_parts、daily_fields。n 为全部名单，seen 为有有效标签数，no_long 记录整个入场窗无卖价，窗口内局部缺档无法逐笔辨认。unique_changes 是两种池、两个分段下 T 对两基准所有换入和挤出的去重并集。probe_keys 只表示固定探针记录覆盖。
+
+窗口从 09:35 开始，早于决策 5 秒，退出窗为 11:00–11:30。均价可能包含涨跌停代填，不证明限价可成交、逐档深度或预测已就绪。设开平中价 x、y，入场卖一均价 a、退出买一均价 b，等开仓金额下将中价变动依次扣除入场价差 (y/x−y/a)、退出价差 (y−b)/a 及双端费率 0.00009+0.00059×b/a。各差额折算 bp。in_minus_out 按各侧可观察股日等权，complete 标记双方完整性。mid_bp 为中价假设下抵消替换差额所需的额外成本，residual_bp 为已扣窗口价差及费用后继续抵消差额所需的成本，每一万元对应同数元，负值表示需要节省的成本。均非收益估计。
+
+probes 的金额单位随字段名标注，1e7 为千万分之一元。matched_gross_cents 是实际回放卖款减已配对买款，impact 是相对首档的扫单额外成本，已含在货款内。tick 为每腿每成交股另加一分、费率对应原费用不变。零开仓与未平按原因保留，no_fresh_book、same_r 仅描述回放缺帧，禁止推断真实未成交。固定探针没有独立委托限价或账户级可卖库存凭证。四日 W10 使用 W6 的 T 分值及前日名册，W20 使用 W19 折外分值，按键核对两版名单，不转移分值。
