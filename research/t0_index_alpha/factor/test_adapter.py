@@ -85,14 +85,14 @@ def test_clock_proof_and_model():
                               pre_ask_cents=[1001, 1111], pre_bid_cents=1000, exit_ns=T+3))
     snap, l2 = panels()
     x = adapter.candidates(snap, l2, DAY, "XSHE", proof)
-    assert x.request.sum() == 1
+    assert x.request.sum() == 0 and x.clock_match.sum() == 2
     with pytest.raises(ValueError, match="越时"):
         adapter.candidates(snap, l2, DAY, "XSHE", proof.assign(source_received_ns=T+1))
     model = adapter.model_view(x)
-    assert model.x_depth_flow.notna().sum() == 2
+    assert model.x_depth_flow.isna().all()
     assert "x_depth_parent" not in model
     assert "exit_ns" not in model
-    assert model.source_received_ns.dropna().eq(T-2).all()
+    assert model.source_received_ns.isna().all()
     w = model[adapter.KEY].copy()
     w["side"] = np.where(w.side == "buy", 1, -1)
     for name in ("recovery", "sector_bp"):
@@ -169,6 +169,7 @@ def test_verified_execution_gate(tmp_path):
     mirror(root, run.GATE)
     proof.mkdir()
     store = run.LocalMirrorNativeS3(root)
+    receipts = []
     for day in run.GATE:
         for market in run.PREFIX:
             tables, sources = run.load(store, day, market)
@@ -178,28 +179,40 @@ def test_verified_execution_gate(tmp_path):
             p["source_received_ns"] = p.decision_ns-2
             p["pre_ask_cents"], p["pre_bid_cents"] = 1001, 1000
             p["active_open_shares"] = 0
+            p["side"], p["feature_available_ns"], p["exit_ns"] = 0, p.source_received_ns, 0
+            p = p[["code", "decision_ns", "trigger", "side", "source_received_ns",
+                   "feature_available_ns", "exit_ns", "pre_event_ns", "pre_ask_cents", "pre_bid_cents",
+                   "active_open_shares"]]
             path = proof / f"{day}-{market}.csv"
             p.to_csv(path, index=False)
             identity = dict(day=day, market=market, spec=run.SPEC, scope="engineering", sources=sources)
-            run.sign(path.with_suffix(".json"), dict(identity=identity, sha256=run.file_sha256(path)))
+            identity.update(git=run.EXEC_SHA, events=len(p))
+            receipts.append(dict(identity=identity, sha256=run.file_sha256(path), bytes=path.stat().st_size))
+            run.sign(path.with_suffix(".json"), receipts[-1])
+    run.sign(proof/"summary.json", receipts)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(run, "SUMMARY_SHA", run.file_sha256(proof/"summary.json"))
+        signed = run.verify_bundle(proof)
+        for (d, m), doc in signed.items():
+            run.shard(store, tmp_path/"signed", proof, d, m, [], "mirror", doc)
     args = ["--mirror", str(root), "--exec-root", str(proof), "--out"]
     summary = run.main(args+[str(tmp_path/"verified")])
-    assert summary["requests"] == summary["candidates"] == 216
+    assert summary["requests"] == 0 and summary["candidates"] == 216
     p["active_open_shares"] = 100000
     p.to_csv(path, index=False)
     with pytest.raises(ValueError, match="验签"):
         run.read_proof(proof, day, market, sources)
     run.sign(path.with_suffix(".json"), dict(identity=identity, sha256=run.file_sha256(path)))
     result = run.main(args+[str(tmp_path/"poisoned")])
-    assert result["requests"] == 216
+    assert result["requests"] == 0
     for part in (tmp_path/"verified").glob("*.parquet"):
         assert run.file_sha256(part) == run.file_sha256(tmp_path/"poisoned"/part.name)
         frame = pd.read_parquet(part)
-        assert frame.loc[frame.request].groupby("side").size().to_dict() == {"buy": 18, "sell": 18}
+        assert frame.loc[frame.candidate].groupby("side").size().to_dict() == {"buy": 18, "sell": 18}
         strict = adapter.model_view(frame)
         # 两个方向的末段动态事件有真实零值，只有缺盘口的一对为空。
-        assert strict.x_depth_flow.notna().sum() == 74
-        assert strict.x_depth_flow.eq(0).sum() == 2
+        assert strict.x_depth_flow.isna().all()
+        assert frame.x_depth_flow.eq(0).sum() == 2
 
 
 def test_full_calendar_and_predecode_boundary(tmp_path):
@@ -220,3 +233,74 @@ def test_full_calendar_and_predecode_boundary(tmp_path):
     target.write_bytes(abi.encode_lossless_zstd3_parquet_v4(snap))
     with pytest.raises(ValueError, match="跨日行组"):
         run.load(store, DAY, "XSHE")
+
+
+@pytest.mark.parametrize("fault", ["date", "stats", "market", "schema", "identity", "version"])
+def test_footer_rejects_before_either_body(tmp_path, monkeypatch, fault):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from research.t0_index_alpha.factor import run_adapter as run
+
+    mirror(tmp_path, [DAY])
+    store = run.LocalMirrorNativeS3(tmp_path)
+    key = run.PREFIX["XSHE"][1] + DAY + ".parquet"
+    path = tmp_path / key
+    table = panels()[1]
+    if fault == "date":
+        table = table.set_column(0, "date", pa.array([DAY]*3+["2025-10-01"]))
+    attrs = dict(table.schema.metadata)
+    if fault in ("market", "schema", "identity"):
+        attr = dict(market=b"t0fp_market", schema=b"t0fp_l2_schema", identity=b"t0fp_identity")[fault]
+        attrs[attr] = b"bad"
+    pq.write_table(table.replace_schema_metadata(attrs), path, write_statistics=fault != "stats")
+    seen = []
+    native = run.read_range
+
+    def trace(client, head, start, stop):
+        seen.append((head["key"], start, stop))
+        assert start > 0
+        result = native(client, head, start, stop)
+        if fault == "version" and head["key"] == key:
+            with path.open("ab") as handle:
+                handle.write(b"x")
+        return result
+    monkeypatch.setattr(run, "read_range", trace)
+    with pytest.raises(ValueError):
+        run.load(store, DAY, "XSHE")
+    assert seen and all(a > 0 for _, a, _ in seen)
+
+def test_conflicting_receipts_never_prove_signal():
+    snap, l2 = panels()
+    proof = pd.DataFrame(dict(code="000001", decision_ns=[T, T+123], trigger=[0, 4],
+                              pre_event_ns=[T-4, T-3], source_received_ns=T-2,
+                              pre_ask_cents=1001, pre_bid_cents=1000))
+    x = adapter.candidates(snap, l2, DAY, "XSHE", proof)
+    assert x.same_r_conflict.sum() == 4
+    assert not x.clock_match.any() and not x.request.any()
+
+
+def test_pinned_summary_rejects_wrong_digest(tmp_path):
+    from research.t0_index_alpha.factor import run_adapter as run
+    (tmp_path / "summary.json").write_bytes(b"[]")
+    with pytest.raises(ValueError, match="摘要"):
+        run.verify_bundle(tmp_path)
+
+def test_ignored_range_rejected_before_body(monkeypatch):
+    from research.t0_index_alpha.factor import run_adapter as run
+    class Response:
+        status = 200
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+        def read(self):
+            raise AssertionError("意外读取数据页")
+
+    response = Response()
+    conn = run._CheckedConnection("localhost")
+    conn.expected = ("bytes 2-9/10", "version", 8)
+    monkeypatch.setattr(run.http.client.HTTPConnection, "getresponse", lambda self: response)
+    with pytest.raises(ValueError, match="Range"):
+        conn.getresponse()
+    assert response.closed
