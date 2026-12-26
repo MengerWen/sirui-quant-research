@@ -1,4 +1,5 @@
-#include "assumed.hpp"
+#include "prior.hpp"
+#include "t0_stage0/reader.hpp"
 #include <iostream>
 
 namespace {
@@ -12,6 +13,69 @@ Snapshot snap(I r,I n,I ask=1000) {
     b.levels[0][0]={ask*10000,250*scale};
     return b;
 }
+void reader_test() {
+    const std::string day="2024-09-25";
+    const std::vector<Stock> stocks{{"000001","00",0},{"000002","00",0}};
+    auto row=[&](View code,View e,View r,int shares) {
+        std::ostringstream line;
+        line << code << '\t' << day << ' ' << e << '\t' << r
+             << "\t0\t0\t1000\t1000\t999\t100\tOFFICIAL_MDDATE_MDTIME";
+        for (int side:{0,1}) for (int field:{0,1}) for (int i=0;i<10;++i)
+            line << '\t' << (i ? 0 : field ? shares : side ? 9.99 : 10.);
+        return line.str()+"\n";
+    };
+    const auto r=day+" 09:35:04.000000001";
+    const auto page=row("000001","09:35:03",r,100)+row("000001","09:35:03",r,600)+
+        row("000002","09:35:03",r,200)+row("000001","09:35:00",day+" 00:00:00",100)+
+        row("000001","00:00:00",r,100)+row("000002","09:35:00","NULL",100);
+    auto data=parse<Snapshot>(page,day,"snapshot",stocks);
+    require(data[0].size()==3 && data[1].size()==2 && data[0][2].r==0,"midnight");
+    Tape first(data[0],{},false),second(data[1],{},false);
+    require(first.ambiguous==1 && first.books.empty() && second.books.size()==1 &&
+            second.books[0].r==c+1 && second.books[0].e==c-sec && second.missing_receipts==1,
+            "per-stock ambiguity and local clock");
+    require(timestamp(day+" 13:00:00",day)==pm_open_ns &&
+            timestamp(day+" 11:30:00",day)==am_close_ns &&
+            timestamp("2024-09-26 00:00:00",day,true)==86400*sec,"local sessions");
+    bool refused=false;
+    try { timestamp(day+" 09:35:04+08:00",day,true); }
+    catch (const std::exception&) { refused=true; }
+    require(refused,"ambiguous explicit offset");
+}
+
+void prior_test() {
+    auto open=prior_entry({snap(d+latency,4)},d,0,100);
+    assumed::Book closing{snap(exit_decision+latency,5)};
+    auto part=reverse(open,closing,0,false);
+    require(part.shares==80 && part.cash==80*999 && part.fee(1)==80*999*59 &&
+            part.arrival==exit_decision+latency,"partial sale");
+    auto sale=prior_entry({snap(d+latency,4)},d,1,100);
+    require(reverse(sale,closing,1,false).reason=="odd_lot","residual");
+    closing.frame.levels[1][0].qty=200*scale;
+    auto full=prior_entry(closing,exit_decision,1,200);
+    require(full.shares==200 && reverse(full,closing,1,true).reason=="ack_pending","late ack");
+    auto b=snap(d+latency,4);
+    b.levels[1][0].qty=200*scale;
+    auto star=prior_entry({b},d,1,200);
+    auto buy=reverse(star,closing,1,true);
+    require(buy.shares==200 && buy.fee(0)==1800000 && buy.ack()==exit_decision+latency+ack_delay,
+            "confirmed STAR buyback");
+    b.levels[0][0].qty=0;
+    require(prior_entry({b},d,0,100).reason=="no_quote","zero quantity");
+    b.levels[0][0].qty=25*scale;
+    b.levels[0][2]={10020000,500*scale};
+    require(prior_entry({b},d,0,100).shares==25,"missing level");
+    require(reverse(open,{},0,false).reason=="no_fresh_book" &&
+            reverse(open,{closing.frame,true},0,false).reason=="same_r","missing or duplicate exit");
+    auto a=snap(c-16*sec,1),last=snap(c,2);
+    auto original=signal(Tape({a,last,closing.frame},{},false),d);
+    closing.frame.levels[1][0].qty=0;
+    require(original.valid_window() && signal(Tape({a,last,closing.frame},{},false),d).sha256==
+            original.sha256 && !reverse(open,closing,0,false).shares,"exit poison");
+    last.volume+=1;
+    require(signal(Tape({a,last},{},false),d).reason=="counter_units","amount scale");
+}
+
 void test() {
     auto a=snap(c-15*sec,1),b=snap(c-8*sec,2),last=snap(c,3);
     auto measure=[](std::vector<Snapshot> rows) { return signal(Tape(rows,{},false),d); };
@@ -49,6 +113,8 @@ void test() {
 }
 }
 int main() {
+    reader_test();
+    prior_test();
     test();
     std::cout << "cutoff, prefix, gaps, ordering, session, independent active probes passed\n";
 }

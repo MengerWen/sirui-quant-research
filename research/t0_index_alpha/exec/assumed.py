@@ -105,7 +105,7 @@ def sign(path, record):
     return doc
 
 
-def table(stream, root, kind, identity, codes):
+def table(stream, root, kind, identity, codes, *, grid=GRID, fields=None, check=validate):
     stage = root/(kind+".csv.gz.part")
     final = root/(kind+".csv.gz")
     marker = root/(kind+".json")
@@ -120,14 +120,14 @@ def table(stream, root, kind, identity, codes):
             sha.update(raw)
             out.write(raw)
             return raw[:-1].decode("ascii")
-        require(line() == KEY+","+FIELDS[kind], "schema")
+        require(line() == KEY+","+(fields or FIELDS[kind]), "schema")
         for code in codes:
-            for d in GRID:
+            for d in grid:
                 for side in ("buy", "sell"):
-                    reason = validate(line().split(","), kind, identity["day"], code, d, side)
+                    reason = check(line().split(","), kind, identity["day"], code, d, side)
                     reasons[reason] = reasons.get(reason, 0)+1
     require(stream.readline(100) == f"END {sha.hexdigest()}\n".encode(), "native digest")
-    doc = dict(kind=kind, identity=identity, rows=len(codes)*38, reasons=reasons,
+    doc = dict(kind=kind, identity=identity, rows=len(codes)*len(grid)*2, reasons=reasons,
                stream_sha256=sha.hexdigest(), bytes=stage.stat().st_size, sha256=digest(stage))
     if marker.exists():
         require(digest(final) == doc["sha256"], "signed table drift")
@@ -141,34 +141,41 @@ def table(stream, root, kind, identity, codes):
 def recover(root, identity):
     marker = root/"summary.json"
     require(not marker.is_symlink(), "unsafe summary")
-    for kind in FIELDS:
+    tables = list(FIELDS)
+    if identity.get("roster_scope") == "prior_session_reference":
+        tables.append("exit1120")
+    for idx, kind in enumerate(tables):
         path = root/(kind+".json")
         require(not path.is_symlink(), "unsafe marker")
         if not path.exists():
-            require(not marker.exists() and (kind != "signals" or not (root/"probes.json").exists()),
+            require(not marker.exists() and not any((root/(k+".json")).exists() for k in tables[idx+1:]),
                     "missing signed table")
             continue
         doc = json.loads(path.read_bytes())
         seal = doc.pop("seal")
         data = root/(kind+".csv.gz")
         require(not data.is_symlink() and seal == fingerprint(doc) and doc["kind"] == kind
-                and doc["identity"] == identity and doc["rows"] == identity["stocks"]*38
+                and doc["identity"] == identity and doc["rows"] == identity["stocks"]*(2 if kind=="exit1120" else 38)
                 and sum(doc["reasons"].values()) == doc["rows"] and data.stat().st_size == doc["bytes"]
                 and digest(data) == doc["sha256"], "checkpoint mismatch")
     if marker.exists():
         summary = json.loads(marker.read_bytes())
         seal = summary.pop("seal")
         require(seal == fingerprint(summary) and summary["identity"] == identity and
-                all(summary[k] == digest(root/(k+".json")) for k in FIELDS), "summary mismatch")
+                all(summary[k] == digest(root/(k+".json")) for k in tables), "summary mismatch")
         return dict(summary, seal=seal)
 
 
 def run(day, roster, pin, binary, out, synthetic=False):
+    codes, request = universe(day, roster, pin)
+    return _execute(day, pin, binary, out, synthetic, codes, request)
+
+
+def _execute(day, pin, binary, out, synthetic, codes, request, prior=None):
     import fcntl
 
-    codes, request = universe(day, roster, pin)
     mode = "synthetic" if synthetic else "snapshot"
-    root = out/NAME/mode/day
+    root = out/NAME/mode/day if prior is None else out/prior.SCOPE/prior.NAME/mode/day
     require(root.resolve().is_relative_to(out.resolve()), "output path")
     root.mkdir(parents=True, exist_ok=True)
     require(not (root/"writer.lock").is_symlink(), "unsafe lock")
@@ -176,23 +183,36 @@ def run(day, roster, pin, binary, out, synthetic=False):
                     roster_sha256=pin, stocks=len(codes), binary=digest(binary), driver=digest(Path(__file__)),
                     cutoff_lag_ns=SEC, source_identity_proven=False, coverage_proven=False,
                     factor_completion_proven=False, exit_status="pending_rule")
+    if prior is not None:
+        identity.update(prior.identity(day))
     if not synthetic:
         identity["git"] = subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip()
     with (root/"writer.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        prior = recover(root, identity)
-        if prior:
-            return prior
+        signed = recover(root, identity)
+        if signed:
+            return signed
         started = time.monotonic()
-        with subprocess.Popen([str(binary.resolve()),day,mode], stdin=subprocess.PIPE,
+        command = [str(binary.resolve()), day, mode]
+        if prior is not None:
+            command.append(prior.SCOPE)
+        with subprocess.Popen(command, stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE) as proc:
             try:
                 proc.stdin.write(request)
                 proc.stdin.flush()
                 signals = table(proc.stdout, root, "signals", identity, codes)
                 proc.stdin.write((signals["stream_sha256"]+"\n").encode())
-                proc.stdin.close()
+                proc.stdin.flush()
+                if prior is None:
+                    proc.stdin.close()
                 probes = table(proc.stdout, root, "probes", identity, codes)
+                extra = {}
+                if prior is not None:
+                    proc.stdin.write((probes["stream_sha256"]+"\n").encode())
+                    proc.stdin.close()
+                    prior.receive(proc.stdout, root, identity, codes)
+                    extra["exit1120"] = digest(root/"exit1120.json")
                 report = json.loads(proc.stdout.readline(4096))
                 require(not proc.stdout.read(1) and proc.wait() == 0, "native failed")
             except BaseException:
@@ -206,7 +226,9 @@ def run(day, roster, pin, binary, out, synthetic=False):
                 and (synthetic or (report["queries"] > 0 and HEX.fullmatch(report["source_sha256"]))),
                 "snapshot source")
         require(signals["rows"] == probes["rows"] == len(codes)*38, "row coverage")
-        sign(root/"summary.json", dict(identity=identity, source=report, wall_s=time.monotonic()-started,
+        if prior is not None:
+            extra["quality"] = prior.quality(root, identity, report, codes)
+        sign(root/"summary.json", dict(identity=identity, source=report, **extra, wall_s=time.monotonic()-started,
              signals=digest(root/"signals.json"), probes=digest(root/"probes.json")))
         return recover(root, identity)
 
