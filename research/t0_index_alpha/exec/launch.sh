@@ -20,13 +20,13 @@ case "${1:-}" in
         ' _ "$src" "$work"
         ;;
     engineering)
-        test -s "$work/transport/summary.json"
+        test -s "$work/transport-v3/summary.json"
         tag=$(date +%Y%m%dT%H%M%S)
         receipt="$work/$tag.guard.json"
         "${guard[@]}" --manifest-out "$receipt" -- python "$src/gate.py" "$work"
         python scripts/verify_guard_efficiency.py --guard-json "$receipt" --mode doris_io \
             --workers 2 --threads-per-worker 4 --memory-scaling streaming_bounded \
-            --gate-memory-units 3 --full-memory-units 425 --has-stage-checkpoint \
+            --gate-memory-units 3 --full-memory-units 3 --has-stage-checkpoint \
             --out-json "$work/$tag.efficiency.json"
         ;;
     *) exit 2 ;;

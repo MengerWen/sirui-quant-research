@@ -11,6 +11,6 @@ for f in "$native"/{doris_research_page,doris_select,code_page_groups}.cpp "$src
     pids+=("$!")
 done
 for pid in "${pids[@]}"; do wait "$pid"; done
-g++ -pthread "$out"/{main,doris_research_page,doris_select,code_page_groups}.cpp.o -o "$out/replay"
+g++ -pthread "$out"/{main,doris_research_page,doris_select,code_page_groups}.cpp.o -lcrypto -o "$out/replay"
 g++ "${flags[@]}" "$src/test.cpp" -o "$out/test"
 "$out/test"
