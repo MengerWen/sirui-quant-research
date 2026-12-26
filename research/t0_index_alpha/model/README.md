@@ -141,3 +141,20 @@ python -B -m research.t0_index_alpha.model.scores --output "$r/output" --project
 只外传 output/summary.json 和资源回执。逐股日片位于 output/YYYY-MM-DD.json。
 paired 仅含 D 与 T 都有分数的代码，缺共同池为 null。native 按各臂自身的有限预测统计。
 controls_on_common 在主比较交集内逐臂保留有分数的对照，all_five 给出全臂同时有分数的个数。
+
+### 同一固定股数下的名单差额
+
+| 复用入口 | 边界和补充 |
+|---|---|
+| scores.board_report、cached.roster、marked.valid_codes | 按 score-v1 复验日片、前日名册及 D/T 各段摘要，仅保留共同有分的代码。新组合 M 固定 D 头部，从 T 全序列排除该头部后按顺序取足新增。 |
+| scores.publish、prior_probes._pinned | 四日全部入选和共同池一次冻结为私有文件。锁定后才可读固定成交及原价收盘。重入逐字节校验。 |
+| cached.read_trades、probe_costs.reconcile、marked.load_closes | 只读原机成交签收和按日原价缓存。固定 09:35:05 买先申请 100 股，11:20 尝试卖出。未开不补位，未平不预支卖费。 |
+| marked.mark、cached.amounts | 复用已实现、余股估值、完整平仓及两端整数费用。新增日板全池参照、换入换出差额和按已成交腿每股一分的额外压力，固定成交量及已发生费用。 |
+
+本项只核对历史固定量差额。共同池定义及冻结时刻不依赖成交和估值。按日板以全池每元实际开仓净额乘本组实际开仓金额计算基准，另列等申请数基准。跨日、跨板先分格计算超额再相加。缺估值时相关净额及比较留空。未开仓的实际贡献为零。
+
+固定上节签收版本和解释器，守护内运行 `python -B -m research.t0_index_alpha.model.paired`，重入原命令。
+工作目录为 wangly 的 `/tmp/wangly-t0ia-model-w10`。locked.json 仅留原机，summary.json 为匿名回执。
+days 按日期及 00、30 两板分组。periods 提供前三日、最后一天及四日合计。
+每组 head、extension、top5 对应头部、纯新增及两段合计。差额以左侧减右侧，in 和 out 为各段各自的集合差。
+金额后缀 cents、1e7、yuan 分别表示分、千万分之一元和元。净额归一分母为实际开仓金额，完整平仓单独列示。
