@@ -188,3 +188,43 @@ $a='E:/MG/_TaskRuntime/sirui/active/t0-index-alpha-20261226'
 本版仅对有明确 none 证据的公司行动日做归因。缺价或行动未核实返回 null，补证后从缺口日起按原日历依次重放。若账簿本身缺价，须先生成完整日结。错日、验签不符或守恒冲突报错。已实现和未平变化之和只反映 T 交易归因，整户差额含调仓挤占等影响。
 
 `terminal.compare_accounts(date, accounts, index=index)` 接收按 T、C、D、B 分开的当日返回值和可选的同日指数记录（date、name 为 CSI2000、bp）。缺哪个账户只影响关联项。联调合成 baseline 单列，不充当 D4b 或 B0。W26 的四日汇总缺逐股映射和可验证的连续账户，不可直接作为此入口的日结。
+
+### W28 独立日收盘取证
+
+函数级复用与冻结范围
+
+- 只读 successor27 的 ledger 前检及五份签收摘要。深市 2024-12-16、17、20、25 独立，顺序为 T、D4b、B0。固定 model 8feb69fb6 的 sealed_import.pinned、read_phase、fp 及原注册参数，先验证 manifest 和每日三臂 terminal 与 missing 的并集。105 份仓位预期去重 20、16、11、13。55 为待验的三组两两差量键并集，不能从总数推定。
+- capacity 99af12709 的 close_pages.fetch_market、check_pages 和 valuation._end 绑定九月或全段范围。复用 COLUMNS 与 inventory._number、_tick。只用 l1_io.sql_l1_day_page 在内存检查单日期、单证券闭区间的窄投影，不调用 fetch_l1_day 或 read_l1_day_page。W28 已签缓存核查和 capacity-w17 的参考日期没有这四天可用的原价收盘。禁止以昨收、复权价、成交价或成本补值。
+- W8 的 terminal.mark_day 要求签收连续账户。此处仅复用 reference.agree、run.publish。逐日保留模拟现金差、配对净额、余仓成本。先在同日同股按数量相减，再只对非零差量要求同源价格。无清算费假设，缺执行的现金流仅限有证部分，整户始终留空。
+
+在上文 PowerShell 根目录环境准备固定依赖及本机复算。
+
+```powershell
+$m="$o/model-8feb69fb6.zip"
+$c="$o/capacity-99af12709.zip"
+git --no-replace-objects archive --format=zip --output=$m 8feb69fb6d97c06c7577be06434b12ff340c13cf research/t0_index_alpha/model/__init__.py research/t0_index_alpha/model/sealed_import.py
+git --no-replace-objects archive --format=zip --output=$c 99af12709eb15693ee0f78d6b39ae312c32e69a7 research/t0_index_alpha/capacity
+$env:PYTHONPATH="$m;$c;$o/deps;.;因子/algobench/src;scripts"
+& $py -X utf8 -m research.t0_index_alpha.ledger.close_check --task $a --output "$o/w9.json"
+```
+
+
+原机最小复算命令（只读，无数据库请求）
+
+在独立临时检出中使用本分支、项目 Python 环境和上面两份同版本 Git 归档。仓库根目录下运行，M 和 C 分别指向原机生成的模型与容量归档，OUT 是已获准的独立空输出目录。四日预检只打开签收的 manifest、4 份 missing 和 12 份 terminal。单日补价只打开当天的 missing、terminal 和价格包。
+
+```bash
+export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$M:$C:.:因子/algobench/src:scripts"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+daily=/tmp/wangly-t0ia-model-w28/daily
+python -m research.t0_index_alpha.ledger.close_check --daily "$daily" --output "$OUT/plan.json"
+python -m research.t0_index_alpha.ledger.close_check --daily "$daily" --day "$DAY" --prices "$CACHE/$DAY.json" --pin "$PRICE_SHA256" --output "$OUT/$DAY.json"
+```
+
+固定 manifest SHA256 为 `5024ba35f2e33a0f6e111bad9ecfa24564519662e91ec6714fa3d49bb7bba32b`。plan 的 matches_55 以原件复算为准。合成测试中的 55 是预设反例。所有输入输出用绝对路径，输出放在输入树外。同名结果逐字节核对，补换价格、代码变化或预检与估值切换使用独立文件。上游 W28 缺交易或库存证据的部分不能由收盘价补齐，known_flow_marked_yuan 仅计已知模拟现金变动与余仓市值。
+
+后续独立核源与预算
+
+- 官方 L1 日线能表达单日、单市场、单代码上下界相同的页。未获准 fetch。核准后由原机独立采集阶段使用 l1_io.fetch_l1_day，按冻结键传单点 ranges 和 COLUMNS，reader 使用官方 read_l1_day_page，继承账户共享槽、保护窗口和超限单点停止。建议每页 2 行、4096 字节、8 秒，预期 0 或 1 行，重复键拒绝。60 页共 245760 字节预算，串行超时之和 480 秒，不含排队解析，不代表实测工期。无重试，超时、超限、来源未核或缺页停对应日。禁止用全市场缓存替代授权范围。只回传脱敏汇总。
+- 价格包以签收的独立文件摘要 PRICE_SHA256 绑定，字段见 tests/test_close_mark.py 的 cache。含 date、manifest、provider=DorisL1、table=daily_bar、exchange=XSHE、fields、fetched_at、source_review_sha256、currency=CNY、unit=yuan_per_share、adjustment=none、price_type=official_close、pages、records。fields 依次为 order_book_id、date、close、volume、total_turnover。pages 保留逐页官方遥测，包含零行完成页。records 只存五列原始值。单批缓存置于原机 anchors/raw/reference 下。执行前须独立核对源说明和单位并签收 source_review_sha256，消费端只校验该引用的格式与价格包摘要，字段名本身不能证明未经复权。
+- 估值仅限事后，fetched_at 为带时区的采集时刻，不能作为历史实收或发布时钟。零量、缺量额、非正量额、无行及无效分位价格保留缺价。停牌需另有同日权威估值证据才可重开，禁止沿用上一日。相同股份可在两臂间抵销，同股不同数量仅按净数量估值。清算费和整户结果始终为空。
