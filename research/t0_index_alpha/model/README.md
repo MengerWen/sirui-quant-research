@@ -386,3 +386,26 @@ python -B -m research.t0_index_alpha.model.depth_probe verify --admit-sha "$GATE
 ```
 
 plans、pages、details 及编译产物只留原机。只交付层级汇总、日期计数、摘要和守护回执。诊断用买先 100 股，09:35:05 和 11:20:00 各一页。16 页上限不因失败或缺帧增加。
+
+## 四日事前报价与限价核证
+
+| 入口 | 复用决定 |
+| --- | --- |
+| depth_probe.roster、select，frozen_rank.seal | 验 W24 四日 own 名单与 W25 逐日键和已选八键。各臂日内无重复，同一股日只读一次。 |
+| doris_select、doris::ResearchGateway、exec relay_page.cpp 有界读取 | 锁定版 snapshot 强制 code_range，codes 在范围页仅作本地过滤。先用非连续合成代码验证无范围被拒及范围包含间隙。只准原八键单股各两页事前，禁止事后查询。 |
+| exec.relay_probe.once、match，depth_probe.decode、pairing | 逐页绑定计划，预写一次性标记。事前按最后合规实收定限价。先锁全体事前记录，再只读 W25 原始事后页回放首帧，核固定量结果。每个独立臂只消耗一次可见深度。 |
+| cash_windows.cache、evidence.windows | 对齐早五秒的原报价窗。名义金额、成交金额与完整平仓交集分列。不以窗口补缺或判优。 |
+
+新增限价尝试独立登记。前六秒仅取 E 在 [D−6s,D) 且 E<R≤D 的最后实收，同刻多帧、无有效卖一或买一均不向前补。以各自 W24 已分配本金为上限，计买费后买单不超过其原含费预算。买入及卖出申报按 100 股向下，部分成交的余股保留。委托价等于相应事前对手最优价，只能核同帧相对价格约束。真实价格笼子、涨跌停板状态、信号就绪、库存与历史委托限价未证。数量单位股，价款为分，费用和条件净额为千万分之一元，窗口金额为元。额外一跳每股每腿一分，原费用固定。未平没有终值。
+
+在 wangly 的独立目录 /tmp/wangly-t0ia-model-w26 下，锁定依赖沿用 W25 的 exec-src 和 depth_page。沿用 W25 解释器和导入路径，将业务仓切换为本版本，TMPDIR 指向本目录。下列命令分别在项目 guard 内运行。gate 和复验均不取数。独立验签通过后，check.json 绑定 gate_sha、queries=0、prior_only、reentry 和有序 plans 摘要。仅 prior 入口允许查询，每页一次。事前冻结后使用 offline 和 verify 读取已签收页，不重复取数。
+
+```bash
+bash research/t0_index_alpha/model/build_prior.sh
+python -B -m research.t0_index_alpha.model.prior_limits gate
+python -B -m research.t0_index_alpha.model.prior_limits prior --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.prior_limits offline --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.prior_limits verify --admit-sha "$GATE_SHA"
+```
+
+lock、pages、prior 与 details 仅留原机。分组金额按各臂单算。未核证的 201 股日只纳入分母和原窗口对账。limit_loss 是同量十档在移除限价时多看到的股数，depth_loss 是即使扫尽可见深度仍缺的股数，两项不重叠。未平股成本按该笔开仓均价含买费分摊。
