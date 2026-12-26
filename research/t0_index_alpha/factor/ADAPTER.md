@@ -18,7 +18,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python -B -m research.t0_index_alpha.factor.run_adapter --out "$work" --exec-root "$exec_root"
 ```
 
-- wenjie 默认使用固定的四个 S3 日分区前缀。尚无执行回执时省略 --exec-root，另设输出目录检查候选覆盖，全部申请保留为假。完整开发期在同一命令后加 --calendar "$dev425_json"，传仅含 425 个 ISO 交易日的签收 JSON 数组。前 117 日预热，2024-07-01 为第一个折外日。两种规模无行数上限或降采样，均需同一套时钟证据才能生成严格申请。
+- wenjie 入口固定核验原三日六片 summary.json、逐片签收及 CSV 哈希。--calendar 和无凭证运行仅用于本机镜像测试。
 - --exec-root 指向 exec/gate.py 的 engineering 分区目录。每个 YYYY-MM-DD-交易所.csv 及同名 JSON 绑定当天双源 SHA、日期、市场、规格和文件摘要。只解析事前列，不读模拟成交字段。缺少某日签收时严格模式报错。额外锚点及 14:55 后的执行事件不属于 v4 面板，不外推信号。
 - 同目录同参重入会核对源、代码、实收凭证和分片哈希。无签收的分片可重算。默认输出按交易日和交易所划分 Parquet、同名 JSON 及 summary.json。逐日分板块和方向报告覆盖。缺证计数按双向行分别计，原因可重叠。输入代码全集由已签收面板提供，检查每只股票 18 个固定槽和动态事件双源同键，无法发现两源同时漏掉的整只股票。
 - Windows 在 README.md 的测试命令中加入 "$f/test_adapter.py"。随后用下列合成镜像运行，原生数据库与 S3 均不参与。
@@ -32,6 +32,12 @@ $i = "$v/tmp/test_verified_execution_gate0"
 
 1. adapter.candidates 返回原面板全部事件的 buy、sell 双向记录。保留代码、板块、触发类型和槽。09:35 格用 open，其他时点用 v4_槽号_触发位，配合 decision_ns 唯一定位。
 2. depth_bias 为事前十档买卖金额差除以总额。x_depth_flow 与 snap_flow_signed_15s 同向时取两者绝对值较小者并保留方向，反向时为零。任一缺失均置空。strength 买先取原值，卖先取相反数。candidate 只要求强度为正，强弱按连续值交给下游比较，不在小样本挑阈值。
-3. source_received_ns 仅记录执行侧实测的当时最后有效盘口实收。要求同交易日、同证券、同决策与触发、同连续时段、双端一档价一致、事件早于实收，且实收等于面板最大可用时刻。该保守交集可能损失被 ETF 时钟覆盖的行。它不提供逐档逐条同一性证明。request 是通过时钟检查的研究意图，不含成交和资金许可。
+3. observed_received_ns 仅记录执行侧当时所见盘口实收。clock_match 要求同事件、同连续时段、双端一档价一致、事件早于实收、实收等于面板最大可用时刻，且已观察记录无同 R 冲突。clock_status 区分缺帧、同 R 异帧、时钟不一致、价格不一致和匹配。单帧无法证明全部输入，source_received_ns 留空，timely_proven 和 request 为假。分片用于诊断。
 4. x_depth_parent 用相同算法对照深市大单净买比，仅供诊断。沪市原值仅进 l2_diagnostic。parent_available_ns 为组合可用上界，l2_available_upper_ns 仅对逐笔源。两者都不能充当逐笔独立实收。缺失的原始股数恢复、撤单存活和行业传导不推断为零。
-5. adapter.model_view(frame, w1=None) 返回模型需要的键、板块、实收、可用时钟和 x_depth_flow。无实收时该列置空。可选按同键拼接首轮 features 结果，得到 x_recovery 和 x_sector_bp。对全部输入取最晚可用与实收。模型侧另按同键附加事前 sigma_bp、其时钟、成熟标签和折记录。无需旧 B0、D4b。主控以正式源哈希与尝试身份调用 record 登记统计试验，工程测试不新增研究计数。
+5. adapter.model_view(frame, w1=None) 返回模型需要的键、板块、实收、可用时钟和 x_depth_flow。无逐输入实收时该列置空。可选按同键拼接首轮 features 结果，得到 x_recovery 和 x_sector_bp。对全部输入取最晚可用与实收。模型侧另按同键附加事前 sigma_bp、其时钟、成熟标签和折记录。无需旧 B0、D4b。主控以正式源哈希与尝试身份调用 record 登记统计试验，工程测试不新增研究计数。
+
+## 三日工程签收
+
+- run_adapter.load 复用 LargeObjectNativeS3 的签名请求和重连、LocalMirrorNativeS3 的路径检查。原 get_large 无法在下载前确认页尾。原生请求通过 If-Match 绑定 HEAD 的 ETag，在读取响应体前核对 206、Content-Range、长度及 ETag。镜像用固定版本检查与 seek。两源均先读末 8 字节和精确元数据区间，核对单日行组、市场、ABI、身份及版本，再读数据。用 DevSealedCatalog 二次核对。
+- exec/gate.py 的签收摘要绑定六个对象对和 CSV。核对全文件哈希时只做字节校验。解析仅投影同一决策之前的时间和一档价格。exec/main.cpp 只输出每个决策所见的一帧，不能证明同一 R 下帧唯一或全部流量输入的独立时钟。匹配只供工程诊断。
+- 三日目标覆盖两个市场、18 个固定时刻和全部面板动态事件。热区按单分区处理，预留 2 GiB 分片和临时输出，守卫上限 100 GiB，包含热区按 85 GiB 准入。原件和输出均留在 wenjie，供模型及执行线审计。签收后按波次 14 日复核。缺签名、数据变化、越界、重复键或守卫异常停止。

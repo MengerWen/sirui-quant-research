@@ -237,3 +237,67 @@ def test_signed_gate(tmp_path, monkeypatch):
     (tmp_path / "damaged" / "diagnostic" / "f0.parquet").write_bytes(b"partial")
     with pytest.raises(ValueError, match="断点"):
         run_folds.main(diag)
+
+
+def test_cpu_boundaries(tmp_path, monkeypatch):
+    from . import phases
+
+    monkeypatch.setattr(phases, "discover_current_cgroup", lambda: tmp_path)
+    path = tmp_path / "cpu.stat"
+    path.write_text("usage_usec 10\nthrottled_usec 2\nnr_throttled 4\n")
+    meter = phases.PhaseMeter()
+    meter.mark("load")
+    path.write_text("usage_usec 14\nthrottled_usec 5\nnr_throttled 5\n")
+    meter.mark("fit")
+    path.write_text("usage_usec 1\n")
+    meter.mark(None)
+    first, last = meter.rows
+    assert first["cpu_stat"]["usage_usec"] == 4
+    assert first["cpu_stat"]["throttled_usec"] == 3
+    assert first["cpu_stat"]["nr_throttled"] == 1
+    assert first["cpu_stat"]["system_usec"] is None
+    assert all(v is None for v in last["cpu_stat"].values())
+    assert first["wall_ns"] > 0 and last["process_cpu_ns"] >= 0
+
+
+def test_trace_matches_uninstrumented(tmp_path, monkeypatch):
+    from . import phases
+
+    monkeypatch.setattr(phases, "discover_current_cgroup", lambda: None)
+    proof = tmp_path / "proof"
+    store = Store(proof)
+    monkeypatch.setattr(track, "WanglyNativeMinIO", lambda: store)
+    monkeypatch.setattr(track, "SZSE344_COLL_SHA", digest(store.raw[track.SZSE344_COLL_REL]))
+    monkeypatch.setattr(track, "QUOTES_V3_COLL_SHA", digest(store.raw[track.QUOTES_V3_COLL_REL]))
+    for mode in ("diagnostic", "strict"):
+        args = ["--gate-days", "4", "--gate-end", store.days[120], "--threads", "16", "--mode", mode]
+        if mode == "strict":
+            args += ["--proof-dir", str(proof), "--proof-sha256", digest(encode(store.proof))]
+        base, measured = tmp_path / "base", tmp_path / "measured"
+        control = run_folds.main([*args, "--output", str(base)])
+        assert not (base / "phases").exists()
+        traced = [*args, "--output", str(measured), "--phase-trace"]
+        summary = run_folds.main(traced)
+        assert control["run_id"] == summary["run_id"]
+        for file in ("identity.json", "f0.parquet"):
+            assert (base / mode / file).read_bytes() == (measured / mode / file).read_bytes()
+        (receipt,) = (measured / "phases").glob(mode + "-*.json")
+        doc = json.loads(receipt.read_bytes())
+        report = doc["report"]
+        assert run_folds.fingerprint(report) == doc["sha256"]
+        assert report["summary"] == summary and report["threads"] == 16
+        assert report["cgroup"] is None and str(tmp_path) not in str(report)
+        assert "filepath" not in str(report)
+        stages = report["stages"]
+        assert {"load", "ridge_fit", "bin", "tree_fit", "tree_predict", "publish"} <= {
+            s["phase"] for s in stages
+        }
+        assert all(s["cpu_stat"]["throttled_usec"] is None for s in stages)
+        for row in stages:
+            if row["phase"] == "tree_fit":
+                assert row["lightgbm_threads"] == 16
+                assert row["arrow_cpu"] == 2 and row["arrow_io"] == 4
+                assert row["pools"] and all(0 < p["num_threads"] <= 16 for p in row["pools"])
+        assert run_folds.main(traced)["folds"][0]["reused"]
+        (resume,) = set((measured / "phases").glob(mode + "-*.json")) - {receipt}
+        assert "tree_fit" not in resume.read_text()

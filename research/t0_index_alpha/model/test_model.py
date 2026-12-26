@@ -155,3 +155,70 @@ def test_nullable_targets_and_cold_start():
     assert out.score_bp.isna().all()
     with pytest.raises(ValueError, match="覆盖"):
         comparison.align_frozen(out.iloc[1:])
+
+
+def test_feature_rows_follow_sorted_positions_and_own_storage():
+    _, frame = sample()
+    frame = frame.sample(frac=1, random_state=82)
+    frame.index = np.arange(len(frame)) // 2
+    frame.iloc[3, frame.columns.get_loc("x_depth")] = np.nan
+    features = ["x_depth", "x_flow"]
+    pos = np.array([3, 800, 1, 301, 0])
+    expected = frame.iloc[pos][features].to_numpy(dtype=np.float32)
+    cols = [frame[k].to_numpy() for k in features]
+    x = comparison._feature_rows(cols, pos)
+    np.testing.assert_array_equal(x, expected)
+    assert x.dtype == np.float32 and x.flags.f_contiguous
+    x[:] = 0
+    np.testing.assert_array_equal(frame.iloc[pos][features].to_numpy(dtype=np.float32), expected)
+
+
+def test_clock_evidence_across_training_prediction_and_frozen():
+    days, frame = sample()
+    clocks = comparison.CLOCK
+    frame = frame.astype(dict.fromkeys(clocks, "Int64"))
+    t = comparison.OPEN_NS
+    missing = [(0, 0), (0, t), (t, 0), (-1, t), (t, -1), (None, t), (t, None), (None, None)]
+    for start in (0, 870, 1170):
+        for i, pair in enumerate(missing):
+            frame.loc[start + i, clocks] = pair
+    frame.loc[1170 + len(missing), clocks] = [t, t]
+    out, audit = compare(days, frame)
+    assert len(out) == 240
+    assert (audit[0]["core"]["n"], audit[0]["val"]["n"]) == (870 - len(missing), 300 - len(missing))
+    absent = out.status.eq("missing_evidence")
+    assert absent.sum() == 6 * len(missing) and out.loc[absent, "score_bp"].isna().all()
+    assert out.loc[~absent, "status"].eq("ok").all()
+    rows = out[out.model_id.eq("R_absolute_bp")][comparison.KEY + clocks + ["fold", "test_start"]]
+    rows = rows.assign(score=3.0, source_sha256="b" * 64, mature_max=days[116])
+    proof = pd.concat([rows.assign(model_id=a) for a in ("B", "D")])
+    refs, counts = comparison.align_frozen(out, verified=proof)
+    n = 40 - len(missing)
+    assert counts == {"intents": 40, "B": n, "D": n, "paired": n}
+    assert len(refs) == 80 and refs.status.eq("missing_evidence").sum() == 2 * len(missing)
+    for pair in [(t, t - 1), (t + 1, None), (None, t + 1)]:
+        frame.loc[1170, clocks] = pair
+        with pytest.raises(ValueError, match="时钟"):
+            compare(days, frame)
+
+
+def test_zero_clocks_are_not_evidence():
+    days, frame = sample()
+    out, _ = compare(days, frame)
+    one = out.iloc[:1][comparison.KEY + ["fold", "test_start"]].assign(
+        score=3.0,
+        source_sha256="b" * 64,
+        mature_max=days[116],
+        source_received_ns=0,
+        feature_available_ns=0,
+    )
+    proof = pd.concat([one.assign(model_id=a) for a in ("B", "D")])
+    _, counts = comparison.align_frozen(out, verified=proof)
+    frame.loc[1170, comparison.CLOCK] = 0
+    new, _ = compare(days, frame)
+    assert (counts["B"], counts["D"], counts["paired"], int(new.status.eq("missing_evidence").sum())) == (
+        0,
+        0,
+        0,
+        6,
+    )

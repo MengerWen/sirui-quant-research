@@ -32,11 +32,13 @@ def fingerprint(doc):
     return sha256(encode(doc)).hexdigest()
 
 
-def _events(source, fold_id, dates, threads, run_id):
+def _events(source, fold_id, dates, threads, run_id, meter):
     start = time.monotonic()
     stop = source.days.index(dates[-1]) + 1
     panel = source.panel(fold_id, stop)
     loaded = time.monotonic()
+    if meter:
+        meter.mark("validate_sort")
     predictions, audit = comparison.compare_fold(
         source.days,
         fold_id,
@@ -45,9 +47,18 @@ def _events(source, fold_id, dates, threads, run_id):
         source_sha256=fingerprint(source.pins),
         threads=threads,
         diagnostic=source.diagnostic,
+        meter=meter,
     )
     trained = time.monotonic()
-    intents = panel.loc[panel.date.isin(dates)]
+    if meter:
+        meter.mark("events")
+    fields = KEY + CLOCK + ["board", "sigma_bp"] + TARGETS
+    intents = panel[fields].loc[panel.date.isin(dates)].copy()
+    positions = intents.index.to_numpy()
+    has_feature = np.zeros(len(intents), dtype=bool)
+    for name in source.features:
+        has_feature |= np.isfinite(panel[name].to_numpy(copy=False)[positions])
+    intents["has_feature"] = has_feature
     events = predictions.loc[predictions.date.isin(dates)].merge(
         intents[KEY + ["sigma_bp"]], on=KEY, validate="m:1"
     )
@@ -69,8 +80,8 @@ def _events(source, fold_id, dates, threads, run_id):
         mask = events.board.eq(board)
         selected = intents.loc[intents.board.eq(board)]
         item["oof_intents"] = len(selected)
-        item["missing_clock"] = int(selected[CLOCK].isna().any(axis=1).sum())
-        item["missing_features"] = int((~np.isfinite(selected[source.features]).any(axis=1)).sum())
+        item["missing_clock"] = int((~comparison.clock_proven(selected)).sum())
+        item["missing_features"] = int((~selected.has_feature).sum())
         item["missing_label"] = (
             int(selected[TARGETS].isna().any(axis=1).sum()) if source.diagnostic else None
         )
@@ -106,13 +117,18 @@ def _events(source, fold_id, dates, threads, run_id):
     }
 
 
-def _fold(source, fold_id, dates, threads, root, run_id):
+def _fold(source, fold_id, dates, threads, root, run_id, meter):
     path = root / f"f{fold_id}.parquet"
     receipt = root / f"f{fold_id}.json"
     resumed = receipt.exists()
+    if meter:
+        meter.fold = f"f{fold_id}"
+        meter.mark("resume" if resumed else "load")
     if not resumed:
         start = time.monotonic()
-        events, report = _events(source, fold_id, dates, threads, run_id)
+        events, report = _events(source, fold_id, dates, threads, run_id, meter)
+        if meter:
+            meter.mark("publish")
         buf = io.BytesIO()
         events.to_parquet(buf, engine="pyarrow", index=False, compression="zstd")
         atomic_write_bytes(path, buf.getvalue())
@@ -156,7 +172,14 @@ def main(argv=None):
     scope.add_argument("--gate-days", choices=[3, 4], type=int)
     scope.add_argument("--full", action="store_true")
     parser.add_argument("--gate-end")
+    parser.add_argument("--phase-trace", action="store_true", help="另存匿名 CPU 与线程池分段回执")
     args = parser.parse_args(argv)
+    meter = None
+    if args.phase_trace:
+        from . import phases
+
+        meter = phases.PhaseMeter()
+        meter.mark("source_identity")
     source = Source(track.WanglyNativeMinIO(), args.mode, args.proof_dir, args.proof_sha256)
     days = source.days[117:]
     if args.full:
@@ -206,9 +229,25 @@ def main(argv=None):
         for i, (_, _, c, d) in enumerate(source.windows):
             selected = [day for day in source.days[c:d] if day in days]
             if selected:
-                completed.append(_fold(source, i, selected, args.threads, root, run_id))
+                completed.append(_fold(source, i, selected, args.threads, root, run_id, meter))
+        if meter:
+            meter.fold = None
+            meter.mark("summary")
     report = {"run_id": run_id, "mode": args.mode, "days": len(days), "folds": completed}
     atomic_write_bytes(root / "summary.json", encode(report))
+    if meter:
+        from uuid import uuid4
+
+        meter.mark(None)
+        trace = {
+            "summary": report,
+            "threads": args.threads,
+            "meter_sha256": sha256_file(Path(phases.__file__)),
+            "cgroup": "self_v2" if meter.scope is not None else None,
+            "stages": meter.rows,
+        }
+        path = args.output / "phases" / f"{args.mode}-{uuid4().hex}.json"
+        atomic_write_bytes(path, encode({"report": trace, "sha256": fingerprint(trace)}))
     print(json.dumps(report))
     return report
 

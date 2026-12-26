@@ -21,7 +21,10 @@ from research.t0_modular.contracts import (
 )
 from research.t0_modular.m2_pure_prediction import fit_group_weighted_ridge_multi
 from research.t0_wave3_synth.split_regime_lgbm import _make_lgb_params
-from research.t0_wave4_joint_oof.decay_curve_engine import _standardize_core_keep_nan
+from research.t0_wave4_joint_oof.decay_curve_engine import (
+    _compute_core_med_sd_f32,
+    _standardize_matrix_inplace_f32,
+)
 
 KEY = ["date", "exchange", "code", "decision_ns", "event_id", "side"]
 CLOCK = ["source_received_ns", "feature_available_ns"]
@@ -44,18 +47,33 @@ def folds(days):
         yield t - 117, t - 30, t, min(t + 22, len(calendar))
 
 
-def _predict(core, val, test, features, threads):
+def _feature_rows(columns, positions):
+    """按窄表中的原始位置取行，列连续布局保持训练统计与预测的归约顺序。"""
+    selected = np.empty((len(positions), len(columns)), dtype=np.float32, order="F")
+    for j, column in enumerate(columns):
+        selected[:, j] = column[positions]
+    return selected
+
+
+def _predict(core, val, test, columns, threads, meter, board):
     """共享特征、分箱与归一化目标。校准仅估计标准化预测的加性偏差。"""
-    xc, xv, xt, _, _ = _standardize_core_keep_nan(
-        *(part[features].to_numpy(dtype=np.float32) for part in (core, val, test))
-    )
+    if meter:
+        meter.mark("prepare", board=board)
+    xc, xv, xt = (_feature_rows(columns, part.index.to_numpy()) for part in (core, val, test))
+    med, sd = _compute_core_med_sd_f32(xc)
+    for x in (xc, xv, xt):
+        _standardize_matrix_inplace_f32(x, med, sd)
 
     def normalized(part):
         return part[TARGETS].to_numpy(dtype=float) / part.sigma_bp.to_numpy(dtype=float)[:, None]
 
     yc, yv = normalized(core), normalized(val)
+    if meter:
+        meter.mark("ridge_fit", board=board)
     ridge = fit_group_weighted_ridge_multi(xc, yc, alpha_base=40.0)
     params = _make_lgb_params(num_threads=threads, n_samples=len(core), max_bin_override=63)
+    if meter:
+        meter.mark("bin", board=board, lightgbm_threads=params["num_threads"])
     data = lgb.Dataset(xc, label=yc[:, 0], params=params, free_raw_data=False).construct()
     result, offsets = {}, {}
 
@@ -67,16 +85,35 @@ def _predict(core, val, test, features, threads):
             raise ValueError("预测出现非有限值")
 
     for j in range(len(TARGETS)):
+        if meter:
+            meter.mark("ridge_predict", board=board, target=TARGETS[j])
         rc, rv, rt = (ridge[j].predict(x) for x in (xc, xv, xt))
         calibrated(j, "R", rv, rt)
         for arm, label in (("T", yc[:, j]), ("TR", yc[:, j] - rc)):
+            if meter:
+                meter.mark(
+                    "tree_fit",
+                    board=board,
+                    target=TARGETS[j],
+                    arm=arm,
+                    lightgbm_threads=params["num_threads"],
+                )
             data.set_label(np.ascontiguousarray(label))
             tree = lgb.train(params, data, num_boost_round=60)
+            if meter:
+                meter.mark(
+                    "tree_predict", board=board, target=TARGETS[j], arm=arm, lightgbm_threads=threads
+                )
             pv, pt = (tree.predict(x, num_threads=threads) for x in (xv, xt))
             if arm == "TR":
                 pv, pt = rv + 0.5 * pv, rt + 0.5 * pt
             calibrated(j, arm, pv, pt)
     return result, {"params": params, "offsets": offsets, "rounds": 60, "alpha": 40, "tree_weight": 0.5}
+
+
+def clock_proven(frame):
+    received, available = frame.source_received_ns, frame.feature_available_ns
+    return (received.gt(0) & received.le(available) & available.le(frame.decision_ns)).fillna(False)
 
 
 def _check_panel(frame, days, features, diagnostic):
@@ -99,7 +136,7 @@ def _check_panel(frame, days, features, diagnostic):
         if not pd.api.types.is_integer_dtype(frame[c]):
             raise ValueError("时钟与板块需整数")
     prefixes = ("60", "688", ("000", "001", "002", "003"), ("300", "301", "302"))
-    for b, part in frame.groupby("board"):
+    for b, part in frame[["board", "exchange", "code"]].groupby("board"):
         if (
             not part.exchange.eq(BoardId(b).exchange).all()
             or not part.code.str.fullmatch("[0-9]{6}").all()
@@ -112,18 +149,34 @@ def _check_panel(frame, days, features, diagnostic):
         not in_session.all()
         or (frame.event_id.eq("open") & t.ne(OPEN_NS)).any()
         or (frame.event_id.eq("open_093505") & t.ne(OPENING_ANCHOR_SLOT_V5_NS)).any()
-        or frame.source_received_ns.lt(0).any()
-        or (frame.source_received_ns > frame.feature_available_ns).any()
+        or (frame.source_received_ns > t).any()
+        or (
+            frame.feature_available_ns.gt(0) & (frame.source_received_ns > frame.feature_available_ns)
+        ).any()
         or (frame.feature_available_ns > t).any()
     ):
         raise ValueError("时钟越界或未来特征")
-    return (
-        (frame[CLOCK].isna().all(axis=1) if diagnostic else frame[CLOCK].notna().all(axis=1))
+    columns = []
+    finite = np.zeros(len(frame), dtype=bool)
+    infinite = np.zeros(len(frame), dtype=bool)
+    for name in features:
+        series = frame[name]
+        column = (
+            series.to_numpy(dtype=np.float64, na_value=np.nan)
+            if isinstance(series.dtype, pd.api.extensions.ExtensionDtype)
+            else series.to_numpy(copy=False)
+        )
+        columns.append(column)
+        finite |= np.isfinite(column)
+        infinite |= np.isinf(column)
+    valid = (
+        (frame[CLOCK].isna().all(axis=1) if diagnostic else clock_proven(frame))
         & np.isfinite(frame.sigma_bp)
         & frame.sigma_bp.gt(0)
-        & np.isfinite(frame[features]).any(axis=1)
-        & ~np.isinf(frame[features]).any(axis=1)
+        & finite
+        & ~infinite
     ).fillna(False)
+    return valid.to_numpy(dtype=bool), columns
 
 
 def _history(part, start, end, calendar):
@@ -150,7 +203,7 @@ def _history(part, start, end, calendar):
     return eligible, info
 
 
-def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, diagnostic=False):
+def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, diagnostic=False, meter=None):
     """接收一折的事前行及历史已实现双目标，返回长表与分层审计。"""
     calendar = list(days)
     windows = list(folds(calendar))
@@ -165,10 +218,15 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
         raise ValueError("缺少来源摘要")
     a, b, c, d = windows[fold_id]
     features = list(features)
-    frame = frame.reset_index(drop=True)
-    valid = _check_panel(frame, calendar[a:d], features, diagnostic)
-    anchor = frame.event_id.where(frame.event_id.isin(["open", "open_093505"]), "intraday")
-    panel = frame.assign(valid=valid, morning=anchor).sort_values(KEY)
+    valid, columns = _check_panel(frame, calendar[a:d], features, diagnostic)
+    fields = KEY + CLOCK + ["board", "sigma_bp", "mature_date"] + TARGETS
+    if "mature_ns" in frame:
+        fields += ["mature_ns", "label_start_ns", "label_end_ns"]
+    # 保留原始行号，排序、分组和标签成熟筛选均不搬移特征矩阵。
+    panel = frame[fields].reset_index(drop=True)
+    panel["valid"] = valid
+    panel["morning"] = panel.event_id.where(panel.event_id.isin(["open", "open_093505"]), "intraday")
+    panel = panel.sort_values(KEY)
     signature = sha256("\0".join(features).encode()).hexdigest()
     outputs, audits = [], []
     with threadpool_limits(limits=threads):
@@ -178,6 +236,8 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
             test = part.loc[part.date.ge(calendar[c])]
             if test.empty:
                 continue
+            if meter:
+                meter.mark("history", board=int(board))
             core, train_meta = _history(part, calendar[a], calendar[b], calendar)
             val, val_meta = _history(part, calendar[b], calendar[c], calendar)
             live = test.loc[test.valid]
@@ -199,8 +259,10 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
             }
             scores = {}
             if len(core) >= 5 and len(val) and len(live):
-                scores, model_meta = _predict(core, val, live, features, threads)
+                scores, model_meta = _predict(core, val, live, columns, threads, meter, int(board))
                 meta.update(model_meta)
+            if meter:
+                meter.mark("predictions", board=int(board))
             audits.append(meta)
             base = test[KEY + CLOCK + ["board"]].assign(
                 test_start=calendar[c], fold=fold_id, feature_sha256=signature, source_sha256=source_sha256
@@ -257,9 +319,7 @@ def align_frozen(predictions, *, legacy=None, verified=None):
         ok = (
             np.isfinite(refs.score)
             & refs.source_sha256.astype("string").str.fullmatch("[a-f0-9]{64}")
-            & refs.source_received_ns.ge(0)
-            & refs.source_received_ns.le(refs.feature_available_ns)
-            & refs.feature_available_ns.le(refs.decision_ns)
+            & clock_proven(refs)
             & refs.mature_max.astype("string").lt(refs.test_start)
         )
         refs["status"] = np.where(ok.fillna(False), "ok", "missing_evidence")
