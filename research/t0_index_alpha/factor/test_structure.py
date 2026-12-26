@@ -122,7 +122,7 @@ def test_external_feed_compatibility(tmp_path, monkeypatch):
     args, _ = prepare(tmp_path)
     (tmp_path/DAY/(DAY+".json")).write_bytes((tmp_path/(DAY+".json")).read_bytes())
     marker = tmp_path/DAY/"summary.json"
-    obj = dict(pre=args[9])
+    obj = dict(pre=args[9], identity=json.loads((tmp_path/DAY/"pre.json").read_bytes())["identity"])
     marker.write_text(json.dumps(dict(obj, seal=digest(obj))))
     upstream_rows = list(upstream.read_pre(tmp_path, DAY, args[9]))
     assert len(upstream_rows) == 2*len(CODES)

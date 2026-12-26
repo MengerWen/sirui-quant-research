@@ -51,7 +51,7 @@ def _book(text, direction, top):
     return valid, np.add.reduceat(amount, pos), np.add.reduceat(amount*first_five, pos)
 
 
-def _derive(x, d, start):
+def _derive(x, d, start, *, receipt_tail=False):
     (e, r, t, v, b, a), pos, size = _parse(x.window_path, 6)
     end = pos+size-1
     events = np.repeat(np.arange(len(x)), size)
@@ -101,13 +101,15 @@ def _derive(x, d, start):
         check(np.isclose(val, asserted, rtol=1e-12, atol=1e-9 if field.endswith("rmb") else 1e-14),
               field)
     fixed = x.proof_group.isin(["grid", "anchor"]).to_numpy()
+    if receipt_tail:
+        fixed |= x.proof_group.eq("tail_frame").to_numpy()
     check(np.where(fixed, matches("window_source_received_ns", r[end]) & matches("window_asof_ns", d)
                    & x.window_proven.eq("1"), x.window_proven.eq("0")
                    & x.window_source_received_ns.eq("") & x.window_asof_ns.eq("")), "asof")
     return good, outputs, r[end], e[end], size
 
 
-def _sequence(x, size):
+def _sequence(x, size, *, measured=False):
     if not set(SEQUENCE).issubset(x):
         return np.full(len(x), "missing_sequence", dtype=object)
     seq, counts = x.window_sequences, x.window_r_counts
@@ -126,18 +128,22 @@ def _sequence(x, size):
         step[pos] = n[pos] > 0
         (_, r, *_), _, _ = _parse(x.window_path[ok], 6)
         (a,), _, _ = _parse(available[ok], 1)
-        d = np.repeat(x.decision_ns[ok].to_numpy(np.int64), size[ok])
+        end = x.feature_complete_ns if measured else x.decision_ns
+        d = np.repeat(end[ok].to_numpy(np.int64), size[ok])
         clock = np.logical_and.reduceat((r <= a) & (a <= d), pos)
         valid = np.logical_and.reduceat(step, pos)
         result[np.flatnonzero(ok)[valid]] = np.where(clock[valid], "ok", "coverage_clock")
     return result
 
 
-def verify(rows, day, market, *, origin="synthetic"):
+def verify(rows, day, market, *, origin="synthetic", receipt_tail=False):
     """在签收后按批复算。分区或主键错误整片拒收，局部证据错误保留双向行。"""
     boards = {"XSHE": (2, 3), "XSHG": (0, 1)}[market]
     cols = COLUMNS + [c for c in SEQUENCE if c in rows]
     x = rows[cols].reset_index(drop=True).fillna("")
+    if receipt_tail:
+        completed = rows["feature_complete_ns"].reset_index(drop=True).fillna("")
+        x["feature_complete_ns"] = completed.where(completed.str.fullmatch("[1-9][0-9]{0,13}"), "0")
     if (not x.date.eq(dev(day)).all() or not x.exchange.eq(market).all()
             or not x.code.str.fullmatch("[0-9]{6}").all()
             or not x.decision_ns.str.fullmatch("[1-9][0-9]{0,13}").all()
@@ -171,6 +177,10 @@ def verify(rows, day, market, *, origin="synthetic"):
 
     reject(~(am | pm) | (d-SPAN < start) | x.proof_session.ne(session), "session")
     reject(~expected | x.proof_group.ne(group) | x.event_id.ne(x.decision_ns), "decision")
+    if receipt_tail:
+        completed = x.feature_complete_ns.to_numpy(np.int64)
+        reject((completed == 0) | (completed > d)
+               | ((group == "tail_frame") & (completed != d)), "completion")
     reject(x.same_r_conflicts.ne("0") | x.excluded_frames.ne("0"), "excluded_or_conflict")
     reject(x.proof_reason.ne("ok"), "unproved")
     reject(~_bounded(x.window_path, FRAME+"{2,}") |
@@ -184,22 +194,27 @@ def verify(rows, day, market, *, origin="synthetic"):
         out[c] = pd.Series(pd.NA, index=x.index, dtype="Int64")
     i = out.index[out.reason.eq("ok")]
     if len(i):
-        why, values, r, e, size = _derive(x.loc[i], d[i], start[i])
+        why, values, r, e, size = _derive(x.loc[i], d[i], start[i], receipt_tail=receipt_tail)
         valid = why == "ok"
         out.loc[i[valid], "path_verified"] = True
         for name, v in values.items():
             out.loc[i[valid], name] = v[valid]
-        sequence = _sequence(x.loc[i], size)
-        why = np.where(valid, np.where((grid | anchor)[i], sequence, "trigger_unproved"), why)
+        sequence = _sequence(x.loc[i], size, measured=receipt_tail)
+        allowed = grid | anchor
+        if receipt_tail:
+            allowed |= (group == "tail_frame") & (d >= 52500*abi.SECOND_NS) & pm
+        why = np.where(valid, np.where(allowed[i], sequence, "trigger_unproved"), why)
         out.loc[i, "reason"] = why
         ok = why == "ok"
         for c, v in zip(("pre_event_ns", "source_received_ns", "feature_available_ns"),
-                        (e, r, d[i]), strict=True):
+                        (e, r, completed[i] if receipt_tail else d[i]), strict=True):
             out.loc[i[ok], c] = v[ok]
     # 传输文件摘要独立验签。逐行身份只取决策前证据，买卖共用同一个盘口窗口。
     signed = ["code", "decision_ns", "trigger", "proof_group", "window_sha256",
               "window_asof_ns", "window_source_received_ns", *[k for k in SEQUENCE if k in x]]
     prefix = [NAME, SPAN, day, market, origin]
+    if receipt_tail:
+        signed.append("feature_complete_ns")
     valid = out.path_verified
     out["evidence_sha256"] = pd.Series(None, index=x.index, dtype=object)
     out.loc[valid, "evidence_sha256"] = [

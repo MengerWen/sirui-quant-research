@@ -31,7 +31,7 @@ class Tables:
     diagnostics: pd.DataFrame
 
 
-def _check(x, day):
+def _check(x, day, slots, measured):
     _require(len(x) and x.date.eq(day).all() and x.signal_name.eq(ws.NAME).all()
              and x.side.isin(["buy", "sell"]).all() and x.code.str.fullmatch("[0-9]{6}").all()
              and x.exchange.isin(run.PREFIX).all()
@@ -57,11 +57,12 @@ def _check(x, day):
     d = y.decision_ns
     e, r, a = (y[c] for c in CLOCK)
     _require(y.path_verified.all() and y.proof_reason.eq("ok").all()
-             and all(y[k].eq(d.map({t: v[i] for t, v in SLOTS.items()})).all()
+             and all(y[k].eq(d.map({t: v[i] for t, v in slots.items()})).all()
                      for i, k in enumerate(["group", "trigger", "event_id"]))
              and not y[CLOCK+PROOF].isna().any().any()
              and all(y[c].str.fullmatch("[0-9a-f]{64}").all() for c in PROOF)
-             and ((e > 0) & (e < r) & (r <= a) & (a == d)).all(), "决策或时点证据错误")
+             and ((e > 0) & (e < r) & (r <= a) & (a <= d if measured else a == d)).all(),
+             "决策或时点证据错误")
     expected = adapter._concordance(y.depth_bias, y.flow_15s)
     _require(not y[["flow_15s", "depth_bias", "strength", "alignment"]].isna().any().any()
              and y[["flow_15s", "depth_bias"]].abs().le(1).all().all()
@@ -79,11 +80,17 @@ def _intent_ids(x):
             +x.decision_ns.astype(str)+"."+x.event_id+"."+x.side)
 
 
-def freeze(frame, day):
+def freeze(frame, day, *, receipt_tail=False):
     """只接收 window_signal.verify 的双向结果。按时刻独立排序，不裁剪尾部。"""
     day = dev(day)
     x = frame[FIELDS].drop_duplicates().reset_index(drop=True)
-    _check(x, day)
+    slots = SLOTS.copy()
+    if receipt_tail:
+        for t in x.loc[x.group.eq("tail_frame"), "decision_ns"].unique():
+            if 52500*ws.abi.SECOND_NS <= t < ws.abi.PM_AUCTION_NS and t not in slots:
+                slot = np.searchsorted(adapter.GRID, t, side="right")-1
+                slots[t] = ("tail_frame", "-2", f"v4_{slot}_-2")
+    _check(x, day, slots, receipt_tail)
     x = x.sort_values(POOL+["code", "event_id"], ignore_index=True)
     diag = x.loc[~x.timely_proven, KEY+["board", "group", "reason", "proof_reason",
                                       "path_verified", "strength", *PROOF]].reset_index(drop=True)
