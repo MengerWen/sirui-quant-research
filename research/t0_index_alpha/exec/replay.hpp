@@ -73,11 +73,19 @@ inline bool within_totals(const Snapshot& b) {
 
 struct Tape {
     std::vector<Snapshot> books;
-    struct RawBatch { I offset, count; };
+    struct RawBatch { I offset, count, causal; };
     std::vector<RawBatch> raw;
     I bundled_receipts{}, bundled_rows{};
     struct Exclusion { I r; View reason; };
     std::vector<Exclusion> excluded;
+    // 到达顺序独立于可成交盘口，首个合格时钟即使坏档也不能后移。
+    struct Receipt {
+        I r, e, previous_e;
+        size_t index;
+        View reason;
+        View status(I decision) const { return previous_e>decision ? "same_r" : reason; }
+    };
+    std::vector<Receipt> receipts;
     I missing_receipts{};
     std::vector<Event> trades;
     I raw_books{}, raw_ticks{}, equal_r{}, invalid_ticks{}, ambiguous{}, duplicates{};
@@ -93,39 +101,47 @@ struct Tape {
         for (size_t i = 0; i < rows.size();) {
             size_t j = i+1;
             while (j < rows.size() && rows[j].r == rows[i].r) ++j;
-            // Count every row in this receipt before selecting the latest E or validating it.
-            const RawBatch batch{offset+1,I(j-i)};
-            const auto& b = rows[j-1];
-            bool conflict = false;
-            while (i < j) {
-                const auto& other = rows[i++];
-                if (other.e == b.e && other != b) conflict = true;
-            }
-            if (b.r == missing) { missing_receipts += batch.count; continue; }
+            const I r=rows[i].r;
+            RawBatch batch{offset+1,I(j-i),0};
+            if (r==missing) { missing_receipts+=batch.count; i=j; continue; }
             offset += batch.count;
             if (batch.count > 1) { ++bundled_receipts; bundled_rows += batch.count; }
-            if (!end_of_session(b.r)) continue;
-            if (b.r <= b.e || end_of_session(b.e) != end_of_session(b.r)) {
-                excluded.push_back({b.r,"invalid_clock"});
-                continue;
+            const auto session=end_of_session(r);
+            if (!session) { i=j; continue; }
+            // 原始序号和计数覆盖全批。只有同段、严格先发生的事件可竞争最新帧。
+            const Snapshot* latest=nullptr;
+            I previous_e=missing;
+            bool conflict=false;
+            while (i<j) {
+                const auto& frame=rows[i++];
+                if (frame.e>=r || end_of_session(frame.e)!=session) continue;
+                ++batch.causal;
+                if (latest) previous_e=latest->e;
+                if (!latest || frame.e!=latest->e) { latest=&frame; conflict=false; }
+                else if (frame!=*latest) conflict=true;
             }
-            if (b.e <= frontier) {
-                excluded.push_back({b.r,"stale_event"});
-                continue;
-            }
+            if (batch.causal!=batch.count) excluded.push_back({r,"invalid_clock"});
+            if (!latest) continue;
+            const auto& b=*latest;
+            auto reject=[&](View why) {
+                excluded.push_back({r,why});
+                receipts.push_back({r,b.e,previous_e,0,why});
+            };
+            if (b.e<=frontier) { reject("stale_event"); continue; }
             frontier = b.e;
-            if (conflict) { ++ambiguous; excluded.push_back({b.r,"conflict"}); continue; }
-            if (!b.official) { excluded.push_back({b.r,"basis"}); continue; }
+            if (conflict) { ++ambiguous; reject("conflict"); continue; }
+            if (!b.official) { reject("basis"); continue; }
             if (!within_totals(b)) {
                 ++excess_depth;
-                excluded.push_back({b.r,"excess_depth"});
+                reject("excess_depth");
                 continue;
             }
             const auto ask = b.levels[0][0], bid = b.levels[1][0];
             if (valid(ask) && valid(bid) && ask.price <= bid.price) {
-                excluded.push_back({b.r,"crossed"});
+                reject("crossed");
                 continue;
             }
+            receipts.push_back({r,b.e,previous_e,books.size(),"ok"});
             raw.push_back(batch);
             books.push_back(b);
         }
@@ -178,13 +194,18 @@ struct Tape {
         return end_of_session(b.e) == end_of_session(decision) ? b.r : never;
     }
 
+    const Receipt* arrival(I decision) const {
+        auto it=std::lower_bound(receipts.begin(),receipts.end(),decision+latency,
+            [](const Receipt& x,I t){ return x.r<t; });
+        const I end=end_of_session(decision);
+        for (;it!=receipts.end() && it->r<end && it->r<=decision+2*latency;++it)
+            if (it->e>decision) return &*it;
+        return nullptr;
+    }
+
     size_t first(I decision) const {
-        auto it = std::lower_bound(books.begin(), books.end(), decision + latency,
-                                   [](const Snapshot& b, I t){ return b.r < t; });
-        const I end = end_of_session(decision);
-        for (; it != books.end() && it->r < end && it->r <= decision + 2 * latency; ++it)
-            if (it->e > decision) return it - books.begin();
-        return books.size();
+        auto batch=arrival(decision);
+        return batch && batch->status(decision)=="ok" ? batch->index : books.size();
     }
 };
 
@@ -229,8 +250,16 @@ struct Account {
             out.arrival = never;
             return out;
         }
-        auto k = tape.first(q.decision);
-        if (k == tape.books.size()) return out;
+        auto batch=tape.arrival(q.decision);
+        if (!batch) return out;
+        if (batch->status(q.decision)!="ok") {
+            out.reason=batch->status(q.decision);
+            out.e=batch->e;
+            out.r=batch->r;
+            out.final_ns=out.r+ack_delay;
+            return out;
+        }
+        const auto k=batch->index;
         const Snapshot& book = tape.books[k];
         out.e = book.e;
         out.r = book.r;

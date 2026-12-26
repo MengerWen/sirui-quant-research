@@ -76,6 +76,57 @@ void prior_test() {
     require(signal(Tape({a,last},{},false),d).reason=="counter_units","amount scale");
 }
 
+void clock_cases() {
+    auto a=snap(d-16*sec,1),b=snap(d-9*sec,2),last=snap(d-sec,3);
+    const auto clean=signal(Tape({a,b,last},{},false),d);
+    bool pass=clean.valid_window();
+    auto delayed=a;
+    delayed.e=am_open_ns;
+    require(signal(Tape({delayed,b,last},{},false),d).valid_window() &&
+            signal(Tape({b,last},{},false),d).reason=="no_predecessor","opening dependency");
+    for (I when:{d,exit_decision}) {
+        auto first=snap(when+latency,4);
+        auto better=snap(when+5*sec,5,998);
+        better.levels[1][0].price=9970000;
+        auto invalid=first;
+        invalid.total_qty[0]=scale;
+        Tape damaged({invalid,better},{},false);
+        require(!candidate(damaged,when).frame.r &&
+                Account(damaged).execute({when,100,0,1,when,when}).reason=="excess_depth",
+                "first bad depth");
+        auto poison=first;
+        poison.e=pm_open_ns;
+        Tape healthy({poison,first,better},{},false);
+        require(candidate(healthy,when).frame==first && healthy.raw.front().count==2 &&
+                healthy.raw.front().causal==1,"raw count and valid clock");
+        for (I qty:{250,251}) {
+            auto other=first;
+            other.levels[0][0].qty=qty*scale;
+            Tape t({first,other,better},{},false);
+            auto k=candidate(t,when);
+            auto leg=prior_entry(k,when,0,100);
+            auto active=Account(t).execute({when,100,0,1,when,when});
+            auto closed=when==d ? Leg{} : reverse(prior_entry({snap(d+latency,4)},d,0,100),k,0,false);
+            std::cout << when << " qty=" << qty << " prior=" << leg.reason
+                      << " active=" << active.shares << " exit=" << closed.shares << '\n';
+            pass &= !leg.shares && !active.shares && leg.reason=="same_r"
+                    && (when!=exit_decision || !closed.shares);
+        }
+    }
+    for (I event:{pm_open_ns+305*sec,d+sec}) {
+        auto poison=last;
+        poison.e=event;
+        auto seen=signal(Tape({a,b,last,poison},{},false),d);
+        std::cout << event << " reason=" << seen.reason << " stable=" << (seen.sha256==clean.sha256) << std::endl;
+        pass &= seen.valid_window() && seen.sha256==clean.sha256 && seen.alignment==clean.alignment;
+        require(!witness(Tape({a,b,last,poison},{},false),c).valid_window(),"strict evidence");
+        poison.r-=ms;
+        require(signal(Tape({a,b,last,poison},{},false),d).sha256==clean.sha256,"isolated future");
+        pass &= !signal(Tape({a,poison},{},false),d).valid_window();
+    }
+    require(pass,"first receipt and future isolation");
+}
+
 void test() {
     auto a=snap(c-15*sec,1),b=snap(c-8*sec,2),last=snap(c,3);
     auto measure=[](std::vector<Snapshot> rows) { return signal(Tape(rows,{},false),d); };
@@ -113,6 +164,7 @@ void test() {
 }
 }
 int main() {
+    clock_cases();
     reader_test();
     prior_test();
     test();
