@@ -62,3 +62,45 @@ uv run --no-project --with pytest==9.2.0 --with psutil==7.2.2 python -B -c "impo
 同一场景使用一次 `measure_sequence([(frozen, books), ...])`。同刻申请合批，决策时间严格递增，模型和账户集合固定。每批给出时间窗内完整的候选盘口。不同账户独立消耗，以交易日、交易所、代码、方向和事件纳秒识别同一侧深度。重传沿用余量，事件键与档位冲突或同一实收键对应多个事件时拒绝继续。调用方须保证该事件键唯一。
 
 连续账簿在每批提供当时已扣除在途申请的余额。后续盘口的测算结果不得提前写入账簿。断点按当日首批重放，逐批独立调用 `measure_depth` 会重置余量。合成回执的 `handoff` 同时记录权重覆盖和两次决策对 235 股深度的分配。
+
+
+## 日切取证的函数复用评核
+
+| 入口 | 复用决定 |
+|---|---|
+| `scripts/audit_csi2000_pit.py::schedule` | 复用上个交易日截止、完整新名单才允许跟随的规则。新入口独立记录严格凭证和假设结果，逐日核对生效和候选替换日期。 |
+| `scripts/audit_base_position_events.py::events/verified_weights` | 逐日对照新增、剔除、权重错配。历史事件文件是单日字典，按受限日期和 Git 对象校验，不能证明发布、接收及字典生成前的唯一性。跨期汇总不进入读取路径。 |
+| `scripts/probe_baseline_base_position.py::main`、`scripts/freeze_n05_membership.py::freeze` | 使用同一日频 index_weights_ex 及 index_components 返回结构。仅发单日查询，不加载混期成分、月表或调用旧脚本。源端创建时间单列。 |
+| `algobench.anchors.rqdata_network::load_paced_client`、`rqdata_minute_dataset::quota_remaining` | 实取时延迟初始化，沿用保护窗口、限速和配额检查。单核逐日，按日及类别保存可复验小件。 |
+| `coverage._weights`、`_exchange_stock` | 复用带总和门槛的精度转换和日期代码核对。诊断假设永不合成 Release 时间戳。 |
+
+### 三日取证入口
+
+`daily.run_window(window, load)` 核对中证 2000，使用相邻四个交易日。首日提供成分差分和前一交易日权重，后三天逐日检查。每个窗口从独立初始化开始。已有单日文件的时间和来源完整性由上游签收，运行结果只覆盖所列日期。
+
+| window | 预热日 | 三个核对日 |
+|---|---|---|
+| rename | 2025-02-13 | 02-14、02-17、02-18 |
+| june | 2025-06-12 | 06-13、06-16、06-17 |
+| december | 2024-12-12 | 12-13、12-16、12-17 |
+
+从仓库根目录执行合成检查。相同命令重入时，读取已签收的日片并逐字节比对汇总。
+
+```powershell
+python -B -m research.t0_index_alpha.capacity.daily --mode synthetic --window june --output D:/DevCache/tmp/sirui/t0ia-capacity-w3
+```
+
+后续真实核验在主控分配的服务器工作区运行，按项目 guard 和资源准入规约执行。设好独立的 CACHE、OUT 目录，使用已核实的研究环境。先用 offline 清点。rq 模式只对缺件取数，需要已有的授权配置和本轮分配的带宽，命令中的 RATE 为每秒字节数。两台机合计遵守交易时段限速。配置及证券级明细留在原机。
+
+```bash
+export PYTHONPATH="$PWD/因子/algobench/src:$PWD/lv2_snapshot_workspace/src:$PYTHONPATH"
+python -B -m research.t0_index_alpha.capacity.daily --window june --mode offline --cache "$CACHE" --output "$OUT/preflight"
+python -B -m research.t0_index_alpha.capacity.daily --window june --mode rq --rate "$RATE" --cache "$CACHE" --output "$OUT/probe"
+```
+
+- 先按 `CACHE/932000.INDX/YYYY-MM-DD/{members|weights}.<sha256>.json` 查单日文件。文件摘要覆盖原始字节。多个版本、错日、错指数或摘要冲突均停止。不同取证批次使用新的输出目录。临时文件不计入签收。
+- 公共字段为 index、date、kind、provider、code_space。成分片提供 members 和独立核验的 expected_count（缺省按 2,000 检查）。权重片提供 weight_unit 和 data，格式同上。两类文件各自提供 published、received、effective、valid_through、clock_proof_sha256，时点为 ISO 日期与日内纳秒组成的数组。凭证摘要指向上游已核原件，入口校验摘要格式、单日文件身份和时序，不代替上游核证。
+- 若无独立权重片，按开发期内 12 个明确日期和仓库锁定的 Git blob 标识查单日事件权重。只在命中指定交易日时解码。旧字典仅支持诊断。缺件时，rq 模式用相同起止日分别请求 index_components 和 index_weights_ex。仓库用后者观察供应商日度权重，其中可能有自算值。月频 index_weights 未接入这条日频分支。查询时间和成分创建时间单列，均不写入历史发布或实收字段。
+- `sources` 记录每日响应与当日名单的事后核对。四日口径分别统计非空日、完整匹配日和不同权重值数量。三日 `coverage` 按严格版和假设版各自的可用天数统计，未通过的日期照列。缺失或不支持的证券、权重为零、合计不合格均不补值。
+- `strict` 要求成分与权重分别有发布、实收、有效期和来源凭证。约定开盘集合竞价结束前（09:25 前）已收，09:30 已生效。当天快照时间证据不足时，只检查有凭证明示仍有效的前日快照。单日 SDK 回应本身缺少历史实收证明。
+- `prior_day` 单列研究假设，当天生效的名单和前一交易日接口权重在开盘前已知。即使当日事后权重完整，也不得倒填到当日。换码按同一证券比较。成分变动与候选替换分别记在 effective_date 和 candidate_open。新权重未齐时保留上次目标身份，未解决的调样列入 pending_events。候选开盘仅表示证据条件满足，实际可执行性、股数和交割由账簿核对。
