@@ -409,3 +409,20 @@ python -B -m research.t0_index_alpha.model.prior_limits verify --admit-sha "$GAT
 ```
 
 lock、pages、prior 与 details 仅留原机。分组金额按各臂单算。未核证的 201 股日只纳入分母和原窗口对账。limit_loss 是同量十档在移除限价时多看到的股数，depth_loss 是即使扫尽可见深度仍缺的股数，两项不重叠。未平股成本按该笔开仓均价含买费分摊。
+
+### W27 四日范围页与事前限价复验
+
+`range_limits` 继续 W26 的同一执行尝试。沿用 W26 工作环境，业务检出和 TMPDIR 切至 wangly 的 `/tmp/wangly-t0ia-model-w27`，使用 W25 的 exec-src 与 depth_page。入口直接复用 prior_limits.parents、latest、order、replay、collect 和 depth_probe.decode。原八键以原 32 页经过相同 Arrow 分组、时序与扫档函数，核对原订单、固定量及按手数回放。新增部分按 00 和 30 分区，旧键两侧独立调用 QueryPlan.for_research。snapshot.external_snapshot.external_gateway 绑定事件列，snapshot.io.load_table_code_range 使用共享账户守护和单路查询、4 线程 Arrow 整页解析。两时点同方向的六秒半开区间取并集，时点之间不读。返回页只记完整性计数、耗时和摘要，目标行、计划和订单限原机保存。
+
+每阶段均在独立 guard 内执行。四日 gate 不取数，复验同一摘要后独立签收 check.json 的 gate_sha、queries、reentry、plans 和 gate.efficiency.json。pre1、post1 各取首日，分别审查首日实耗与总余量，再签发 pre-permit.json 和 post-permit.json，绑定 gate、pilot 文件摘要及 allowed。pre 固化全体 209 股日限价和申请股数后才允许 post1。每页先独占落启动凭证，无完整签收则停。已签收页重入核摘要，不再请求。核完只需运行 verify，缺页即停。
+
+```bash
+python -B -m research.t0_index_alpha.model.range_limits gate
+python -B -m research.t0_index_alpha.model.range_limits pre1 --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.range_limits pre --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.range_limits post1 --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.range_limits post --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.range_limits verify --admit-sha "$GATE_SHA"
+```
+
+summary 按日、臂和七分层列示。request_fen 按事前买限价乘申请股数，reserved_1e7 含买费。fees_1e7 仅计已回放成交股，matched_yuan 含部分平仓按实卖股数分摊的含费成本，matched_tick_yuan 对已配对股数每腿额外一分。pending_cost_yuan 只含开仓成本，未平估值、信号就绪、真实可卖库存和原始委托均保留未知。全日条件回放不代表整户收益。
