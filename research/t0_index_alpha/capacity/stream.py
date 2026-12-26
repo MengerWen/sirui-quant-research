@@ -79,6 +79,13 @@ class Carry:
         return sha(encode([str(self.day), self.cash, sorted(self.held.items())]))
 
 
+def _seed_mismatches(held, certified):
+    """逐股核对交收凭证，停牌只改变当日可交易数量。"""
+    return sum(
+        type(certified.get(k)) is not int or certified[k] != q for k, q in held.items()
+    )
+
+
 @dataclass(frozen=True)
 class Opening:
     issues: Counter
@@ -89,6 +96,8 @@ class Opening:
     delta: dict | None = None
     limits: dict | None = None
     suspended: frozenset[Stock] = frozenset()
+    certified_sellable: Mapping[Stock, int] | None = None
+    target_shares: Mapping[Stock, int] | None = None
 
     def price_limits(self):
         if self.account is None:
@@ -98,9 +107,16 @@ class Opening:
     def seed(self):
         """仅首次可传给 ledger.account.Seed。其初始股数全部视作已交收。"""
         if (
-            self.account is None
+            self.issues
+            or self.account is None
+            or self.state is None
             or self.state.day != DAYS[0]
-            or any(self.account.sellable[k] != q for k, q in self.state.held.items())
+            or self.certified_sellable is None
+            or _seed_mismatches(self.state.held, self.certified_sellable)
+            or any(
+                self.account.sellable.get(k) != (0 if k in self.suspended else q)
+                for k, q in self.state.held.items()
+            )
         ):
             raise ValueError("不可初始化")
         return {
@@ -266,32 +282,42 @@ def adapt(day, ns, packet, project, prior=None):
     missing = (held.keys() | weights.keys()) - rows.keys()
     if missing:
         issues["missing_rows"] = len(missing)
-    marks, limits, sellable = {}, {}, {}
+    marks, limits, certified = {}, {}, {}
     suspended = set()
     for k in sorted(rows.keys() & (held.keys() | weights.keys())):
         px, limits[k] = _check(rows[k], day, k, project, held.get(k, 0), issues)
         marks[k] = (px, received[1])
-        sellable[k] = rows[k].get("sellable")
+        certified[k] = rows[k].get("sellable")
         if rows[k].get("halted") is True:
             suspended.add(k)
-            sellable[k] = 0
-        if day == DAYS[0] and sellable[k] != held.get(k, 0):
-            issues["seed_settlement"] += 1
+    if day == DAYS[0] and (mismatches := _seed_mismatches(held, certified)):
+        issues["seed_settlement"] = mismatches
     if issues:
         return Opening(issues)
     nav = state.cash + sum(q * marks[k][0] for k, q in held.items())
     if nav <= 0 or (day == DAYS[0] and nav != NAV):
         raise ValueError("首日净资产或账簿金额错误")
+    sellable = {k: 0 if k in suspended else q for k, q in certified.items()}
     account = Account(INDEX, at, nav, state.cash, held.copy(), sellable)
-    delta = {}
+    target_shares, delta = {}, {}
     for k, (price, _) in marks.items():
         target = nav * account.spot_ppm * weights.get(k, 0) // (PPM * PPB)
-        gap = target // price - held.get(k, 0)
+        target_shares[k] = target // price
+        gap = target_shares[k] - held.get(k, 0)
         delta[k] = _lot(k, gap) if gap > 0 else -_lot(k, min(-gap, sellable[k]))
         if k in suspended:
             delta[k] = 0
     return Opening(
-        issues, state, account, release, marks, delta, limits, frozenset(suspended)
+        issues,
+        state,
+        account,
+        release,
+        marks,
+        delta,
+        limits,
+        frozenset(suspended),
+        certified_sellable=MappingProxyType(certified),
+        target_shares=MappingProxyType(target_shares),
     )
 
 

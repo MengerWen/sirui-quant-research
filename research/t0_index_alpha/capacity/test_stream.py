@@ -243,12 +243,20 @@ def test_incomplete_chain(tmp_path, monkeypatch):
     assert out["ready"] == 0 and out["missing_days"]["carry"] == 2
 
 
-def test_relay_rollover_and_halt():
+@pytest.mark.parametrize("first_halted", [False, True])
+def test_relay_rollover_and_halt(first_halted):
     from research.t0_relay_ledger.dynamic_t1_ledger import DynamicT1RelayLedger
 
     d, e = s.DAYS[:2]
-    first = inputs(d, opening(d))
+    packet = opening(d)
+    packet["rows"][0]["halted"] = first_halted
+    first = inputs(d, packet)
+    assert not first.issues
     init = first.seed()
+    assert init["shares"] == {A[1]: 1000} and init["marks"][A[1]] == 10
+    assert init["cash"] * 100 == NAV - 1000000
+    if first_halted:
+        assert first.account.sellable[A] == first.delta[A] == 0
     up, down = first.price_limits()
     ledger = DynamicT1RelayLedger(
         current_date=str(d),
@@ -427,3 +435,112 @@ def test_cli_audit_status(tmp_path, monkeypatch, capsys):
         s.run(tmp_path, "b" * 64, tmp_path / "bad", 3, NS)
     with pytest.raises(ValueError):
         s.run(tmp_path, digest(raw), tmp_path / "invalid", 60, NS)
+
+
+def test_initial_suspension_resume_and_receipt(tmp_path, monkeypatch):
+    import json
+    from dataclasses import replace
+
+    proof = fixture(tmp_path, monkeypatch)
+    d, e = s.DAYS[:2]
+    for day in (d, e):
+        x = opening(day)
+        if day == d:
+            x["rows"][0]["halted"] = True
+        else:
+            x["rows"][0]["sellable"] = 400
+            x["release"]["weights_ppb"] = [[A, 1000], [B, 999999000]]
+        raw = encode(x)
+        (tmp_path / "opening" / f"{day}.json").write_bytes(raw)
+        proof["days"][str(day)]["opening_sha256"] = digest(raw)
+    report = run(tmp_path, proof)
+    assert report["missing_days"] == {} and report["ready"] == 3
+    (first, a), (second, b), (third, c) = s.iter_inputs(
+        tmp_path, report["manifest_sha256"], 3, NS
+    )
+    assert first.seed()["shares"] == {A[1]: 1000}
+    assert first.certified_sellable[A] == 1000
+    assert first.account.sellable[A] == first.delta[A] == 0
+    assert first.target_shares[A] == 5820000
+    assert a["suspended"] == 1 and b["suspended"] == c["suspended"] == 0
+    assert second.account.sellable[A] == 400 and second.delta[A] == -400
+    assert third.account.sellable[A] == 1000 and third.delta[A] == 1000000
+    assert third.target_shares[A] == 5820000
+    for v in (first, second, third):
+        assert v.state.held == {A: 1000} and v.account.nav_fen == NAV
+        assert v.state.cash == NAV - 1000000 and v.marks[A][0] == 1000
+    with pytest.raises(ValueError):
+        replace(first, certified_sellable={A: 900}).seed()
+    assert run(tmp_path, proof) == report
+    forged = json.loads((tmp_path / "audit" / f"{d}.json").read_bytes())
+    forged["suspended"] = 0
+    altered = tmp_path / "altered"
+    altered.mkdir()
+    (altered / f"{d}.json").write_bytes(encode(forged))
+    with pytest.raises(ValueError, match="回读不符"):
+        s.run(tmp_path, report["manifest_sha256"], altered, 3, NS)
+    missing = opening(e)
+    del missing["proofs"]["sellable"]
+    assert inputs(e, missing, first.state).state is None
+    evidence = {
+        "synthetic": True,
+        "summary": report,
+        "reentry_identical": True,
+        "tamper_rejected": True,
+        "resume_missing_proof_rejected": True,
+        "days": [
+            {
+                "day": str(v.state.day),
+                "held": v.state.held[A],
+                "cash_fen": v.state.cash,
+                "nav_fen": v.account.nav_fen,
+                "mark_fen": v.marks[A][0],
+                "certified_sellable": v.certified_sellable[A],
+                "suspended": A in v.suspended,
+                "sellable": v.account.sellable[A],
+                "target_shares": v.target_shares[A],
+                "single_order_shares": v.delta[A],
+            }
+            for v in (first, second, third)
+        ],
+    }
+    (tmp_path / "suspension-receipt.json").write_bytes(encode(evidence))
+
+
+@pytest.mark.parametrize(
+    "field,value,issue",
+    [
+        ("sellable", 900, "seed_settlement"),
+        ("sellable", 0, "seed_settlement"),
+        ("sellable", None, "sellable"),
+        ("action", "split", "action"),
+        ("settlement", None, "settlement"),
+        ("halt", None, "halt"),
+        ("action", None, "action"),
+    ],
+)
+def test_initial_suspension_requires_proof(field, value, issue):
+    d = s.DAYS[0]
+    x = opening(d)
+    x["rows"][0]["halted"] = True
+    if value is None:
+        del x["proofs"][field]
+    else:
+        x["rows"][0][field] = value
+    v = inputs(d, x)
+    assert v.issues[issue] and v.state is None
+    with pytest.raises(ValueError):
+        v.seed()
+
+
+@pytest.mark.parametrize(
+    "key", ["pending_orders", "open_positions", "frozen_cash_fen", "margin"]
+)
+def test_unsettled_snapshot_rejected(key):
+    d, e = s.DAYS[:2]
+    first = inputs(d, opening(d))
+    for day, state in [(d, None), (e, first.state)]:
+        x = opening(day)
+        x["ledger"][key] = 1
+        with pytest.raises(ValueError):
+            inputs(day, x, state)

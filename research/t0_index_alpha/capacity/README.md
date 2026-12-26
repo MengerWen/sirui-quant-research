@@ -271,6 +271,7 @@ python -B -m research.t0_index_alpha.capacity.roster \
 | ed941d030907 的 model.factor_check.projected | 按同一轴和 NaN 口径验签。原入口固定四日并拼表，这里逐日只取 0、2、7、8、9 列，历史正权重仅计数。沪市必须另有独立日片。 |
 | prior.previous_day、inventory.position、roster._select | 保持九月四日锁。新日历按原 308 日摘要校验。复用 usable_codes、_exchange_stock、inventory._tick、_lot，不用当日成交或收盘筛股。 |
 | known_weights、Account、compare | 复用发布、实收、生效与独立名单校验以及整数分定仓口径。调仓差额只供账簿定单，只有签收结算能修改现金和股数。 |
+| stream._settle、_check、Opening.seed | _settle 核对已结清的现货和父摘要，_check 核对当日原始凭证。首日 adapt 与 seed 用同一规则检查全部交收，再按停牌标志限制交易。完整未平仓、修复和备款由 ledger 独立维护。 |
 | day_source.commit_bytes、_unique | 逐日原子提交匿名摘要，按原输入确定性重放已提交前缀并比对，不重复向账簿发单。 |
 
 ### 输入、缺件和交接
@@ -284,18 +285,23 @@ python -B -m research.t0_index_alpha.capacity.roster \
 | 深市 `projection/YYYY-MM-DD.bin` 与 308 份按日列摘要 | 逐日检查 52 列头、严格递增索引、交易所原码及逐列 SHA。缺日记 projection。签收内容冲突直接终止。 |
 | 两市 `opening/YYYY-MM-DD.json` | 每日独立事前包，含 day、previous、received、proofs、release、rows、ledger。received 是所有必需证据均已收到的当日时点。无包列出全套缺项。只有投影可报深市代理覆盖，不能推导正式名单。 |
 | 独立成分与权重原件 | release 含 index、published、received、effective、valid_through、members 和 weights_ppb。只接受 932000.INDX 的交易所原码，成员与权重逐一相符，正整数十亿分比恰合十亿。拒绝零、缺口、等权代填和无证归一。 |
-| 两市事前状态及价格依据 | rows 每行字段见 `stream.ROW`。上市日须早于当日，退市日为 null 或晚于当日。reference、previous_close 分别为当日前收和前交易日原收，价格均为元。因子必须为正。只接 action 为 none 且两价相符的情形，发生公司行动、未证换码结转或价差时报缺，不能猜测调整。已证停牌冻结需求。lot 为最小股数和步长，sellable 为独立实收可卖股数。 |
+| 两市事前状态及价格依据 | rows 每行字段见 `stream.ROW`。上市日须早于当日，退市日为 null 或晚于当日。reference、previous_close 分别为当日前收和前交易日原收，价格均为元。因子必须为正。只接 action 为 none 且两价相符的情形，发生公司行动、未证换码结转或价差时报缺，不能猜测调整。已证停牌冻结需求。lot 为最小股数和步长，sellable 为停牌限制前独立签收的可卖股数。 |
 | 首日持仓、后续净变动及真实可卖证明 | 首日 ledger 仅含 cash_fen 和 shares，按前收逐分核一亿元。初始持股须全部可交收。此后仅接前日已结清现货账簿的 parent_sha256、changes、cash_delta_fen。parent_sha256 是前次 `Carry.digest`，净变动须含成本。未结腿、锁款、保证金或公司行动待处理时不得签发该简化结算。断链后禁止重新初始化。 |
 
 时点为 `[ISO日期, 北京时间午夜起纳秒]`，证券为 `[XSHG或XSHE, 六位代码字符串]`，权重与股数列表均按 `[证券, 整数]` 配对。proofs 按 `stream.PROOFS` 列出各原件 SHA-256。上游须逐日独立验真并签收单日包与清单，适配器验证签收绑定、字段和跨日恒等式，不能鉴定上游凭证真伪。完整合成结构见 `test_stream.opening`。
 
-`stream.iter_inputs(root: Path, pin: str, days: int, ns: int)` 顺序返回 `(Opening, report)`。已持有签收单日材料的调用方也可逐日调用 `adapt(day, ns, packet, project, prior)`，project 由 `projection.projected` 提供，prior 只接上一日的 state。issues 非空不得交易。首日用 `ledger.account.Seed(**opening.seed())`，后续沿已有账簿结转。`price_limits()` 给出以六位代码为键的涨跌停价字典对，单位元。按日核对账簿与 state 股数、现金，不能再次入账净变动。
+`stream.iter_inputs(root: Path, pin: str, days: int, ns: int)` 顺序返回 `(Opening, report)`。已持有签收单日材料的调用方也可逐日调用 `adapt(day, ns, packet, project, prior)`，project 由 `projection.projected` 提供，prior 只接上一日的 state。issues 非空不得交易。首日用 `ledger.account.Seed(**opening.seed())`，后续沿已有账簿结转。
 
-全市场信号冻结后才向分配层交付 account、release、marks 和 delta。marks 只有持仓与目标的前收参考，盘中调用 compare 时须另传覆盖全部申请和持仓的同期估值。delta 是按净资产 97% 和原权重、整手、可卖余额及单笔上限计算的有符号股数需求，须由账簿再核现金、卖出限制和成本。禁止用它直接覆盖持仓或视作成交。
+- `state.held` 保留已结清账簿持股。`certified_sellable` 保留每日原始凭证。首日须逐股与持股完全相符，即使停牌也不能跳过部分交收和缺证检查。若来源只有停牌后的零可卖量，不能据此证明已全部交收。
+- `account.sellable` 为当天实际可用于申请的股数。停牌时该股可卖量和 delta 均为零，持股、估值和现金照常结转。复牌重新验当日凭证。seed 只传所有权和估值，分配层必须另用 suspended 和 account.sellable 限制交易。
+
+`price_limits()` 给出以六位代码为键的涨跌停价字典对，单位元。按日核对账簿与 state 股数、现金，不能再次入账净变动。
+
+全市场信号冻结后才向分配层交付 account、release、marks 和 delta。marks 只有持仓与目标的前收参考，盘中调用 compare 时须另传覆盖全部申请和持仓的同期估值。`target_shares` 是净资产的 97% 按原权重分配后，以前收向下取整的目标股数，尚未应用整手和单笔上限。`delta` 是目标与持股差额经过整手、可卖余额、停牌及单笔上限约束后的单笔申请股数，买正卖负。账簿须再核现金、交易限制和成本。禁止把申请量写入持仓或视作成交。
 
 ### 复验和工程门
 
-本机按仓库 Windows 测试规约运行。测试环境须含 pytest、psutil、numpy、pandas、pyarrow、pyyaml、scipy。合成负载输出在测试临时目录的 `test_synthetic_stream_budget0/synthetic-budget.json`，含测试进程峰值和 16 日适配耗时。
+本机按仓库 Windows 测试规约运行。测试环境须含 pytest、psutil、numpy、pandas、pyarrow、pyyaml、scipy。合成负载输出在测试临时目录的 `test_synthetic_stream_budget0/synthetic-budget.json`，含测试进程峰值和 16 日适配耗时。首日停牌、复牌和重入验证另存于 `test_initial_suspension_resume0/suspension-receipt.json`。
 
 ```powershell
 $env:PYTHONPATH = "$PWD;$PWD/因子/algobench/src"
