@@ -201,27 +201,60 @@ def _match(members, doc, *, coverage=None):
     return report
 
 
+def _day_values(doc):
+    if doc is None:
+        return None
+    result = {}
+    for row in doc["data"]:
+        key = _identity(row.get("order_book_id"), doc)
+        if key is None or key in result:
+            return None
+        result[key] = _value(row)
+    return result
+
+
+def compare_archive(saved, table):
+    a, b = _day_values(saved), _day_values(table)
+    if (
+        not a
+        or not b
+        or None in a.values()
+        or None in b.values()
+        or saved["date"] != table["date"]
+        or table.get("response_shape") != "dated_weight_table"
+        or table.get("provider") != "index_weights_ex"
+        or table.get("weight_unit") != "fraction"
+    ):
+        return {"reason": "missing_or_incomparable"}
+    common = a.keys() & b.keys()
+    extra = b.keys() - a.keys()
+    delta = sum((b[k] for k in extra), Decimal(0))
+    return {
+        "archive_sha256": saved["sha256"],
+        "range_sha256": table["sha256"],
+        "common": len(common),
+        "common_changed": sum(a[k] != b[k] for k in common),
+        "common_zero": sum(a[k] == b[k] == 0 for k in common),
+        "archive_only": len(a.keys() - b.keys()),
+        "range_only": len(extra),
+        "range_only_bjse": sum(k[0] == "BJSE" for k in extra),
+        "range_only_positive": sum(b[k] > 0 for k in extra),
+        "range_only_sum": str(delta),
+        "archive_sum": str(sum(a.values())),
+        "residual_to_one": str(1 - sum(a.values()) - delta),
+        "zero_cause": "unverified",
+    }
+
+
 def june_zero_check(weights):
     """事后核对同证券跨日原值，不产生时点目标或推定名单。"""
-
-    def values(doc):
-        if doc is None:
-            return None
-        result = {}
-        for row in doc["data"]:
-            key = _identity(row.get("order_book_id"), doc)
-            if key is None or key in result:
-                return None
-            result[key] = _value(row)
-        return result
-
-    current = values(weights.get("2025-06-16"))
+    current = _day_values(weights.get("2025-06-16"))
     if current is None:
         return {"zero": None, "reason": "missing_or_ambiguous_weights"}
     zero = {k for k, v in current.items() if v == 0}
 
     def compare(doc):
-        ref = values(doc)
+        ref = _day_values(doc)
         if ref is None:
             return None
         found = [ref[k] for k in zero if k in ref]

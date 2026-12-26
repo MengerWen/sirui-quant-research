@@ -159,3 +159,37 @@ def test_crash_after_fetch_blocks_repeat(tmp_path, monkeypatch):
             read_day(tmp_path, D, "weights", RQSource(tmp_path, 625000))
     assert read_day(tmp_path, D, "weights", RQSource(tmp_path, 625000)) is None
     assert len(client.calls) == 1
+
+
+def test_range_receipt_compares_legacy_market_scope_once(tmp_path, monkeypatch):
+    from . import daily
+
+    client = Client()
+    monkeypatch.setattr(RQSource, "_prepare", lambda self: (client, 4000000))
+    monkeypatch.setattr(RQSource, "_remaining", lambda self: 3990000)
+    root = tmp_path / "cache"
+    publish_window("june", "rq", tmp_path / "gate", root)
+    legacy = {
+        "date": "2025-06-16",
+        "code_space": "exchange",
+        "sha256": "f" * 64,
+        "data": [{"order_book_id": "600001.XSHG", "weight": "0"}],
+    }
+    monkeypatch.setattr(daily, "_legacy", lambda day: legacy, raising=False)
+    path = publish_window(
+        "june", "rq", tmp_path / "compare", root, compare_archive=True
+    )
+    raw = path.read_bytes()
+    assert (
+        publish_window(
+            "june", "rq", tmp_path / "compare", root, compare_archive=True
+        ).read_bytes()
+        == raw
+    )
+    assert client.calls == ["2025-06-12", "2025-06-13", "2025-06-17", "2025-06-16"]
+    report = json.loads(raw)["archive_comparison"]
+    assert report["common"] == 1 and report["common_changed"] == 0
+    assert report["archive_only"] == 0 and report["range_only"] == 1
+    assert report["range_only_bjse"] == 1 and report["range_only_sum"] == "0.7"
+    assert report["residual_to_one"] == "0.3"
+    assert report["common_zero"] == 1 and report["zero_cause"] == "unverified"

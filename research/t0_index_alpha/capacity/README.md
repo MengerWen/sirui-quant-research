@@ -149,3 +149,8 @@ python -B -m research.t0_index_alpha.capacity.daily --window june --mode offline
 `probe_baseline_base_position.py` 的单日 date 调用以索引和值生成字典。等起止日调用使用 reset_index 后的 order_book_id 与 weight，日期字段按 `audit_csi2000_weight_recovery.indexed` 校验。成分按 `freeze_n05_membership.freeze` 的日期到名单及创建时间映射核对。入口校验返回日期、字段长度和行数，拒绝混日或无日期表。开发日字典合计接近 1，支持按 fraction 做诊断。原生接口与旧字典的单位依据默认标记为 project_assumption，不据合计自动切换单位。原生权重如经上游签收，应在独立日片中明确 weight_unit、weight_unit_basis=declared 和 unit_proof_sha256。
 
 `publish_window` 保留原返回路径，同时写出 `<window>-<mode>-anonymous.json`。对外仅使用匿名汇总及其 SHA-256。响应结构、请求与返回日、数字版本号、创建时间是否存在、查询时刻、配额变化量、凭证摘要与历史时点分列。机器名、目录、配额余额及证券明细留在原机。空结果与未取到的单日档均只记缺证。
+
+
+### 同日两种返回结构的对照
+
+当锁定的 6 月 16 日字典缺其他市场、相邻日表却出现其他市场时，用独立输出目录在上述六月 rq 命令后增加 `--compare-archive`。复用原缓存内已经签收的等起止日日片，仅补缺失的同日表。按 `_legacy` 的锁定身份回读旧字典，用 `quality.compare_archive` 复用证券身份和原值解析，核对交集、差集、零值及按比例单位假设计算的残差。SDK 的 may_trim_bjse 对按证券索引的序列和按日期在前的双层索引表有不同过滤条件。逐项相符可解释两份响应的数值差异，仍需独立资料确认历史设置、调样名单和零权重原因。

@@ -7,8 +7,14 @@ from hashlib import sha256
 from pathlib import Path
 
 from . import _CHANGE, _OLD, _digest, _stamp
-from .day_source import INDEX, JUNE, RQSource, commit_bytes, encode, read_day
-from .quality import _match, _members, june_zero_check, roster_check
+from .day_source import INDEX, JUNE, RQSource, _legacy, commit_bytes, encode, read_day
+from .quality import (
+    _match,
+    _members,
+    june_zero_check,
+    roster_check,
+)
+from .quality import compare_archive as compare_snapshots
 
 WINDOWS = {
     "rename": ("2025-02-13", "2025-02-14", "2025-02-17", "2025-02-18"),
@@ -274,7 +280,11 @@ def _synthetic(day, kind):
     return item
 
 
-def publish_window(window, mode, output, cache=None, rate=625_000):
+def publish_window(
+    window, mode, output, cache=None, rate=625_000, *, compare_archive=False
+):
+    if compare_archive and (mode != "rq" or window != "june"):
+        raise ValueError("仅支持六月同日接口对照")
     if mode == "synthetic":
         if cache is not None:
             raise ValueError("合成入口只使用独立夹具")
@@ -290,7 +300,9 @@ def publish_window(window, mode, output, cache=None, rate=625_000):
     weights = {}
 
     def load(day, kind):
-        item = read_day(cache, day, kind, fetch, archive=mode != "synthetic")
+        item = read_day(
+            cache, day, kind, fetch, archive=mode != "synthetic" and not compare_archive
+        )
         if item is not None and (item["provider"] == "synthetic") != (
             mode == "synthetic"
         ):
@@ -302,6 +314,10 @@ def publish_window(window, mode, output, cache=None, rate=625_000):
         return item
 
     report = run_window(window, load)
+    if compare_archive:
+        report["archive_comparison"] = compare_snapshots(
+            _legacy(date(2025, 6, 16)), weights["2025-06-16"]
+        )
     if window == "june":
         report["june16"] = june_zero_check(weights)
     if mode == "rq":
@@ -354,6 +370,8 @@ def anonymous(report):
             "candidate_open_ns",
         )
     }
+    if "archive_comparison" in report:
+        result["archive_comparison"] = report["archive_comparison"]
     if "june16" in report:
         result["june16"] = report["june16"]
     result["sources"] = []
@@ -419,10 +437,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--rate", type=int, default=625_000)
+    parser.add_argument("--compare-archive", action="store_true")
     args = parser.parse_args()
     try:
         path = publish_window(
-            args.window, args.mode, args.output, args.cache, args.rate
+            args.window,
+            args.mode,
+            args.output,
+            args.cache,
+            args.rate,
+            compare_archive=args.compare_archive,
         )
     except Exception as exc:  # noqa: BLE001 -- SDK 异常仅允许输出类型
         # 供应商异常可能含连接信息。
