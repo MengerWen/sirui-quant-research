@@ -40,6 +40,7 @@ def register():
         stress.read is read and ledger is run and old.git(execution) == old.parent.EXEC,
         "dependencies",
     )
+    paths = {prev.hz: execution, prev.hz.schema: old.parent.old.prev.JOIN / "code"}
     scripts = {}
     for mod in (
         old,
@@ -55,8 +56,7 @@ def register():
         f = Path(mod.__file__).resolve()
         h = sha(f.read_bytes())
         check(
-            f.is_relative_to(execution if mod in (prev.hz, prev.hz.schema) else repo)
-            and h == x["scripts"][f.name],
+            f.is_relative_to(paths.get(mod, repo)) and h == x["scripts"][f.name],
             "source",
         )
         scripts[f.name] = h
