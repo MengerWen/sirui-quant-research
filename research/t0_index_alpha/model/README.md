@@ -158,3 +158,26 @@ controls_on_common 在主比较交集内逐臂保留有分数的对照，all_fiv
 days 按日期及 00、30 两板分组。periods 提供前三日、最后一天及四日合计。
 每组 head、extension、top5 对应头部、纯新增及两段合计。差额以左侧减右侧，in 和 out 为各段各自的集合差。
 金额后缀 cents、1e7、yuan 分别表示分、千万分之一元和元。净额归一分母为实际开仓金额，完整平仓单独列示。
+
+### 深交所历史排序资格
+
+| 入口 | 适用范围 |
+|---|---|
+| base@9e8a3b99e 的 Reader.footer、part、dev_groups | 延续 Reader.roster 的签收和列块范围，仅对本次四日相交的纯开发期行组投影 date、code、csi2000。Arrow 加四日谓词，校验 gate2 的 ETag 和页脚。 |
+| 同版 Reader.daily、pool | 私有加载同版函数并绑定本单四日，保留月档验签、日期谓词、退市和正权重定义。只有 2024-09 档。 |
+| 305adb265 的 sz_native/prepare_sz.stock_days、sim.cpp ranks、w1_three_engine/panel.hpp tail、prefund_plan.hpp | cashfive_grid 的 priority2_5_c3 走 morning/pre/sz，D4b 买分。前日正常标志和双通道共识关闭。先筛选后全深市排序，再按执行时旧股约束申请。codes.txt 按代码升序确定序号。 |
+| base.gate.select、gate.immutable | 对每组重跑已验签的历史排名二进制，核单市场向上取整与并列处理。只用 W9 已签收日片按交易所原代码连接。固化四日投影供离线重入。 |
+
+原 stock_days 要求累计因子为正。因子由 2024 年 5 月起的有效比例连乘，单月原始因子不能证明逐股累计值。沿用 gate2 正值谓词代理。未核实的实际库存及完整旧评分掩码不进入资格判断。历史替代增量留空。
+
+依赖 base@9e8a3b99e 的 research/t0_index_alpha 加入 PYTHONPATH。服务环境单进程单线程，guard 单锁、16 核上限、100G、零交换。在独立检出根目录用下列守护内命令。第二次传入首次核对的 projection.json 外部摘要。
+
+```bash
+python -B -m research.t0_index_alpha.model.eligibility
+python -B -m research.t0_index_alpha.model.eligibility --projection-sha256 "$pin"
+```
+
+wangly 的 /tmp/wangly-t0ia-model-w11 内 projection.json 和 orders.json 仅留原机。
+summary.json 和 digests.json 只含计数、身份及摘要。D 为可从签收日片恢复的旧分参照，common_D 和 common_T 为同池对照。
+head_sha256、top5_sha256 为有序六位代码字符串数组的 UTF-8 紧凑 JSON 摘要，无空格无换行。
+order_sha256 为 gate2 的完整前 5% 代码按 LF 分隔且无尾换行的摘要。
