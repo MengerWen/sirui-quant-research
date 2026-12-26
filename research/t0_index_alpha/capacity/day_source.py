@@ -14,6 +14,7 @@ from . import _CHANGE, END, START, _digest
 
 INDEX = "932000.INDX"
 JUNE = ("2025-06-12", "2025-06-13", "2025-06-16", "2025-06-17")
+SEPTEMBER = ("2024-09-24", "2024-09-25", "2024-09-26", "2024-09-27")
 REQUEST_BUDGET = 2 << 20
 SDK_SOURCE = "ad595a3d998c78b24c170f086467264d5dec297b20b58d267b35efcd6bf74257"
 SDK_CONNECTION = "e868ffd8308d56e4035ec0176e90aa7f058ff4c0d54931ff49f6a91dfd143add"
@@ -187,14 +188,14 @@ def _response_date(value):
     return datetime.fromisoformat(str(value)).date().isoformat()
 
 
-def _native_day(day, kind):
+def _native_day(day, kind, window):
     _guard(day, kind)
-    if day.isoformat() not in JUNE:
+    if day.isoformat() not in {"june": JUNE, "september": SEPTEMBER}.get(window, ()):
         raise ValueError("不在已核接口范围")
 
 
-def rq_slice(client, day, kind):
-    _native_day(day, kind)
+def rq_slice(client, day, kind, *, window="june"):
+    _native_day(day, kind, window)
     if kind != "weights":
         raise ValueError("单日成分代码校验依赖全量证券表")
     stamp = day.isoformat()
@@ -271,7 +272,8 @@ def _outside_session():
 
 
 class RQSource:
-    def __init__(self, root, rate):
+    def __init__(self, root, rate, *, window="june"):
+        self.window = window
         if not 0 < rate <= 625_000:
             raise ValueError("无效限速")
         self.root = root
@@ -312,7 +314,7 @@ class RQSource:
         return self.client, before
 
     def __call__(self, day, kind):
-        _native_day(day, kind)
+        _native_day(day, kind, self.window)
         key = (day.isoformat(), kind)
         if kind == "members":
             self.reasons[key] = "unbounded_code_lookup"
@@ -346,7 +348,7 @@ class RQSource:
             f.flush()
             os.fsync(f.fileno())
         try:
-            item = rq_slice(client, day, kind)
+            item = rq_slice(client, day, kind, window=self.window)
         except ValueError:
             raise
         except Exception:  # noqa: BLE001 -- 未签收的调用保留占位，不重试

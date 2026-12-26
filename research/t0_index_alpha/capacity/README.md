@@ -154,3 +154,29 @@ python -B -m research.t0_index_alpha.capacity.daily --window june --mode offline
 ### 同日两种返回结构的对照
 
 当锁定的 6 月 16 日字典缺其他市场、相邻日表却出现其他市场时，用独立输出目录在上述六月 rq 命令后增加 `--compare-archive`。复用原缓存内已经签收的等起止日日片，仅补缺失的同日表。按 `_legacy` 的锁定身份回读旧字典，用 `quality.compare_archive` 复用证券身份和原值解析，核对交集、差集、零值及按比例单位假设计算的残差。SDK 的 may_trim_bjse 对按证券索引的序列和按日期在前的双层索引表有不同过滤条件。逐项相符可解释两份响应的数值差异，仍需独立资料确认历史设置、调样名单和零权重原因。
+
+
+### 前一交易日模拟金额的复用评核
+
+| 函数 | 复用范围 |
+|---|---|
+| `day_source.read_day/RQSource/rq_slice` | 完整复用单日校验、同日请求、配额与限速、请求占位及缓存摘要。九月入口独立锁定四个权重日，不调用成分或日历接口。 |
+| `quality._match/_identity/_value` 和 `daily._clocks` | 复用日期代码、原值分布、名单缺口和时点核查。正式资格保持关闭，前日可得和比例单位仅为模拟假设。 |
+| `capacity._allocate/_lot` | 沿用整数分向下取整。原值直接乘现货预算，不通过要求齐全且总量合格的 Release。缺少已签收的前收盘价与账簿时不推股数或库存。 |
+| `day_source.commit_bytes/encode` | 按决策日独立提交、摘要绑定和回读。单日接口只核指定日及对应前日，不读取未来日片。 |
+
+仅适用 2024 年 9 月 24 至 30 日。按[上交所年度休市表](https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20231226_5733941.shtml)及 9 月 19 日[沪市公告](https://www.sse.com.cn/disclosure/announcement/general/c/c_20240919_10762012.shtml)、[深市通知](https://www.szse.cn/disclosure/notice/t20240919_609420.html)核对，28、29 日均为周末休市。逐日回退并与固定日期对照。
+
+
+### 九月前日权重金额与 join 读取
+
+仅在已授权环境和项目 guard 内执行。先核查单日缓存。实取沿用公开 `index_weights_ex` 的双端同日请求、SDK 身份检查、非交易时段串行预算和逐次配额门槛。仅查询 932000.INDX 的 2024-09-24、25、26、27 日权重。重复使用同一输出目录会逐字节核对，缺件补齐后使用新输出目录。
+
+```bash
+python -B -m research.t0_index_alpha.capacity.prior --mode offline --cache "$R/cache" --output "$R/check"
+python -B -m research.t0_index_alpha.capacity.prior --mode rq --cache "$R/cache" --rate 625000 --output "$R/prior"
+```
+
+- `prior.simulate_prior(decision, load)` 仅向 load 传入 T−1 交易日。25、26、27、30 日分别对应 24、25、26、27 日。按比例单位、前日权重开盘前已知进行研究模拟。无独立成分名单、正式发布与实收凭证时，`formal_eligible` 固定为 false。下载时间只证明本次取证时间。
+- 1 亿元中现货预算 9,700 万元。保留原值，沪深每股目标按证券分别向下取整至分。未配置的其他市场金额、原值相对 1 的缺口或超额、取整尾差分别记录。现金等于 300 万元加其他市场金额、加缺口、减超额、加取整尾差。沪深原值合计超过 1 时整日不分配，保留诊断。零权重保留零金额。无可验证的单日前收盘价和实际交割记录，库存为 null。
+- `prior-anonymous.json` 记录逐日分区摘要与市场级统计。逐股目标只保存在原机 `<output>/932000.INDX/<决策日>/amounts.json`。join 使用主控签收的当日 target_sha256，调用 `prior.load_for_join(output, decision, expected_sha256)`，decision 为 datetime.date。只读该日分区，返回 `amounts_fen[(交易所,六位证券码)]`、cash_fen、asof、weight_sha256、inventory 和 formal_eligible。摘要不符或当日分配不可用时拒绝读取。金额仅用于全市场信号冻结后的底仓诊断，不作为可卖库存。
