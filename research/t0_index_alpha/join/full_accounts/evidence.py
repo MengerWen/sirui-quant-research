@@ -89,6 +89,8 @@ def verify_slice(row, group):
                 "pending_cost_yuan",
             )
         },
+        "entry_fee_1e7": t["entry_fee_1e7"],
+        "exit_fee_1e7": t["exit_fee_1e7"],
         "conditional_cash_yuan": cash,
         "conditional_matched_yuan": group["closed_or_partial_realized_yuan"],
         "terminal_value": None,
@@ -96,7 +98,58 @@ def verify_slice(row, group):
     }
 
 
-def probe(proxy):
+MODELS = {
+    26: (
+        "38373969e07c7bb10e188379e96dda6f7dbd5571",
+        "f056294958705af15f00af41edd8df3a19792b39d2c95615322a74570f4d28ab",
+    ),
+    27: (
+        "f9f55f3650d2b913fb3010be91a137f00cdbba44",
+        "449349e1c5258c422d84c9d3076259f7dfe9525d217d24d4c3ba3e0e6adc419b",
+    ),
+}
+
+
+def probe(proxy, digest):
+    wave = proxy.get("wave")
+    require(
+        wave in MODELS
+        and MODELS[wave] == (proxy.get("revision"), digest)
+        and proxy["work"] == "t0-index-alpha-20261226"
+        and proxy["formal_days"] == 0
+        and proxy["trading_eligible"] is False,
+        "unrecognized model receipt",
+    )
+    s = proxy["summary"]
+    require(
+        all(
+            s[k] is None
+            for k in ("old_inventory", "signal_available", "original_order")
+        )
+        and ("allocation" in proxy) == (wave == 26)
+        and ("decomposition" in proxy) == (wave == 27),
+        "incompatible evidence",
+    )
+    if wave == 27:
+        from .expanded import expanded
+
+        return expanded(proxy)
+    require(
+        s["fixed_keys"] == 8
+        and len(s["pages"]) == 16
+        and proxy["coverage"]
+        == {
+            "union": 209,
+            "with_pre_and_post": 8,
+            "outside": 201,
+            "arm_exposures_overlap": True,
+        },
+        "subset coverage",
+    )
+    return subset(proxy)
+
+
+def subset(proxy):
     """Validate a sealed four-date anonymous receipt, with no account admission."""
     summary = proxy["summary"]
     coverage = proxy["coverage"]
@@ -191,7 +244,7 @@ def audit(root):
         ),
         "partial scope",
     )
-    diagnostic = probe(proxy)
+    diagnostic = probe(proxy, signed["model-w26"]["digest"])
     partial = diagnostic["partial"]
     events = {x["day"] for x in prior["events"]}
     require(

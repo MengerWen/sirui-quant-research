@@ -191,6 +191,13 @@ def exercise(root, revision):
             and all(m["daily_total_net_bp"] == 0 for m in d["metrics"].values()),
             "zero trades",
         )
+        require(
+            a["terminal"]["T"]["sell_qty"] == 200
+            and b["terminal"]["T"]["sell_qty"] == 0
+            and b["comparison"]["arms"]["T"]["relative_bp"] is None
+            and all(x is not None for x in a["comparison"]["pairs"].values()),
+            "terminal comparisons",
+        )
         require(timings[0]["seconds"] < 10, "synthetic gate wall")
         result = check(308)
         require(all(x[2] for x in marks[:16]), "gate continuity")

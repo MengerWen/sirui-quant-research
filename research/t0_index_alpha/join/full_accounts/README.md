@@ -1,14 +1,21 @@
 # 中证 2000 连续账户联验
 
-## 复算约定与复用清单
+## 两版回执和四户对账
 
-任务 2136。开发日历 2024-07-01 至 2025-09-30 的 308 日，保留无申请日，急涨段 2024-09-24 至 10-15 共 11 日。双端覆盖单列 2024-12-16、17、20、25。首次版本、源文件清单和参数见 launch.py 与 evidence.py。预检签名 c894fb7763a59a0a2bbaef133699756b7c908e7356ecf84ca906f953916cc461。
+在工作树根目录执行 `powershell -NoProfile -File research/t0_index_alpha/join/full_accounts/reproduce.ps1 -Task E:/MG/_TaskRuntime/sirui/active/t0-index-alpha-20261226 -Out research/t0_index_alpha/join/outputs/w19`。只复核两版时加 `-ProbesOnly`。预检 74476b45077c1c6b5771d59dd9fb689f88401587e30fdbea21f940c3fb790f05。按下列同一 308 日清单及非连续四日复核，日历 SHA256 129ea9b7588bf3cd48d049655cad98b529903941df38d1ea0b99ea0e72efad94。四户各一亿，买卖分别 90、590 ppm。
 
-- obligations.test_pinned 的 Git 对象隔离方式用于装载 ledger 605595283 与 capacity 55b8ce273。obligations.competition.compare_accounts 固定三日三户与指定拒单，在纵向回归中原样执行。四户共同日循环直接复用其 Continuous.run_day、TargetOrders、run.publish 与独立目录重入方式。保留原计费、股数、备款、回执及估值约束。账户结果使用 score_accounts.bridge 拆分自身前收、固定本金、资金规模与外流。指数与基差独立列。缺指数不影响两户差额。
+固定 Git 对象 base 332f937e4、capacity 99af12709、ledger edb2e7685。复用 day_evidence.consume、lineage.load_for_join 和 select 逐日查资格，复用 W18 已签日历、分层和逐臂对账，按模型 38373969e 与 f9f55f365 分流。8 键 32 页只作子集核对，扩充的 201 键与首批合为 209 键。按日按臂核股数、双端费用、已配对损益和未平成本。逐单包沿用原账户驱动，terminal.mark_day 与 terminal.compare_accounts 独立核对连续链。未知终值和公司行动不补值。
+
+默认调用 launch.py integrate 和 synthetic。integrate 按主控签收件的 source、digest 验签。四日结果在 result.json 的 body.result.days 下，subset 已含在 conditional 内。additional_exposures 是分臂申请覆盖差，跨臂有重叠。唯一键、复用页和同实收时钟无冲突取自已签生产审计，本机只重核摘要、分层和逐日分臂恒等式。终值、真实交收和时钟未证时，comparison 的账户差额为空。按日原机接口使用下述 replay，同一独立签收链的 opening.rows 提供 action 和 limit_up。公司行动需要补齐交收和未平腿调整凭证，当前账簿拒绝未支持的变动。已签空意图与缺单户、缺终值分别处理。
+
+## 原签收口径与复用清单
+
+W18 签收件采用开发日历 2024-07-01 至 2025-09-30 的 308 日，保留无申请日，急涨段 2024-09-24 至 10-15 共 11 日。双端覆盖单列 2024-12-16、17、20、25。首次版本、源文件清单和参数见 launch.py 与 evidence.py。预检签名 c894fb7763a59a0a2bbaef133699756b7c908e7356ecf84ca906f953916cc461。
+
+- obligations.test_pinned 的 Git 对象隔离方式用于装载固定版本依赖。obligations.competition.compare_accounts 固定三日三户与指定拒单，在纵向回归中原样执行。四户共同日循环直接复用其 Continuous.run_day、TargetOrders、run.publish 与独立目录重入方式。保留原计费、股数、备款、回执及估值约束。账户结果使用 score_accounts.bridge 拆分自身前收、固定本金、资金规模与外流。指数与基差独立列。缺指数不影响两户差额。
 - projection.DAYS/PREV、relay_days.weights、reconcile.read 复用封存日历、独立来源和严格 JSON 验签。只读控制件及其已签匿名回执。窗口、申请和局部成交均不生成账户净利。逐日标记档案候选、就绪与交收缺口，不将版本拼接成实证。
 - 单进程单线程。控制件每份读一次，合成门 4 日后按同参数重入扩至 308 日，逐日四份独立账簿。单日输入按需读。耗时以本机运行回执为准，不外推真实盘口成本。
 - 预期反例包括缺一户、缺终值、改签、股票错位、晚时钟、零申请、未平跨日、回报前后以及恢复时重复结算。合成结果只检验工程。同源实际全期需另行获得机器、同参速度门与独立复验。
-
 
 ## 可复算入口
 
@@ -16,12 +23,12 @@
 
 ```sh
 python -B -P "$J/launch.py" synthetic --out "$O/synthetic"
-python -B -P "$J/launch.py" audit --source "$P" --out "$O/audit"
+python -B -P "$J/launch.py" integrate --source "$P" --out "$O/integrate"
 python -B -P "$J/launch.py" probe --source "$SIGNED_JSON" --sha "$RECEIPT_SHA256" --out "$O/probe"
 python -B -P "$J/launch.py" replay --source "$BUNDLE" --sha "$MANIFEST_SHA256" --out "$O/accounts"
 ```
 
-需要本机可读的两个固定 Git 对象、Python 3.14 和锁定依赖，合成与回归额外使用 pytest。脚本不取数。合成入口先验四日重复启动，首四日处理墙钟限 10 秒，完整 308 日后再验重复启动，生成 timings.json。该门仅检验本机合成文件读写与账簿接口。audit 使用已签本机匿名原件，核对全部日期。probe 接受与 model-w26 同结构的已签四日匿名 JSON，字段为 coverage、summary.arms、summary.daily、summary.formal_days、allocation.groups，三方重复覆盖不相加。209 键之外或不同字段须另验。接续任务的实际产物与字段尚未签收。
+需要本机可读的三个固定 Git 对象、Python 3.14 和锁定依赖，合成与回归额外使用 pytest。脚本不取数。合成入口先验四日重复启动，首四日处理墙钟限 10 秒，完整 308 日后再验重复启动，生成 timings.json。该门仅检验本机合成文件读写与账簿接口。integrate 使用已签本机匿名原件，核对全部日期。probe 仅接受两版指定生产者提交和已签内容摘要，W26 对应 allocation.groups，W27 对应 decomposition 和独立的入场、退出统计。新增版本须独立验签。
 
 ### 原机按日接入
 

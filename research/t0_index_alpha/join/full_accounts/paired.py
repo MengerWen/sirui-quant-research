@@ -9,7 +9,7 @@ from research.t0_index_alpha.ledger.continuous import Continuous
 
 from research.t0_index_alpha import capacity
 from research.t0_index_alpha.capacity import projection
-from research.t0_index_alpha.ledger import events, run
+from research.t0_index_alpha.ledger import events, run, terminal
 
 from ..obligations import TargetOrders
 from ..reconcile import read, require
@@ -17,7 +17,8 @@ from ..relay_check.__main__ import checkpoint
 from ..score_accounts import bridge
 from .evidence import regime
 
-ARMS = ("off", "D4b", "B0", "new")
+KEYS = {"off": "C", "D4b": "D", "B0": "B", "new": "T"}
+ARMS = tuple(KEYS)
 PAIRS = (("new", "off"), ("new", "D4b"), ("new", "B0"), ("D4b", "off"), ("B0", "off"))
 CAPITAL = 100_000_000
 
@@ -164,15 +165,21 @@ def metrics(m, index_bp):
 
 
 def compare_accounts(
-    flows, source, manifest, available, revision, days, *, on_commit=None
+    flows, source, manifest, available, revision, days, *, root, on_commit=None
 ):
     """A missing arm stops only its own chain. Invalid signatures are never skipped."""
+    previous = {}
+    scope = run.digest(
+        [manifest["ownership_sha256"], manifest["calendar"], manifest["axis"]]
+    )
     blocked = {}
     output = {}
     for day in days:
         d = str(day)
         stamp = manifest["days"][d]
         m = {}
+        marked = {}
+        benchmark = None
         if stamp is None or not stamp.get("prior") or not stamp.get("end"):
             for arm in ARMS:
                 blocked.setdefault(arm, [d, "daily_reference_or_terminal"])
@@ -194,12 +201,67 @@ def compare_accounts(
                 commit = flows[arm].run_day(day, info["start_ns"], pin, drive)
                 if on_commit:
                     on_commit(arm, commit)
-                m[arm] = metrics(commit["metrics"], end()[1])
+                close, index_bp = end()
+                benchmark = {"date": d, "name": "CSI2000", "bp": index_bp}
+                prior = previous.get(arm)
+                packet = active[arm]
+                evidence = {
+                    "date": d,
+                    "arm": KEYS[arm],
+                    "scope": scope,
+                    "close": close,
+                    "predecessor": None
+                    if prior is None
+                    else [prior["date"], prior["pin"]],
+                    "actions": {r["stock"][1]: r.get("action") for r in packet["rows"]},
+                    "limit_up": {
+                        r["stock"][1]: r.get("limit_up") for r in packet["rows"]
+                    },
+                }
+                body = read(root / arm / f"{d}.json", body_sha=commit["sha256"])
+                require(
+                    packet["day"] == d and body["opening_sha256"] == packet["pin"],
+                    "opening key",
+                )
+                row = terminal.mark_day(
+                    d,
+                    {"body": body, "sha256": commit["sha256"]},
+                    commit["sha256"],
+                    evidence,
+                    previous=prior,
+                )
+                if row is None:
+                    blocked[arm] = [d, "terminal_evidence"]
+                    continue
+                marked[KEYS[arm]] = previous[arm] = row
+                m[arm] = metrics(commit["metrics"], index_bp)
         pairs = {
             f"{x}_minus_{y}": bridge(m[x], m[y]) if x in m and y in m else None
             for x, y in PAIRS
         }
+        comparison = terminal.compare_accounts(d, marked, index=benchmark)
+        for arm in ARMS[:-1]:
+            diff = comparison["pairs"]["T-" + KEYS[arm]]
+            pair = pairs["new_minus_" + arm]
+            require(
+                (diff is None and pair is None)
+                or (
+                    diff is not None
+                    and pair is not None
+                    and abs(diff["pnl_gap"] - pair["net_rmb"]) < 1e-6
+                    and abs((diff["fixed_gap_bp"] - pair["fixed_bp"]) * 10000) < 1e-6
+                    and abs(diff["rate_component"] - pair["return_effect_rmb"]) < 1e-6
+                    and abs(diff["opening_component"] - pair["capital_effect_rmb"])
+                    < 1e-6
+                ),
+                "terminal bridge",
+            )
         output[d] = {
+            "terminal": {
+                key: {k: v for k, v in value.items() if k != "pin"}
+                for key, value in marked.items()
+            },
+            "comparison": comparison,
             "regime": regime(d),
             "metrics": m,
             "blocked": dict(blocked),
@@ -281,17 +343,21 @@ def replay(source, sha, root, revision, *, synthetic=False, n=308, on_commit=Non
     def available(day):
         d = str(day)
         common = None
-        active = set()
+        active = {}
         for folder, records in manifests.items():
             rec = records[d]
             if not rec or not rec.get("opening_sha256"):
                 continue
-            active.add(folder)
-            if len(manifests) == 1:
-                continue
             packet = projection.document(
                 folder / "opening" / (d + ".json"), rec["opening_sha256"]
             )
+            active[folder] = {
+                "day": packet["day"],
+                "rows": packet["rows"],
+                "pin": rec["opening_sha256"],
+            }
+            if len(manifests) == 1:
+                continue
             for row in packet["rows"]:
                 row.pop("sellable", None)
             if day != projection.DAYS[0]:
@@ -301,7 +367,7 @@ def replay(source, sha, root, revision, *, synthetic=False, n=308, on_commit=Non
             shared = run.digest([packet, rec["key_sha"], rec["column_sha"]])
             require(common in (None, shared), "opening drift")
             common = shared
-        return {arm for arm, path in folders.items() if path in active}
+        return {arm: active[path] for arm, path in folders.items() if path in active}
 
     rows = compare_accounts(
         flows,
@@ -310,6 +376,7 @@ def replay(source, sha, root, revision, *, synthetic=False, n=308, on_commit=Non
         available,
         revision,
         projection.DAYS[:n],
+        root=root,
         on_commit=on_commit,
     )
     return {

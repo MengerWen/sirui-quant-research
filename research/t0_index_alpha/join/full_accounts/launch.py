@@ -13,8 +13,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 PINS = {
-    "ledger": "60559528348eac4616c9d89c1d15ef3dfa596e02",
-    "capacity": "55b8ce2739e333fd2820f07877f98047f14b30f0",
+    "ledger": "edb2e7685661fd32012823f49bca77d95bba49bd",
+    "capacity": "99af12709eb15693ee0f78d6b39ae312c32e69a7",
+    "base": "332f937e43adeb09565baf8b6bc3c65066eed93d",
 }
 
 
@@ -48,16 +49,20 @@ def install(folder):
         raise ValueError("isolated module drift")
     sys.path[:0] = [
         str(folder),
+        str(folder / prefix),
         str(REPO),
         str(REPO / "因子/algobench/src"),
         str(REPO / "scripts"),
+        str(REPO / "lv2_snapshot_workspace/src"),
     ]
     return files
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=("audit", "probe", "synthetic", "replay"))
+    p.add_argument(
+        "mode", choices=("audit", "integrate", "probe", "synthetic", "replay")
+    )
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--source", type=Path)
     p.add_argument("--sha")
@@ -69,13 +74,14 @@ def main():
     from research.t0_index_alpha.capacity import projection
     from research.t0_index_alpha.join.full_accounts import evidence, paired
     from research.t0_index_alpha.join.relay_check.__main__ import checkpoint
-    from research.t0_index_alpha.ledger import continuous, run
+    from research.t0_index_alpha.ledger import continuous, run, terminal
 
-    for mod in (continuous, projection):
+    for mod in (continuous, projection, terminal):
         if not Path(mod.__file__).resolve().is_relative_to(deps):
             raise ValueError("dependency shadow")
     paths = [
         *HERE.glob("*.py"),
+        HERE / "reproduce.ps1",
         *HERE.parent.glob("*.py"),
         *(HERE.parent / "obligations").glob("*.py"),
         *(HERE.parent / "relay_days").glob("*.py"),
@@ -108,14 +114,20 @@ def main():
         lambda: {"files": sources, "days": list(map(str, projection.DAYS))},
     )
     rev = run.digest(config)
-    if args.mode == "audit":
+    if args.mode == "integrate":
+        from research.t0_index_alpha.join.full_accounts.integration import integrate
+
+        if not args.source:
+            p.error("integration requires signed controls")
+        result = integrate(args.source, PINS, deps)
+    elif args.mode == "audit":
         if args.source is None:
             p.error("audit needs --source pointing to the signed control directory")
         result = evidence.audit(args.source)
     elif args.mode == "probe":
         if args.source is None or not args.sha:
             p.error("probe needs a sealed JSON and --sha")
-        result = evidence.probe(paired.load(args.source, args.sha))
+        result = evidence.probe(paired.load(args.source, args.sha), args.sha)
     elif args.mode == "synthetic":
         from research.t0_index_alpha.join.full_accounts.synthetic import exercise
 

@@ -11,11 +11,32 @@ from launch import install
 def check(root, mp):
     install(root / "deps")
     from research.t0_index_alpha.capacity import projection
-    from research.t0_index_alpha.join.full_accounts.evidence import verify_slice
-    from research.t0_index_alpha.join.full_accounts.paired import ARMS, replay
+    from research.t0_index_alpha.join.full_accounts.evidence import (
+        MODELS,
+        probe,
+        verify_slice,
+    )
+    from research.t0_index_alpha.join.full_accounts.paired import (
+        ARMS,
+        load,
+        replay,
+        unique_stocks,
+    )
     from research.t0_index_alpha.join.full_accounts.synthetic import generate
-    from research.t0_index_alpha.ledger import run
+    from research.t0_index_alpha.ledger import run, terminal
 
+    with pytest.raises(ValueError, match="unrecognized"):
+        probe({"wave": 27, "revision": MODELS[26][0]}, MODELS[27][1])
+    with pytest.raises(ValueError, match="unrecognized"):
+        probe({"wave": 26, "revision": MODELS[26][0]}, MODELS[27][1])
+    duplicate = root / "duplicate.json"
+    duplicate.write_bytes(b'{"T":1,"T":2}')
+    with pytest.raises(ValueError):
+        load(duplicate, projection.sha(duplicate.read_bytes()))
+    with pytest.raises(ValueError, match="security key"):
+        unique_stocks(
+            projection.DAYS[0], [["XSHE", "000001", 2], ["XSHE", "000001", 3]]
+        )
     src = root / "input"
     pin = generate(src, mp, n=4)
 
@@ -48,6 +69,48 @@ def check(root, mp):
     raw = index.read_bytes()
     first, second = list(map(str, projection.DAYS[:2]))
 
+    assert a["terminal"]["T"]["sell_qty"] == 200
+    assert a["terminal"]["T"]["required_reserve"] == pytest.approx(2200.198)
+    assert b["terminal"]["T"]["sell_qty"] == 0
+    assert a["comparison"]["arms"]["C"]["relative_bp"] == -1
+    assert b["comparison"]["arms"]["T"]["relative_bp"] is None
+    for day in (a, b, c, d):
+        for account in day["terminal"].values():
+            assert account["t_net"] == pytest.approx(
+                account["realized"] + account["open_change"]
+            )
+    # Independent close evidence can be missing even when the ledger has a mark.
+    signed = json.loads((root / "a" / "new" / f"{first}.json").read_bytes())
+    evidence = {
+        "date": first,
+        "arm": "T",
+        "scope": "test",
+        "predecessor": None,
+        "actions": {"000001": "none"},
+        "limit_up": {"000001": 11},
+    }
+    assert terminal.mark_day(first, signed, signed["sha256"], evidence) is None
+    evidence["close"] = {"000001": 10}
+    assert (
+        terminal.mark_day(first, signed, signed["sha256"], evidence)["sell_qty"] == 200
+    )
+    with pytest.raises(ValueError):
+        terminal.mark_day(first, signed, "0" * 64, evidence)
+    doc = json.loads(raw)
+    doc["days"][second]["end"] = None
+    index.write_bytes(run.encode(doc))
+    incomplete = invoke("no_end", projection.sha(index.read_bytes()))
+    assert incomplete["days"][first] == a
+    assert all(
+        not r["metrics"] and all(x is None for x in r["comparison"]["pairs"].values())
+        for day, r in incomplete["days"].items()
+        if day != first
+    )
+    assert (
+        incomplete["groups"]["all"]["pairs"]["new_minus_off"]["mean_fixed_bp"] is None
+    )
+    index.write_bytes(raw)
+
     def mutate(callback, folder="new/pre", field="pre", arm="new"):
         path = src / folder / f"{first}.json"
         if not hasattr(mutate, "cache"):
@@ -75,6 +138,8 @@ def check(root, mp):
     assert hole["groups"]["all"]["pairs"]["new_minus_D4b"]["mean_fixed_bp"] is None
     assert hole["groups"]["all"]["pairs"]["new_minus_B0"]["covered"] == 4
     assert hole["days"][second]["pairs"]["new_minus_D4b"] is None
+    comparisons = hole["days"][second]["comparison"]["pairs"]
+    assert comparisons["T-D"] is None and comparisons["T-C"] and comparisons["T-B"]
     with pytest.raises(ValueError, match="external digest"):
         invoke("drift")
     for n, clock in enumerate([0, 99999999999999]):
@@ -104,6 +169,25 @@ def check(root, mp):
     with pytest.raises(ValueError, match="overstated"):
         verify_slice({"account_net": 0, "totals": {}}, {})
     mutate(lambda o: None, "end", "end", None)
+    # A corporate action during an outstanding repurchase needs settlement proof.
+    opening = src / "shared" / "opening" / f"{second}.json"
+    capacity = src / "shared" / "manifest.json"
+    old_open, old_meta = opening.read_bytes(), capacity.read_bytes()
+    action = json.loads(old_open)
+    action["rows"][0]["action"] = "split"
+    opening.write_bytes(run.encode(action))
+    meta = json.loads(old_meta)
+    meta["days"][second]["opening_sha256"] = projection.sha(opening.read_bytes())
+    capacity.write_bytes(run.encode(meta))
+    doc = json.loads(raw)
+    doc["capacity_sha256"] = projection.sha(capacity.read_bytes())
+    index.write_bytes(run.encode(doc))
+    with pytest.raises(ValueError, match="action"):
+        invoke("action", projection.sha(index.read_bytes()))
+    assert not (root / "action" / "new" / f"{second}.json").exists()
+    opening.write_bytes(old_open)
+    capacity.write_bytes(old_meta)
+    index.write_bytes(raw)
     # Separate signed opening packets must agree on the underlying market.
     import shutil
 
