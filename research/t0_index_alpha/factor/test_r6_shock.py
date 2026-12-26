@@ -134,3 +134,12 @@ def test_identical_visible_totals_allow_exit_selection():
     ]
     assert sum(side == "sell" for side, _ in expanded) == 2
     assert sum(side == "sell" for side, _ in emitted) == 1
+
+
+def test_gate_seals_summary_and_binds_daily_context():
+    gate = {"pins": {"calendar": "c", "weight_pins": "w"}}
+    summary = {"pins": dict(gate["pins"], gate_sha=audit.PINS["gate.json"])}
+    assert audit.gate_context(summary, gate) == gate["pins"]
+    for field in ("calendar", "weight_pins", "gate_sha"):
+        with pytest.raises(ValueError):
+            audit.gate_context({"pins": {**summary["pins"], field: "x"}}, gate)

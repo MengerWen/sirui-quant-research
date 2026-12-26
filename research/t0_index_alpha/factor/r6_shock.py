@@ -21,6 +21,7 @@ REVISIONS = {
     "code": "4e3ce11cc879919762f9009cc6c8b2a767452817",
 }
 PINS = {
+    "gate.json": "b489f09aeb51f2d887780f929a6ab6919f28d3762239a9fa0584c9a26442d1f5",
     "wenjie_idio_wakeup_ex0930.json": "a5b5daf2a4fe1f9431e23c704c9ce2e9efc4b58c7056d02aa5eef4b8bbeb5b1e",
     "wenjie_strict_causal_v4.json": "6137a92ae3a9970185fdd7033896b4334a86c33e76aac7350746887c13525d39",
     "wenjie_empirical.json": "4e706e40b343875e7dad7044ec5103b098fa4d268cd7129bd7950cedcd5cfa53",
@@ -294,11 +295,20 @@ def summarize(days, records, metadata):
     }
 
 
+def gate_context(summary, gate):
+    check(
+        summary["pins"] == dict(gate["pins"], gate_sha=PINS["gate.json"]), "gate chain"
+    )
+    return gate["pins"]
+
+
 def bind_days(stress, run, summary):
     prior = stress.weights.projection.PREV
     check(len(prior) == 308 and max(prior) <= date(2025, 9, 30), "development")
     old, signed = stress.history()
-    pins = summary["pins"]
+    pins = gate_context(
+        summary, stress.read(JOIN / "results" / "gate.json", PINS["gate.json"])
+    )
     check(
         pins["revisions"] == REVISIONS
         and pins["weight_pins"]
