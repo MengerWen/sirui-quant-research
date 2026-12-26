@@ -14,6 +14,7 @@ from ..relay_check.__main__ import PINS, checkpoint
 from . import demand, sealed, weights
 
 ROOT = Path("/tmp/wenjie-t0ia-join-w16")
+OUTPUT = ROOT / "results"
 SEALS = {
     "controller": "7657e651e207972dec94b8d053efd890fa5f4b93ba9bb643dea2d9fbcea83578",
     "join": "d4fb12b5400062f283a969a43e93ef2eebb339b1ea27e38e44a8e3f3ef42d8f0",
@@ -122,10 +123,12 @@ def summarize(days):
 def reduce(pins, full, previous=None):
     t = perf_counter()
     tables, coverage = weights.archive()
+    if full:
+        require(coverage == previous["coverage"], "source availability changed")
     days = sealed.collect()
     inputs = perf_counter() - t
     history = previous["history"] if full else sealed.verify_history(days)
-    folder = ROOT / "daily"
+    folder = OUTPUT / "daily"
     folder.mkdir(exist_ok=True)
     results = {}
     start = perf_counter()
@@ -179,7 +182,8 @@ def main():
     p.add_argument("--gate-sha")
     args = p.parse_args()
     pins = identity()
-    gate = ROOT / "gate.json"
+    OUTPUT.mkdir(exist_ok=True)
+    gate = OUTPUT / "gate.json"
     if args.phase == "gate":
         checkpoint(gate, pins, lambda: reduce(pins, False))
         return
@@ -187,7 +191,7 @@ def main():
     old = read(gate, args.gate_sha)
     require(old["pins"] == pins, "changed input")
     checkpoint(
-        ROOT / "summary.json",
+        OUTPUT / "summary.json",
         dict(pins, gate_sha=args.gate_sha),
         lambda: reduce(pins, True, old["result"]),
     )

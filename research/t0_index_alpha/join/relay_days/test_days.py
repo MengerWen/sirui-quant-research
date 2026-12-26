@@ -7,7 +7,7 @@ import pytest
 from ..relay_check.demand import Idea
 from .__main__ import checkpoint, summarize
 from .demand import BUDGET, CUT, PM, estimate, first, reduce_day
-from .weights import projection, table
+from .weights import SDK, projection, sdk_root, table
 
 DAY = date(2024, 9, 30)
 CODE = "000001"
@@ -86,3 +86,14 @@ def test_zero_calendar_restart(tmp_path):
     agg = summarize({str(DAY): doc})["afternoon"]
     assert agg["signals"]["zero_signal_days"] == 1
     assert agg["sources"]["sdk"]["counts"]["zero_modelled"] == 1
+
+
+def test_signed_sdk_partitions():
+    for key in SDK:
+        expected = "w8" if key.startswith("2024-09-") else "w7"
+        assert (
+            sdk_root(date.fromisoformat(key)).parent.name
+            == "wenjie-t0ia-capacity-" + expected
+        )
+    with pytest.raises(ValueError, match="calendar"):
+        sdk_root(DAY)

@@ -146,6 +146,13 @@ def table(key, rows, n):
     return values
 
 
+def sdk_root(day):
+    key = day.isoformat()
+    require(key in SDK and key in (*ds.SEPTEMBER, *ds.JUNE), "SDK calendar")
+    wave = 8 if key in ds.SEPTEMBER else 7
+    return Path(f"/tmp/wenjie-t0ia-capacity-w{wave}/cache")
+
+
 def archive():
     require(
         projection.CALENDAR == CALENDAR and set(COUNTS) == set(ds._EVENT_BLOBS),
@@ -232,8 +239,7 @@ def archive():
         missing.append("seed")
     for key, pin in SDK.items():
         day = PRIOR[key]
-        w = 8 if day in ds.SEPTEMBER else 7
-        root = Path(f"/tmp/wenjie-t0ia-capacity-w{w}/cache")
+        root = sdk_root(day)
         path = root / ds.INDEX / key / f"weights.{pin}.json"
         if not path.exists():
             missing.append("sdk/" + key)
