@@ -188,6 +188,19 @@ struct Tape {
     }
 };
 
+// Price and size arithmetic only. Order eligibility is checked by the caller.
+inline void sweep_levels(Leg& out,int side,const Ladder& original,Ladder& left) {
+    for (size_t i = 0; i < left.size() && out.shares < out.requested; ++i) {
+        if (!valid(original[i])) break;
+        if (i && (side ? original[i].price >= original[i-1].price
+                       : original[i].price <= original[i-1].price)) break;
+        auto& level = left[i];
+        I take = std::min(out.requested - out.shares, level.qty / scale);
+        if (take) out.add(take, level.price / 10000, side, out.r);
+        level.qty -= take * scale;
+    }
+}
+
 struct Account {
     const Tape& tape;
     std::map<std::pair<size_t,int>, Ladder> depth;
@@ -229,15 +242,7 @@ struct Account {
         out.price = original[0].price / 10000;
         if (!post) {
             auto& left = depth.try_emplace({k,side}, original).first->second;
-            for (size_t i = 0; i < left.size() && out.shares < q.shares; ++i) {
-                if (!valid(original[i])) break;
-                if (i && (side ? original[i].price >= original[i-1].price
-                               : original[i].price <= original[i-1].price)) break;
-                auto& level = left[i];
-                I take = std::min(q.shares - out.shares, level.qty / scale);
-                if (take) out.add(take, level.price / 10000, side, book.r);
-                level.qty -= take * scale;
-            }
+            sweep_levels(out,side,original,left);
             return out;
         }
         out.final_ns = std::min(book.r + latency, end_of_session(q.decision)) + ack_delay;
