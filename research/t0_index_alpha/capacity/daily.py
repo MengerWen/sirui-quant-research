@@ -7,12 +7,12 @@ from hashlib import sha256
 from pathlib import Path
 
 from . import _CHANGE, _OLD, _digest, _stamp
-from .day_source import INDEX, RQSource, commit_bytes, encode, read_day
-from .quality import _match, _members, roster_check
+from .day_source import INDEX, JUNE, RQSource, commit_bytes, encode, read_day
+from .quality import _match, _members, june_zero_check, roster_check
 
 WINDOWS = {
     "rename": ("2025-02-13", "2025-02-14", "2025-02-17", "2025-02-18"),
-    "june": ("2025-06-12", "2025-06-13", "2025-06-16", "2025-06-17"),
+    "june": JUNE,
     "december": ("2024-12-12", "2024-12-13", "2024-12-16", "2024-12-17"),
 }
 CUTOFF_NS = 33900 * 10**9 - 1
@@ -110,6 +110,9 @@ def _lineage(doc):
                 "weight_unit_basis",
                 "unit_proof_sha256",
                 "response_shape",
+                "sdk_source_sha256",
+                "sdk_connection_sha256",
+                "rate",
                 "request_start",
                 "request_end",
                 "response_date",
@@ -278,9 +281,13 @@ def publish_window(window, mode, output, cache=None, rate=625_000):
         cache = output / "fixtures"
         fetch = _synthetic
     elif mode in ("offline", "rq") and cache is not None:
+        if mode == "rq" and window != "june":
+            raise ValueError("实取仅限六月四个单日")
         fetch = RQSource(cache, rate) if mode == "rq" else None
     else:
         raise ValueError("需要指定数据源及单日目录")
+
+    weights = {}
 
     def load(day, kind):
         item = read_day(cache, day, kind, fetch, archive=mode != "synthetic")
@@ -290,9 +297,19 @@ def publish_window(window, mode, output, cache=None, rate=625_000):
             raise ValueError("合成与真实来源混用")
         if item and mode == "synthetic":
             item.pop("path", None)
+        if kind == "weights" and window == "june":
+            weights[day.isoformat()] = item
         return item
 
     report = run_window(window, load)
+    if window == "june":
+        report["june16"] = june_zero_check(weights)
+    if mode == "rq":
+        for source in report["sources"]:
+            for kind in ("members", "weights"):
+                reason = fetch.reasons.get((source["date"], kind))
+                if reason:
+                    source[kind]["reason"] = reason
     report["mode"] = mode
     if mode != "synthetic":
         import platform
@@ -337,6 +354,8 @@ def anonymous(report):
             "candidate_open_ns",
         )
     }
+    if "june16" in report:
+        result["june16"] = report["june16"]
     result["sources"] = []
     for source in report["sources"]:
         row = {k: source[k] for k in ("date", "daily_check", "roster_check")}
@@ -348,6 +367,9 @@ def anonymous(report):
                     "rows",
                     "sha256",
                     "blob",
+                    "sdk_source_sha256",
+                    "sdk_connection_sha256",
+                    "rate",
                     "request_start",
                     "request_end",
                     "response_date",
@@ -364,6 +386,8 @@ def anonymous(report):
                     "retrieved_utc",
                 )
             }
+            if "reason" in meta:
+                summary["reason"] = meta["reason"]
             summary["api"] = (
                 meta.get("provider")
                 if meta.get("provider")
