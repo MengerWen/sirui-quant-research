@@ -122,7 +122,9 @@ def begin(s, day):
         book._open_legs[key] = leg
         book._active_locks.add((leg.code, leg.side))
         if leg.side == "buy":
-            book.reserved_buy_first_exit_shares[leg.code] = leg.reserved_exit_shares
+            book.reserved_buy_first_exit_shares[leg.code] = (
+                book.reserved_buy_first_exit_shares.get(leg.code, 0) + leg.reserved_exit_shares
+            )
     if s["date"]:
         book.end_of_day_rollover(
             day.date,
