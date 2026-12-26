@@ -5,12 +5,15 @@
 namespace {
 using namespace execution;
 
+using Rejected = std::set<std::pair<I, I>>;
+
 struct Symbol {
+    Rejected rejected;
     Tape tape;
     std::map<I, Account> accounts;
 
-    Symbol(std::vector<Snapshot> books, bool shanghai)
-        : tape(std::move(books), {}, shanghai) {}
+    Symbol(std::vector<Snapshot> books, bool shanghai, Rejected bad)
+        : rejected(std::move(bad)), tape(std::move(books), {}, shanghai) {}
 };
 
 // Account::execute has no price argument. Keep its original ladder intact for
@@ -26,6 +29,7 @@ struct LimitMask {
         const auto& levels = tape.books[k].levels[q.side];
         left = &account.depth.try_emplace({k, q.side}, levels).first->second;
         for (size_t j = 0; j < levels.size(); ++j) {
+            if (!valid(levels[j])) break;
             const auto price = levels[j].price;
             if (q.side ? price < limit * 10000 : price > limit * 10000) {
                 held[j] = (*left)[j].qty;
@@ -40,10 +44,15 @@ struct LimitMask {
     }
 };
 
-Snapshot read_book() {
+Snapshot read_book(Rejected& rejected) {
     using std::cin;
     Snapshot b{};
-    cin >> b.e >> b.r >> b.official;
+    bool available{};
+    require(bool(cin >> b.e >> b.r >> b.official >> available), "book header");
+    if (!available) {
+        rejected.emplace(b.e, b.r);
+        return b;
+    }
     for (int side : {0, 1}) {
         I total{};
         cin >> total;
@@ -52,7 +61,8 @@ Snapshot read_book() {
         for (auto& level : b.levels[side]) {
             I cents{}, qty{};
             cin >> cents >> qty;
-            require(cents > 0 && cents <= 10000000 && qty > 0 && qty <= INT64_MAX / scale,
+            require((cents == 0 && qty == 0) ||
+                    (cents > 0 && cents <= 10000000 && qty > 0 && qty <= INT64_MAX / scale),
                     "level units");
             level = {cents * 10000, qty * scale};
         }
@@ -84,8 +94,10 @@ void serve() {
             require(n >= 0 && stock.size() == 10 && (stock.starts_with("XSHG") ||
                     stock.starts_with("XSHE")), "stock key");
             std::vector<Snapshot> books;
-            for (I j = 0; j < n; ++j) books.push_back(read_book());
-            require(symbols.try_emplace(stock, std::move(books), stock.starts_with("XSHG")).second,
+            Rejected rejected;
+            for (I j = 0; j < n; ++j) books.push_back(read_book(rejected));
+            require(symbols.try_emplace(stock, std::move(books), stock.starts_with("XSHG"),
+                                        std::move(rejected)).second,
                     "duplicate tape");
             cout << "ready" << std::endl;
             continue;
@@ -104,6 +116,10 @@ void serve() {
         q.id = static_cast<I>(ids.size());
         LimitMask mask(account, q, limit);
         auto result = account.execute(q, false);
+        if (symbol.rejected.contains({result.e, result.r})) {
+            require(result.fills.empty(), "invalid depth consumed");
+            result.reason = "invalid_depth";
+        }
         if (result.reason == "depth_exhausted" &&
             std::any_of(mask.held.begin(), mask.held.end(), [](I n) { return n > 0; }))
             result.reason = "limit_price";

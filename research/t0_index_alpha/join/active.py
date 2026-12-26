@@ -29,6 +29,10 @@ WSL = ("wsl.exe", "-d", "sirui-dev-debian12", "--exec") if os.name == "nt" else 
 Levels = tuple[tuple[int, int], ...]
 
 
+class InvalidDepth(ValueError):
+    """The selected frame cannot support a price/quantity claim."""
+
+
 @dataclass(frozen=True)
 class Book:
     date: str
@@ -51,25 +55,42 @@ class Book:
             )
         ):
             raise ValueError("book partition or clock")
-        fields = [self.event_ns, self.received_ns, int(self.official)]
+        fields = [self.event_ns, self.received_ns, int(self.official), 1]
+        maximum = (2**63 - 1) // 1_000_000
         for levels, total in ((self.asks, self.ask_total), (self.bids, self.bid_total)):
             if (
-                len(levels) != 10
+                not isinstance(levels, (tuple, list))
+                or len(levels) > 10
                 or type(total) is not int
-                or not 0 <= total <= (2**63 - 1) // 1_000_000
+                or not 0 <= total <= maximum
             ):
-                raise ValueError("ten levels and independent totals required")
+                raise InvalidDepth("depth or total")
             fields.append(total)
-            for cents, qty in levels:
+            for level in levels:
+                if not isinstance(level, (tuple, list)) or len(level) != 2:
+                    raise InvalidDepth("price and quantity pair")
+                cents, qty = level
                 if not (
                     type(cents) is int
-                    and 0 < cents <= 10_000_000
                     and type(qty) is int
-                    and 0 < qty <= (2**63 - 1) // 1_000_000
+                    and (
+                        (cents == qty == 0)
+                        or (0 < cents <= 10_000_000 and 0 < qty <= maximum)
+                    )
                 ):
-                    raise ValueError("price in cents and quantity in shares")
+                    raise InvalidDepth("expected positive price and quantity or (0,0)")
                 fields.extend((cents, qty))
+            # Preserve internal holes. Only omitted trailing levels are empty.
+            fields.extend([0, 0] * (10 - len(levels)))
         return " ".join(map(str, fields))
+
+    def stream_row(self, key):
+        try:
+            return self.wire(key)
+        except InvalidDepth:
+            # Keep the timestamp in the native stream. Reject a corrupt frame
+            # when selected, without skipping forward to a more favorable one.
+            return f"{self.event_ns} {self.received_ns} {int(self.official)} 0"
 
 
 @dataclass(frozen=True)
@@ -132,6 +153,8 @@ def decode(line, i, prefix, limit):
         )
     ):
         raise ValueError("native fill totals, limit or clocks")
+    if reason == "invalid_depth":
+        raise InvalidDepth(f"malformed selected book at receipt {r}")
     return ActiveTape(
         i.date,
         i.code,
@@ -206,7 +229,7 @@ class Active:
         stock = i.exchange + i.code
         if stock not in self.loaded:
             key = (i.date, i.exchange, i.code)
-            rows = [b.wire(key) for b in self.load(*key)]
+            rows = [b.stream_row(key) for b in self.load(*key)]
             if w._send("\n".join([f"load {stock} {len(rows)}", *rows])) != "ready":
                 raise RuntimeError("tape load")
             self.loaded.add(stock)

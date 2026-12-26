@@ -125,6 +125,9 @@ class AccountDay:
         if self.day.actions:
             # Share conversions precede any intraday receipt.
             self.held = dict(account.begin(state, self.day).t0_settled_shares)
+        # The full-balance exception uses settled shares including reservations.
+        # Intraday buys are T+1 and cannot increase this balance.
+        self.confirmed_old = self.held.copy()
         self.legs = {
             key: (leg["open_date"], leg["code"], leg["side"])
             for key, leg in state["legs"].items()
@@ -152,6 +155,10 @@ class AccountDay:
             else:
                 signed = update["qty"] if order.side == "buy" else -update["qty"]
                 self.held[order.code] = self.held.get(order.code, 0) + signed
+                if order.side == "sell":
+                    self.confirmed_old[order.code] -= update["qty"]
+                    if self.confirmed_old[order.code] < 0:
+                        raise ArithmeticError("negative confirmed old shares")
         # An opening remainder can still fill after a partial exit. Retain its
         # provenance until both child orders are terminal and the leg is flat.
         for key in changed & self.legs.keys():
@@ -228,6 +235,40 @@ class AccountDay:
                     }
                 )
                 continue
+            # The queue has reserved this leg's cover. Its uncommitted "old"
+            # excludes that cover and cannot be used for the full-balance test.
+            balance = self.confirmed_old.get(code, 0)
+            legal = events.legal_close_quantity(
+                market=exchange,
+                board=events.relay.infer_board(code),
+                side=side,
+                filled_shares=view["closable"],
+                sellable_shares=balance,
+            )
+            if legal.residual_shares:
+                reason = "lot"
+                if legal.close_shares == legal.order_cap_shares:
+                    reason = "order_cap"
+                elif side == "sell" and legal.close_shares == balance:
+                    reason = "insufficient_old_shares"
+                self.audit.append(
+                    {
+                        "kind": kind,
+                        "leg_id": leg_id,
+                        "code": code,
+                        "side": side,
+                        "decision_ns": ns,
+                        "closable": view["closable"],
+                        "sellable_shares": balance,
+                        "reject": reason,
+                        "close_shares": legal.close_shares,
+                        "residual_shares": legal.residual_shares,
+                        "order_cap_shares": legal.order_cap_shares,
+                        "legal_rule_note": legal.legal_rule_note,
+                    }
+                )
+            if not legal.close_shares:
+                continue
             fold, mature, source = self.proofs[leg_id]
             oid = digest([self.day.date, ns, leg_id, kind])
             i = events.Intent(
@@ -241,7 +282,7 @@ class AccountDay:
                 oid,
                 leg_id,
                 kind,
-                view["closable"],
+                legal.close_shares,
                 q.limit(side) / 100,
                 q.mark_fen / 100,
                 q.received_ns,
