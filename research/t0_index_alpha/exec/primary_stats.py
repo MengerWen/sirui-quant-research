@@ -23,6 +23,15 @@ DIMS = tuple(
 )
 
 
+def gate_body(document):
+    body = document["body"]
+    require(
+        fingerprint(body) == document["sha256"] and isinstance(body, dict),
+        "gate signature",
+    )
+    return body
+
+
 def proxy(day, gate):
     first, post = gate["chain"][day]
     require(first == PINS[day], "join")
@@ -140,7 +149,7 @@ def summarize(pin, seals, totals, timing, verify):
     from .primary_run import GATE, OLD, ROOT, old_day
 
     plan = checked(ROOT / "plan.json", pin)
-    gate = checked(JOIN.parent / "gate.json", GATE)
+    gate = gate_body(checked(JOIN.parent / "gate.json", GATE))
     require(
         gate["days"] == list(DAYS)
         and gate["protocol"] == PROTOCOL
@@ -224,3 +233,51 @@ def summarize(pin, seals, totals, timing, verify):
         },
         verify,
     )
+
+
+def offline():
+    """Reconcile the externally pinned daily receipts with no dispatch capability."""
+    import sys
+    from pathlib import Path
+
+    from .primary_run import ROOT, guard, run_day
+    from .seal import digest
+
+    stage, producer, pin, admission, *args = sys.argv[1:]
+    require(
+        stage in ("audit", "repeat")
+        and len(args) == 4 + int(stage == "repeat")
+        and "exec-w26" in Path("/proc/self/cgroup").read_text()
+        and Path.cwd() == ROOT / "repo",
+        "audit",
+    )
+    plan = checked(ROOT / "plan.json", pin)
+    reg = checked(ROOT / "registration.json", plan["registration"])
+    require(
+        reg["revision"] == producer
+        and checked(ROOT / "admission.json", admission)["passed"] is True,
+        "producer",
+    )
+    for f, h in reg["scripts"].items():
+        if f not in ("primary_stats.py", "test_primary.py", "2026-12-27-primary.md"):
+            require(digest(Path(__file__).with_name(f)) == h, "source")
+    for stage_name in ("register", "precheck"):
+        guard(stage_name, producer)
+    timing = {k: guard(k, producer) for k in ("gate", "check", "day1", "day2", "day3")}
+    totals = Counter()
+    seals = args[:4]
+    for day, h in zip(DAYS, seals, strict=True):
+        z = checked(ROOT / day / "daily.json", h)
+        require(z["plan"] == pin and run_day(day, pin, totals, True) == h, "sealed day")
+        totals.update(z["pages"])
+    require(
+        totals["reuse"] == 74
+        and totals["attempts"] == totals["complete"] == plan["counts"]["pages"] - 74,
+        "coverage",
+    )
+    h = summarize(pin, seals, totals, timing, stage == "repeat")
+    require(stage == "audit" or h == args[-1], "receipt")
+
+
+if __name__ == "__main__":
+    offline()

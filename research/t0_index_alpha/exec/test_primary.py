@@ -192,3 +192,11 @@ class Primary(TestCase):
             rows[0], rows[1] = rows[1], rows[0]
             with self.assertRaises(ValueError):
                 stats.proxy(DAY, gate)
+
+    def test_signed_gate(self):
+        body = {"days": list(job.DAYS)}
+        doc = {"body": body, "sha256": job.fingerprint(body)}
+        self.assertEqual(stats.gate_body(doc), body)
+        doc["body"]["days"].pop()
+        with self.assertRaises(ValueError):
+            stats.gate_body(doc)
