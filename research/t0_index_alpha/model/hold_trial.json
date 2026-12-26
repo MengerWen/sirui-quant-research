@@ -1,0 +1,53 @@
+{
+  "version": "xshe-frozen-overlap-1",
+  "assignment": 2225,
+  "signature": "049d95eaa5ad9fd44a20f5495b933e5ae7e27487302a0cd1709ec6a2aaccbf9d",
+  "base": "8f6b82f5fde10aa44dc638a0c9063e8bfc87e02d",
+  "proof34": "cb1c0f414a9cef3f321f4b60d0b76655e76e39d013440462c54360b98097521a",
+  "receipt34": "8b43ff0e2a5e038d47c686e35cdaff46c8ee8492094138108f1b51246e1fe0bb",
+  "registration29": "4402bbd5c106593416f6201a6102f74f2e87f075e7be04dbb1cf2561f7bff172",
+  "reused": [
+    "keep_orders.from_intent+compose",
+    "lag_host.read_orders",
+    "inventory_rank.values",
+    "W29 day.identity binds W23 content before shards._day_table",
+    "evidence.windows",
+    "cost_bridge.immutable"
+  ],
+  "trial": "W34 allocation unchanged, no new model, selection or execution",
+  "days": "keep_trial.bundle registration.days, original gate, all 308 calendar rows retained",
+  "groups": "both pools x 255/300w x R/T/TR absolute/relative x market2/fill",
+  "versions": [
+    "3.14.4",
+    "2.4.6",
+    "2.3.3",
+    "25.0.0"
+  ],
+  "workers": 1,
+  "threads": 1,
+  "memory": "streaming_bounded, all orders and all rows per day",
+  "outputs": [
+    "orders",
+    "days",
+    "done",
+    "anonymous.json.gz",
+    "full.json"
+  ],
+  "sequence": [
+    "register",
+    "gate",
+    "gate",
+    "full",
+    "verify"
+  ],
+  "local": ".local/w35",
+  "amount": "CNY principal before fee. own and min(A,head,D4b,B0) across both boards, no recycling",
+  "period": "first154/last154, 99/10, all 109, top five absolute days, leave-one-out",
+  "limits": [
+    "independent days only",
+    "unknown partial limit substitutions",
+    "old same-day filtering",
+    "clock and inventory unverified",
+    "no fills or terminal values"
+  ]
+}
