@@ -115,3 +115,29 @@ python -B -m research.t0_index_alpha.model.marked --value "$manifest_sha256"
 第二条命令的参数取自第一条输出的 reference_sha256。根目录固定为 `/tmp/wangly-t0ia-model-w8`，原价片在 `anchors/raw/reference`，每日冻结、反事实计数、估值和汇总在 `output`。重复执行先验签，缓存完整时不查询。
 
 `net_bp` 按实际开仓额归一，`yuan_per_request` 的分母含未开申请。余股比例分别以买入股数、开仓笔数和事前申请数为分母。各 delta 字段是相对同日同板同目标全交集的差，八格偏离按总体标准差及逐格减均值报告。9 月 30 日与前三日另列。原标签窗口与 11:20 卖出定义不同，缺实收及盘前名单凭证。四日旧代码口径仅供隔离核账，不评价模型优劣。
+
+### score-v1 深市四日早盘分数
+
+| 函数 | 复用与边界 |
+|---|---|
+| base@9e8a3b99e 的 sources.Reader.footer、intervals、Reader.signed、PINS | 原 Reader.scores 和 gate.adapt 固定在另一组日期。沿用原网关先验全部行组开发期，再验原件摘要，Arrow 只投影本单四日的日期、代码和分数。validation 绑定 D4b。 |
+| cached.predictions、roster、freeze、membership 和 marked.alias_check、valid_codes | 复核原折、名册和两代冻结摘要。保留全名册的缺分，按日期排除错期身份。仅取相对目标，不读取成交或收盘。 |
+| 305adb265 的 prepare_scores.native、sim.cpp ranks、panel.hpp tails 与 base.gate.select | 有旧成分与前收签收的重合日按旧场内池复核原生 C++ 排序。四日另在有效分数名单核对全深市顺序和向上取整。日板共同池独立计算，不能从名册推断历史持仓。 |
+| base.gate.immutable、scripts.t0_stage0_contracts.encode、factor.prior_probes._pinned | 只发布确定字节。重入按外部摘要复用四日旧分数投影，逐日验签，不访问网关。 |
+
+09:35:05 是共同执行接口时刻。旧档仅有早盘通道，旧适配器标注 09:35:00，缺逐行实收、特征就绪、折与标签成熟证明。344 列原始输入缺逐股实收与可用证明。所有 ready_ns 留空，日片仅用于历史诊断。关 T 由账簿独立关闭交易，B0 仅作额外对照。
+
+
+复验时将只读 base@9e8a3b99e、capacity@121634881、factor@fd98625d0 各自的
+`research/t0_index_alpha` 加到 PYTHONPATH。沿用上节服务环境、单锁守护和单线程配置。
+以下命令为守护内负载。首跑在独立目录执行，核对返回的 summary 摘要及其中 projection_sha256 后重入。
+
+```bash
+r=/tmp/wangly-t0ia-model-w9
+python -B -m research.t0_index_alpha.model.scores --output "$r/output"
+python -B -m research.t0_index_alpha.model.scores --output "$r/output" --projection-sha256 "$projection_sha256"
+```
+
+只外传 output/summary.json 和资源回执。逐股日片位于 output/YYYY-MM-DD.json。
+paired 仅含 D 与 T 都有分数的代码，缺共同池为 null。native 按各臂自身的有限预测统计。
+controls_on_common 在主比较交集内逐臂保留有分数的对照，all_five 给出全臂同时有分数的个数。
