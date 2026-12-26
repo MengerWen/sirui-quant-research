@@ -12,7 +12,13 @@ from research.t0_eval_fixture.dev_catalog import (
     DEV_MIN_DATE,
     validate_iso_date,
 )
-from research.t0_modular.contracts import MINUTE_NS, OOF_START_DATE, BoardId, Side
+from research.t0_modular.contracts import (
+    MINUTE_NS,
+    OOF_START_DATE,
+    OPENING_ANCHOR_SLOT_V5_NS,
+    BoardId,
+    Side,
+)
 from research.t0_modular.m2_pure_prediction import fit_group_weighted_ridge_multi
 from research.t0_wave3_synth.split_regime_lgbm import _make_lgb_params
 from research.t0_wave4_joint_oof.decay_curve_engine import _standardize_core_keep_nan
@@ -73,7 +79,7 @@ def _predict(core, val, test, features, threads):
     return result, {"params": params, "offsets": offsets, "rounds": 60, "alpha": 40, "tree_weight": 0.5}
 
 
-def _check_panel(frame, days, features):
+def _check_panel(frame, days, features, diagnostic):
     if (
         not features
         or len(set(features)) != len(features)
@@ -105,13 +111,14 @@ def _check_panel(frame, days, features):
     if (
         not in_session.all()
         or (frame.event_id.eq("open") & t.ne(OPEN_NS)).any()
+        or (frame.event_id.eq("open_093505") & t.ne(OPENING_ANCHOR_SLOT_V5_NS)).any()
         or frame.source_received_ns.lt(0).any()
         or (frame.source_received_ns > frame.feature_available_ns).any()
         or (frame.feature_available_ns > t).any()
     ):
         raise ValueError("时钟越界或未来特征")
     return (
-        frame[CLOCK].notna().all(axis=1)
+        (frame[CLOCK].isna().all(axis=1) if diagnostic else frame[CLOCK].notna().all(axis=1))
         & np.isfinite(frame.sigma_bp)
         & frame.sigma_bp.gt(0)
         & np.isfinite(frame[features]).any(axis=1)
@@ -135,10 +142,15 @@ def _history(part, start, end, calendar):
         info.update(
             first=eligible.date.min(), last=eligible.date.max(), mature_max=eligible.mature_date.max()
         )
+        if "mature_ns" in eligible:
+            latest = eligible.loc[eligible.mature_date.eq(info["mature_max"]), "mature_ns"].max()
+            info["mature_ns"] = int(latest) if pd.notna(latest) else None
+            info["label_start_ns"] = int(eligible.label_start_ns.min())
+            info["label_end_ns"] = int(eligible.label_end_ns.max())
     return eligible, info
 
 
-def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1):
+def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, diagnostic=False):
     """接收一折的事前行及历史已实现双目标，返回长表与分层审计。"""
     calendar = list(days)
     windows = list(folds(calendar))
@@ -154,8 +166,9 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1):
     a, b, c, d = windows[fold_id]
     features = list(features)
     frame = frame.reset_index(drop=True)
-    valid = _check_panel(frame, calendar[a:d], features)
-    panel = frame.assign(valid=valid, morning=frame.event_id.eq("open")).sort_values(KEY)
+    valid = _check_panel(frame, calendar[a:d], features, diagnostic)
+    anchor = frame.event_id.where(frame.event_id.isin(["open", "open_093505"]), "intraday")
+    panel = frame.assign(valid=valid, morning=anchor).sort_values(KEY)
     signature = sha256("\0".join(features).encode()).hexdigest()
     outputs, audits = [], []
     with threadpool_limits(limits=threads):
@@ -174,7 +187,9 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1):
                 "exchange": exchange,
                 "board": int(board),
                 "side": side,
-                "morning": bool(morning),
+                "morning": morning != "intraday",
+                "anchor": morning,
+                "diagnostic": diagnostic,
                 "feature_sha256": signature,
                 "source_sha256": source_sha256,
                 "core": train_meta,
@@ -196,7 +211,7 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1):
                     pred = base.assign(model_id=name, score_bp=np.nan, status="missing_evidence")
                     if scores:
                         pred.loc[live.index, "score_bp"] = scores[name]
-                        pred.loc[live.index, "status"] = "ok"
+                        pred.loc[live.index, "status"] = "diagnostic" if diagnostic else "ok"
                     else:
                         pred.loc[live.index, "status"] = "insufficient_history"
                     outputs.append(pred)
