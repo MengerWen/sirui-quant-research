@@ -113,6 +113,13 @@ def begin(s, day):
         sell_fee_rate=s["sell_fee"],
     )
     book._initial_base_shares = dict(s["base"])
+    # Keep the relay's compensation across session boundaries, including the
+    # rounding from temporarily recombining free and reserved cash at startup.
+    book._add_free_cash(
+        math.fsum(
+            (s["free"], s.get("free_residual", 0.0), day.external_open_flow, locked, -book.free_cash_rmb)
+        )
+    )
     book._add_free_cash(-locked)
     book._reserved_buyback_cs.add(locked)
     for key, fields in sorted(s["legs"].items()):
@@ -189,6 +196,7 @@ def finish(s, day, b, basis, rows, opening_marks, prepared=None):
         "date": day.date,
         "nav": nav,
         "free": b.free_cash_rmb,
+        "free_residual": math.fsum((b._free_cash_hi_rmb, b._free_cash_lo_rmb, -b.free_cash_rmb)),
         "marks": {c: day.close[c] for c in sorted(shares.keys() | {l["code"] for l in legs.values()})},
         "shares": shares,
         "base": dict(b._initial_base_shares),

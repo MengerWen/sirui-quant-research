@@ -111,3 +111,46 @@ $id=Get-Date -Format yyyyMMdd-HHmmssfff
 | 调仓与公司行动 | capacity-w10 的四日申报前收有差异，w11 名册只证代码覆盖。价格差和复权因子都不能证明分红、送转或调仓成交。 | 在 wenjie 原库存机核事前生效权重、调仓申请和回执、除权日及到账凭证。用 Intent(kind="base") 和 Day.actions 接原账簿。缺证保留无调仓无分红假设。 |
 
 两机证据分别就地核对。先拿到同机同版本的四日匿名摘要再做配对。未签收前不搬运明细，不重跑账户。
+
+## 逐日可卖凭证接线
+
+### 函数级复用评核
+
+- 对照 capacity@7b65713d5 的 projection.sources、document、projected 和 stream._release、_stock、_check、_settle。复用原签收轴、列、日期、权重、价格、交易所、手数与凭证检查。stream.adapt 将停牌后的可卖量用于首日交收校验，随后用已结清的现货净变动推进。完整账户从原始签收日片接线，单独核首日已交收持股，停牌只影响可交易数量。简化现货变动仅限无未平和锁款的独立对账。
+- 直接调用 account.initial、begin、finish 与 events.SettlementQueue，沿用 DynamicT1RelayLedger 结转、备款、冻结、逐次回报及日终守恒。可卖上限只收紧准入，不向账簿注入模拟卖单。run.publish、digest 负责单写者原子日断点和重入。每账户独立目录，单线程保留签收轴、一个交易日和连续状态。
+
+### 入口
+
+```python
+from research.t0_index_alpha.ledger.continuous import Continuous
+
+book = Continuous(root, manifest_sha256, ownership=ownership, ownership_pin=ownership_pin,
+                  output=account_directory, revision=revision)
+for day in calendar:
+    result = book.run_day(day, first_decision_ns, source_hashes[day], executor_for_day(day))
+```
+
+- root、manifest_sha256 使用 capacity.projection.sources 的只读日片目录和独立清单签收。day 为 datetime.date，按 projection.DAYS 的前缀逐日传入。首日为 2024-07-01。每个账户独立提供匹配实际库存的实收可卖凭证。revision 固定联合代码和配置。source_hashes 每日绑定行情、决策、执行、停牌回执、收盘估值和可选期指输入。调用方在进入账簿前核实原件身份与时点。
+- ownership 是独立首日交收清单的规范化字典，previous 为前交易日 ISO 字符串，source_sha256 对应 proofs.settlement，settled 包含整数分 cash_fen 和交易所原码股数对 shares，结构与首日 ledger 一致。ownership_pin 是由上游独立签收的 run.digest(ownership)。拒绝用待验首日库存自签或拿可卖量代替交收。两份清单逐股逐分核对后按一亿元初始化。签名绑定不代替对原始凭证的审查。
+- 从第二日起完整路径的日片省略 ledger 或传 null，proofs 仍须完整。若提供 capacity 简化现货 changes，则要求前次开盘与收盘均为完整结清的现货，逐股核对且现金须能精确到分。该变化不产生交易。持仓全部卖出但仍欠回补时继续检查该股的限价、停牌及公司行动。沿用容量日片仅支持 action 为 none 的范围，遇公司行动、缺证、前收差异时停止该户，不猜测分红或换码。
+- executor_for_day(day) 返回 drive(queue, release)。先按事件时钟调 queue.advance，再用 queue.open_legs() 取已确认腿的代码、方向和开仓日，queue.view(code, leg_id) 取持股 held、剩余已交收股 settled、未占用可卖股 old、已确认可申请平仓量和资金。再按决策顺序调 queue.send。收盘才返回六位代码到收盘价的字典，不以估值模拟成交。可选 im 与 im_execute 直接交给原日结入口。
+- 首日和此后每日均以上游实收 sellable 为上限，扣除已卖、待报卖单及买先预留。停牌使新申请与平仓均不可执行。盘中确认停牌时，在同刻决策前调用 queue.halt(code, received_ns, source_sha256)，返回推进至该刻的新回报。停牌前成交照常等回执，停牌期间冲突成交阻断日结。当日不推定复牌，次日重新核证。
+- run_day 返回 date、sha256、reused、metrics。断点含完整收盘状态、未平腿、现金补偿余量与委托审计，仅供内部使用。重启使用相同配置从首日顺序调用，已签收前缀只读，未完成日从前收重放。drive 内部应每次从当日原始深度开始。重复日期、跳日、改源或断链均拒绝。
+
+### 本机合成复验
+
+独立分支未合入 capacity 时，以本地 Git 对象只读提供原模块与合成夹具。沿用本页 Windows 的 py、d、o 与 pytest 环境。联合检出已有同版模块时可省略归档和 ZIP 搜索路径。
+
+```powershell
+$zip=Join-Path $o "capacity-7b65713d5.zip"
+git archive --format=zip --output=$zip 7b65713d5e95d73689575c1389836ce390722057 research/t0_index_alpha/capacity
+$env:PYTHONPATH="$zip;$o/deps;.;因子/algobench/src;scripts"
+$env:OPENBLAS_NUM_THREADS='1'
+$env:OMP_NUM_THREADS='1'
+$env:MKL_NUM_THREADS='1'
+$id=Get-Date -Format yyyyMMdd-HHmmssfff
+& $py -X utf8 scripts/run_windows_pytest.py --log "$o/$id.log" --timeout 120 -- "$d/tests" -q -p no:cacheprovider --tb=short --basetemp "$o/tmp-$id"
+Get-Content "$o/tmp-$id/test_signed_stream_budget0/ledger-budget.json"
+```
+
+test_signed_stream_budget 复用 capacity.test_stream 的 16 日合成文件、5000 证券轴、3000 行投影及 2000 持股。单账户按日开平一笔并回读全链。计时含读取签收、账簿、日结和断点，排除合成文件生成。峰值为本机测试进程工作集。该负载只核工程接线，未覆盖业务订单密度、服务器 guard 或正式全期准入。

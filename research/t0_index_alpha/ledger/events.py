@@ -448,10 +448,28 @@ def priority(i):
 class SettlementQueue:
     """Forward-only session. Only acknowledgements are returned by advance."""
 
-    def __init__(self, state, day, *, enabled=True, parallel_legs=False, im_execute=None):
+    def __init__(
+        self,
+        state,
+        day,
+        *,
+        enabled=True,
+        parallel_legs=False,
+        im_execute=None,
+        sellable=None,
+        suspended=(),
+    ):
         self._state = state
         self._day = day
         self._book = begin(state, day)
+        self._suspended = set(suspended)
+        self._halt_receipts = {}
+        self._caps = None if sellable is None else dict(sellable)
+        if self._caps is not None and any(
+            type(q) is not int or not 0 <= q <= self._book.t0_settled_shares.get(code, 0)
+            for code, q in self._caps.items()
+        ):
+            raise ValueError("invalid opening sellable")
         self._physical = _Physical(self._book)
         self._marks = dict(self._book.last_mark_px)
         self._basis = dict(state["basis"])
@@ -470,19 +488,80 @@ class SettlementQueue:
         self._now = 0
         self._finished = False
 
+    def halt(self, code, received_ns, source_sha256):
+        """Advance to a verified halt. Reopening requires new signed sellability evidence."""
+        if (
+            type(received_ns) is not int
+            or not clock(received_ns)
+            or received_ns <= 0
+            or not isinstance(source_sha256, str)
+            or len(source_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in source_sha256.lower())
+            or code not in self._book.limit_up_px
+            or code in self._suspended
+            or (self._last is not None and self._last[0] >= received_ns)
+        ):
+            raise ValueError("invalid or late halt evidence")
+        updates = self.advance(received_ns)
+        self._suspended.add(code)
+        self._halt_receipts[code] = {"received_ns": received_ns, "source_sha256": source_sha256}
+        return updates
+
+    def _available(self, code, *, include_cover=False):
+        if code in self._suspended:
+            return 0
+        b = self._book
+        n = b.uncommitted_sellable_shares(code)
+        if self._caps is not None:
+            n -= b.t0_settled_shares.get(code, 0) - self._caps.get(code, 0)
+        if include_cover:
+            n += b.reserved_buy_first_exit_shares.get(code, 0)
+        return max(0, n)
+
+    def _restriction(self, i):
+        if i.code in self._suspended:
+            return "suspended"
+        if self._caps is None:
+            return ""
+        if i.code not in self._caps:
+            return "missing_sellable"
+        # A buy-first entry consumes old inventory for its later exit.
+        # A sale closing a covered leg can use its own reserved shares.
+        if (i.side == "sell" or i.kind == "open") and i.qty > self._available(
+            i.code, include_cover=i.kind in ("close", "repair")
+        ):
+            return "sellable_limit"
+        return ""
+
+    def open_legs(self):
+        """Identify confirmed exposure for repair or exit after a restart."""
+        return {
+            key: (leg.code, leg.side, leg.open_date)
+            for key, leg in self._book._open_legs.items()
+            if not leg.closed and leg.remaining_shares
+        }
+
     def view(self, code, leg_id):
         """Snapshot after acknowledgements. Closable is before board lot and price validation."""
         b = self._book
         leg = b._open_legs.get(leg_id)
         n = leg.remaining_shares if leg and leg.code == code and not leg.closed else 0
+        closable = 0 if leg_id in self._exits or code in self._suspended else n
+        if closable and leg.side == "buy" and self._caps is not None:
+            closable = min(closable, self._available(code, include_cover=True))
         return {
             "ns": self._now,
             "free": b.free_cash_rmb,
             "reserve": b.reserved_buyback_cash_rmb,
             "frozen": b.pending_buy_frozen_cash_rmb,
-            "old": b.uncommitted_sellable_shares(code),
+            "old": self._available(code),
+            "settled": b.settled_live_shares.get(code, 0),
+            "held": b.settled_live_shares.get(code, 0) + b.intraday_bought_shares.get(code, 0),
+            "suspended": code in self._suspended,
+            "limit_up": b.limit_up_px.get(code),
+            "limit_down": b.limit_down_px.get(code),
             "confirmed": n,
-            "closable": 0 if leg_id in self._exits else n,
+            "closable": closable,
             "opening": leg_id in self._entries,
             "closing": leg_id in self._exits,
         }
@@ -493,6 +572,9 @@ class SettlementQueue:
             ns, phase, _, _, _, i, row, data = heappop(self._heap)
             ts = self._offset + ns
             if phase == 0:
+                halt = self._halt_receipts.get(i.code)
+                if halt and data[0].event_ns >= halt["received_ns"]:
+                    raise ValueError("trade during confirmed halt")
                 self._physical.update(i, data[1], False)
                 self._physical.check(b, i.code, ts)
                 continue
@@ -584,7 +666,7 @@ class SettlementQueue:
         row = {
             **asdict(i),
             "free_before": b.free_cash_rmb,
-            "old_before": b.uncommitted_sellable_shares(i.code),
+            "old_before": self._available(i.code),
             "gross": 0.0,
             "matched": 0.0,
             "fee": 0.0,
@@ -595,6 +677,8 @@ class SettlementQueue:
         entry = i.kind in ("base", "open")
         if not reason and not self._enabled and i.kind != "base":
             reason = "disabled"
+        if not reason:
+            reason = self._restriction(i)
         if not reason:
             lock = (i.code, i.side)
             shared = self._parallel and i.kind == "open" and lock in b._active_locks
@@ -639,6 +723,8 @@ class SettlementQueue:
             self._state, self._day, self._book, self._basis, self._rows, self._marks, self._prepared
         )
         m["max_error"] = max(m["max_error"], self._physical.max_error)
+        if self._halt_receipts:
+            m["halt_receipts"] = self._halt_receipts
         return s, m, self._rows
 
 
