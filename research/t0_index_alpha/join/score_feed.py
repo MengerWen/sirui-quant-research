@@ -33,6 +33,7 @@ class ScoreInputs:
     usable_pins: dict
     score_pins: dict
     pair_pins: dict
+    producer_rosters: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,32 @@ def reject_constant(token):
     raise ValueError("nonfinite score JSON")
 
 
+def score_parent(inputs, day):
+    pin = inputs.market.pins(day)["roster"]
+    if inputs.producer_rosters is None:
+        return pin
+    # The two independently extracted master files have different source receipts.
+    # Verify the producer's entire ordered parent (before date filtering) against
+    # its external hash using the original base.reference / gate.publish encoding.
+    meta = inputs.producer_rosters[day]
+    codes, _ = feed.prior.universe(
+        day, inputs.market.roster_root / (day + ".json"), pin
+    )
+    if not cap._digest(meta["source_sha256"]):
+        raise ValueError("producer reference")
+    packet = {
+        "date": day,
+        "prior_date": feed.prior.PRIOR[day],
+        "scope": feed.prior.SCOPE,
+        "codes": codes,
+        "source_sha256": meta["source_sha256"],
+    }
+    raw = json.dumps(packet, sort_keys=True, allow_nan=False, indent=2).encode() + b"\n"
+    if sha256(raw).hexdigest() != meta["sha256"]:
+        raise ValueError("producer parent codes or provenance")
+    return meta["sha256"]
+
+
 def load_scores(inputs, day, usable):
     if day not in feed.DAYS:
         raise ValueError("score date")
@@ -142,7 +169,7 @@ def load_scores(inputs, day, usable):
     sources = doc["sources"]
     if (
         doc["date"] != day
-        or doc["roster_sha256"] != inputs.market.days[day]["roster"]
+        or doc["roster_sha256"] != score_parent(inputs, day)
         or type(doc["decision_ns"]) is not int
         or doc["decision_ns"] != feed.CUTS[0]
         or doc["research_only"] is not True

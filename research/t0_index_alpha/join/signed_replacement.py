@@ -75,6 +75,10 @@ def imported(score):
     return root, feed.prior.digest(marker)
 
 
+# Signed base-w6-verified.json (e65f2a3913fe), independent producer metadata.
+BASE_PIN = "cdfa5d09e8409ae988341d56b3488c84b9105517ca38a73d0149236d95942dfb"
+
+
 def control(folder):
     doc = read(folder / "join-w11-handoff.json", HANDOFF)
 
@@ -82,6 +86,7 @@ def control(folder):
         name += ".json"
         return read(folder / name, contract["external_pins"][name])
 
+    producer = read(folder.parent / "base-w6-verified.json", BASE_PIN)["days"]
     parent = load(doc, "join-w10-handoff")
     score = load(doc, "score-w9-import-verified")
     require(
@@ -129,9 +134,10 @@ def control(folder):
             and pair["binary"] == base["feed_binary"]
             and pair["summary"] == base["source_summary"][day]
             and all(pair[k] == base["days"][day][k] for k in ("pre", "post", "roster"))
-            and pair["roster"]
-            == meta["roster_sha256"]
-            == roster["days"][day]["parent_sha256"]
+            and pair["roster"] == roster["days"][day]["parent_sha256"]
+            and meta["roster_sha256"] == producer[day]["sha256"]
+            and producer[day]["prior_date"] == feed.prior.PRIOR[day]
+            and producer[day]["total"] == roster["days"][day]["parent_count"]
             and meta["sha256"] == pins[day + ".json"],
             "day identity",
         )
@@ -142,6 +148,7 @@ def control(folder):
         {k: v["sha256"] for k, v in roster["days"].items()},
         {day: pins[day + ".json"] for day in feed.DAYS},
         execution["approved_days"],
+        producer,
     )
     return inputs, roster["days"], summary, base["off_nav_fen"], marker
 
@@ -274,6 +281,14 @@ def inspect(inputs, roster, summary, nav):
             ),
             "off_nav_fen": nav[day],
             "roster": proof,
+            "parents": {
+                "execution": pins["roster"],
+                "score": summary["days"][day]["roster_sha256"],
+                "ordered_codes_sha256": run.digest(parent),
+                "effective_xshe_sha256": run.digest(list(rows)),
+                "raw_codes_match": True,
+                "dated_xshe_match": True,
+            },
             "legacy": check,
             "frozen": frozen,
             "missing_reference": info["no_reference"],
@@ -314,6 +329,7 @@ def execute(root, phase, engine):
         binary=engine.binary_sha256,
         marker=marker,
         independent_sha256=MODEL_PIN,
+        producer_base_sha256=BASE_PIN,
         prior_root=str(PRIOR),
         sources=summary["sources"],
     )

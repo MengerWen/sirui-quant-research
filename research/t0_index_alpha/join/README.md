@@ -230,3 +230,5 @@ source_manifest 记录本机实际文件与统一换行后的两套摘要、原�
 `proxy_D` 用原生 D 评分覆盖，`venue_D/M/T` 用指数资格内 D/T 交集，`board_D/M/T` 用分板全池交集。M 保留 D 头部，T 跳过 D 头部补足名额。整户净增按收盘净值日变动扣外流，固定一亿基点和前收收益率拆开。挤出按开仓日及代码归属，含隔夜修复。库存高于深度与深度高于库存是方向性缺口，未观测联合上限单列，不能作为可赚金额。每腿一跳是保持股数和费用固定的压力扣减。
 
 在 wenjie 独立目录内使用 `python -B -m research.t0_index_alpha.join.signed_replacement gate`，随后同版本 `account` 一次，`resume` 只读核验。各阶段须置于项目资源守卫内。控制文件在 `control/`，每日详单在 `paired/YYYY-MM-DD.json`，汇总在 `paired/receipt.json`。真实历史规则差额和指数期指收益均留空，结果限历史工程诊断。
+
+评分和执行各自绑定原机名册文件。按 `base/reference.py`、`base/gate.py::publish` 在 e65f2a3913fe 的编码，用已签收的评分端来源摘要和执行端完整有序名册验算评分端原始文件摘要。再核有效深市代码逐行相同。只在内存核对，两个来源的提取时间和文件身份仍分开保留。`frozen.json` 在读取独立排名摘要前封存，`gate.json` 按日、评分和字段列出差异。

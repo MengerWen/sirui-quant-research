@@ -309,3 +309,46 @@ def test_external_digest_is_only_a_comparison():
     result = sr.external_match(frozen, expected)
     assert result[DAYS[0]]["D"]["stage"] == "eligibility_or_membership"
     assert frozen != expected and entry["pool_sha256"] == stats["pool_sha256"]
+
+
+def test_two_source_roster_receipts_require_full_parent(tmp_path):
+    import json
+    from dataclasses import replace
+
+    from . import score_feed as sf
+    from .agreement_feed import prior
+
+    src = sg.fixture(tmp_path / "source")
+    day = DAYS[0]
+    parent = read(src.market.roster_root / (day + ".json"))
+    score = read(src.score_root / (day + ".json"))
+
+    def bind(codes, source):
+        packet = dict(parent, codes=codes, source_sha256=source)
+        pin = rp.sha256(
+            (json.dumps(packet, indent=2, sort_keys=True) + "\n").encode()
+        ).hexdigest()
+        return replace(
+            src, producer_rosters={day: {"sha256": pin, "source_sha256": source}}
+        )
+
+    meta = rp.run.digest("independent source")
+    matched = bind(parent["codes"], meta)
+    score["roster_sha256"] = sf.score_parent(matched, day)
+    assert score["roster_sha256"] != src.market.pins(day)["roster"]
+    target = tmp_path / "producer" / (day + ".json")
+    pin = sg.save(target, score)
+    separate = replace(matched, score_root=target.parent, score_pins={day: pin})
+    assert len(sf.load_scores(separate, day, sg.VALID)[0]) == 23
+    with pytest.raises(ValueError, match="identity"):
+        sf.load_scores(replace(separate, producer_rosters=None), day, sg.VALID)
+    for bad in (
+        sg.VALID,
+        [c for c in parent["codes"] if c != "600001"],
+        list(reversed(parent["codes"])),
+    ):
+        with pytest.raises(ValueError, match="parent"):
+            sf.score_parent(bind(bad, meta), day)
+    matched.producer_rosters[day]["source_sha256"] = prior.digest(target)
+    with pytest.raises(ValueError, match="parent"):
+        sf.score_parent(matched, day)
