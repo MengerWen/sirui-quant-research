@@ -27,3 +27,25 @@ def test_capture_after_frozen_equal_pair(tmp_path):
     assert audit.dist([1.0, 5.0, None, -1.0])["drop_max"] == 0
     with pytest.raises(ValueError), audit.board_observer(tmp_path):
         lc.price(frozen, {}, set())
+
+
+def test_denominators_keep_gaps_and_zeroes():
+    from . import lag_receipt as d
+
+    k = "common/3000000/T_relative_bp/fill"
+    v = {"pool": 8, "eligible": 3, "slots_2": 2, "wasted_2": 1, "kept_2": 1}
+    raw = {
+        "cells": {k + "/all": {"n": 3, "principal": 300, "net": -1}},
+        "counts": {f"common/T_relative_bp/{b}": v for b in d.BOARDS},
+    }
+    gap = dict(zip(d.FIELDS, d.amounts(raw, {"lag": {}}, k, "all"), strict=True))
+    assert gap["missing_date"] == 3 and gap["covered_slots"] is None
+    row = [3, 1, 2, 1, 1, 1, 50, 1, 175, 175, 0, 0, 0, 0, 0, 0, 50, 40, -10]
+    result = dict(
+        zip(d.FIELDS, d.amounts(raw, {"lag": {k: {"all": row}}}, k, "all"), strict=True)
+    )
+    assert result["missing_date"] == 0 and result["scaled_out"] == 75
+    assert result["covered_slots"] == 2 and result["no_pair"] == 0
+    row[8] = 300
+    with pytest.raises(ValueError):
+        d.amounts(raw, {"lag": {k: {"all": row}}}, k, "all")

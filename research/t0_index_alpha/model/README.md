@@ -609,3 +609,29 @@ python -B -m "$mod" verify --root "$ROOT" --bundle-sha "$PIN" --admit-sha "$GATE
   `lag_host.read_orders(root, full_sha256, day)` 只读校验后意图，返回配对毛分及净分名义本金元、
   缺席、挤出与新增，未覆盖日为空。逐键材料留在原机。续跑 full 复用完成的日断点，
   verify 仅读冻结件。摘要冲突停止，缺同日分数或前日报价只限制对应日的成本排序。
+
+### W32 等投入归因与严格前日覆盖
+
+仅在 wangly 独立目录 `/tmp/wangly-t0ia-model-w32` 使用 W31 固定检出
+`57e8fe0ffaad5245937ccd76edc914982bf64967` 和原 bundle。按 W31 的依赖与守护设置，
+由 `lag_audit.py` 调用原 `lag_host.run`。它在核价函数返回时按板记录匿名金额，
+每个日件与申请和汇总摘要绑定。已签结果只读复核，禁止重新启动取数或覆盖日件。
+
+首次执行顺序如下，各步均在同一环境中经 run_guarded 运行。G、F、A 分别为独立核对后的
+host/gate.json、host/full.json、anonymous.json.gz 的 SHA256。
+
+```bash
+python -B "$R/lag_audit.py" gate
+python -B "$R/lag_audit.py" gate
+# 核对四日重入、守护回执和容量后接续
+python -B "$R/lag_audit.py" full --pin "$G"
+python -B "$R/lag_audit.py" verify --pin "$G"
+python -B "$R/lag_audit.py" report --pin "$F"
+python -B "$R/lag_receipt.py" --full "$F" --anonymous "$A"
+```
+
+后两步仅消费签收日件与匿名汇总。分项顺序见 cost_fields 和 lag_fields，
+denominators.json 的 fields 对应逐日分母。missing_date 表示缺紧邻前日的原申请数，
+missing_prior 表示有前日档案但缺同股代理的申请数。无前日的日期不参加排序差额均值。
+配平在两板合计层完成，板间可重新分配。仅作窗口成本诊断，真实就绪与账户净额未知。
+下游用 `lag_host.read_orders(Path(R), F, day)` 在原机读取申请。
