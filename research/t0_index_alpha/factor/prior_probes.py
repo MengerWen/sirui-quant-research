@@ -44,8 +44,8 @@ def _unique(pairs):
     return dict(pairs)
 
 
-def _pinned(path, pin, *, sealed=True):
-    check(not path.is_symlink() and path.is_file() and path.stat().st_size <= 2**20, "签收路径")
+def _pinned(path, pin, *, sealed=True, limit=2**20):
+    check(not path.is_symlink() and path.is_file() and path.stat().st_size <= limit, "签收路径")
     raw = path.read_bytes()
     check(sha256(raw).hexdigest() == _sha(pin), "外部摘要")
     doc = json.loads(raw, object_pairs_hook=_unique)
@@ -54,7 +54,7 @@ def _pinned(path, pin, *, sealed=True):
     return doc
 
 
-def _inputs(args):
+def roster_codes(args):
     day = adapter.dev(args.day)
     check(day in PRIOR and args.roster.name == day+".json", "开发分区")
     u = _pinned(args.roster, args.roster_sha256, sealed=False)
@@ -67,6 +67,12 @@ def _inputs(args):
           and all(re.fullmatch(r"(?:00[0-3]|30[0-2]|60[0135]|688)[0-9]{3}", c) for c in codes)
           and codes == sorted(set(codes)) and {c[:2] for c in codes} == {"00", "30", "60", "68"},
           "四板名册")
+    return codes
+
+
+def _inputs(args):
+    codes = roster_codes(args)
+    day = args.day
     mode = "synthetic" if args.synthetic else "snapshot"
     root = args.input/SCOPE/NAME/mode/day
     check(root.resolve() == args.input.resolve()/SCOPE/NAME/mode/day, "分区重定向")
