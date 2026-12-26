@@ -224,7 +224,7 @@ def catalog(read, days, calendar):
     return contract
 
 
-def partition(store, day, m, proof, cache):
+def partition(store, day, m, proof, cache, *, payload=False):
     head = cache["key"]
     check(
         m in MARKETS
@@ -266,7 +266,7 @@ def partition(store, day, m, proof, cache):
         )
     raw = source.read_range(store, head, 0, offset) + tail
     check(sha(raw) == proof["parquet_sha256"], "payload")
-    return pq.ParquetFile(pa.BufferReader(raw))
+    return raw if payload else pq.ParquetFile(pa.BufferReader(raw))
 
 
 def project_old(stress, days, summary):
