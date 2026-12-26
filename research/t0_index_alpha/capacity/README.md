@@ -74,6 +74,15 @@ uv run --no-project --with pytest==9.2.0 --with psutil==7.2.2 python -B -c "impo
 | `algobench.anchors.rqdata_network::load_paced_client`、`rqdata_minute_dataset::quota_remaining` | 实取时延迟初始化，沿用保护窗口、限速和配额检查。单核逐日，按日及类别保存可复验小件。 |
 | `coverage._weights`、`_exchange_stock` | 复用带总和门槛的精度转换和日期代码核对。诊断假设永不合成 Release 时间戳。 |
 
+### 单日覆盖核对的复用决定
+
+| 入口 | 复用范围 |
+|---|---|
+| `day_source._guard/_legacy/read_day` | 对锁定的单日档逐份先验日期与对象身份。原值用十进制累加，字典去重前的情况无法追溯。 |
+| `daily._identity/_match`、`audit_csi2000_weight_recovery.weight_coverage` | 沿用跨日证券身份与沪深集合差。按市场分别列出原值和缺失，不把沪深齐备推断为全指数齐备。 |
+| `daily.run_window/_clocks`、`coverage._weights` | 两条决策路径共用名单和原值检查。只在通过后量化，原值摘要在量化前独立生成。 |
+| `day_source.rq_slice/commit_bytes` | 保留等起止日请求及原子回读。匿名摘要仅保留核对所需的结构、日期、统计和摘要。单日验证沿用单进程 Python，无面板或计算热循环。 |
+
 ### 三日取证入口
 
 `daily.run_window(window, load)` 核对中证 2000，使用相邻四个交易日。首日提供成分差分和前一交易日权重，后三天逐日检查。每个窗口从独立初始化开始。已有单日文件的时间和来源完整性由上游签收，运行结果只覆盖所列日期。
@@ -99,8 +108,26 @@ python -B -m research.t0_index_alpha.capacity.daily --window june --mode rq --ra
 ```
 
 - 先按 `CACHE/932000.INDX/YYYY-MM-DD/{members|weights}.<sha256>.json` 查单日文件。文件摘要覆盖原始字节。多个版本、错日、错指数或摘要冲突均停止。不同取证批次使用新的输出目录。临时文件不计入签收。
-- 公共字段为 index、date、kind、provider、code_space。成分片提供 members 和独立核验的 expected_count（缺省按 2,000 检查）。权重片提供 weight_unit 和 data，格式同上。两类文件各自提供 published、received、effective、valid_through、clock_proof_sha256，时点为 ISO 日期与日内纳秒组成的数组。凭证摘要指向上游已核原件，入口校验摘要格式、单日文件身份和时序，不代替上游核证。
+- 公共字段为 index、date、kind、provider、code_space。成分片提供 members。独立签收需给出 coverage_scope（shsz 或 full_index）、正整数 expected_count 和 coverage_proof_sha256，凭证必须独立于日片。缺项时只计观察值。权重片提供 weight_unit 和 data，格式同上。两类文件各自提供 published、received、effective、valid_through、clock_proof_sha256，时点为 ISO 日期与日内纳秒组成的数组。凭证摘要指向上游已核原件，入口校验摘要格式、单日文件身份和时序，不代替上游核证。
 - 若无独立权重片，按开发期内 12 个明确日期和仓库锁定的 Git blob 标识查单日事件权重。只在命中指定交易日时解码。旧字典仅支持诊断。缺件时，rq 模式用相同起止日分别请求 index_components 和 index_weights_ex。仓库用后者观察供应商日度权重，其中可能有自算值。月频 index_weights 未接入这条日频分支。查询时间和成分创建时间单列，均不写入历史发布或实收字段。
 - `sources` 记录每日响应与当日名单的事后核对。四日口径分别统计非空日、完整匹配日和不同权重值数量。三日 `coverage` 按严格版和假设版各自的可用天数统计，未通过的日期照列。缺失或不支持的证券、权重为零、合计不合格均不补值。
 - `strict` 要求成分与权重分别有发布、实收、有效期和来源凭证。约定开盘集合竞价结束前（09:25 前）已收，09:30 已生效。当天快照时间证据不足时，只检查有凭证明示仍有效的前日快照。单日 SDK 回应本身缺少历史实收证明。
 - `prior_day` 单列研究假设，当天生效的名单和前一交易日接口权重在开盘前已知。即使当日事后权重完整，也不得倒填到当日。换码按同一证券比较。成分变动与候选替换分别记在 effective_date 和 candidate_open。新权重未齐时保留上次目标身份，未解决的调样列入 pending_events。候选开盘仅表示证据条件满足，实际可执行性、股数和交割由账簿核对。
+
+
+### 原值、覆盖与匿名回执
+
+```powershell
+python -B -m research.t0_index_alpha.capacity.events --output "$task/events"
+python -B -m research.t0_index_alpha.capacity.daily --window june --mode offline --cache "$task/cache" --output "$task/offline"
+```
+
+- `events.publish_events` 只查锁定的 12 个开发日，逐日读前检查，输出 `events-anonymous.json`。缺档仍保留该日。字典内可核重复键，生成字典之前的重复数未知。
+- `daily_check` 不依赖成分片。rows、duplicates、positive、zero、negative、invalid、raw_sum 按原值统计。非有限值或缺值令原始合计与差额为空，finite_sum 单列。raw_gap 为单位目标减原值合计，fraction 对应 1，percent 对应 100。sum_within_tolerance 只检查合计与目标的相对偏差是否在半个十亿分位内。差额没有市场归属，不按占比补足。
+- `roster_valid` 表示名单可解析、无重复且非空。独立范围由 `roster_check.scope` 表示。凭证必须来自上游独立核对的当日覆盖资料，不能指向名单或所比权重文件本身。此处只校验声明、摘要格式、文件身份及数量，凭证内容仍由上游签收。没有证明时即使名单与权重集合相等，完整性也为空。
+- `markets.shsz` 和 `markets.other` 分别核对沪深和其他市场。缺名单时差集为空值。complete 与 full_index_complete 只表示范围内名单与权重键是否一一对应，原值质量和决策许可另判。即使其他市场齐全，本模块也不能给沪深账户分配其他市场权重。
+- 两条目标路径都要求独立全指数凭证、可支持的证券、名单逐一匹配、单位有依据、权重全部为正且通过合计和精度检查。严格路径另核两类历史时点。前日路径只假设当日生效名单和前一交易日权重已知。单日旧字典只用于原值核对。
+
+`probe_baseline_base_position.py` 的单日 date 调用以索引和值生成字典。等起止日调用使用 reset_index 后的 order_book_id 与 weight，日期字段按 `audit_csi2000_weight_recovery.indexed` 校验。成分按 `freeze_n05_membership.freeze` 的日期到名单及创建时间映射核对。入口校验返回日期、字段长度和行数，拒绝混日或无日期表。开发日字典合计接近 1，支持按 fraction 做诊断。原生接口与旧字典的单位依据默认标记为 project_assumption，不据合计自动切换单位。原生权重如经上游签收，应在独立日片中明确 weight_unit、weight_unit_basis=declared 和 unit_proof_sha256。
+
+`publish_window` 保留原返回路径，同时写出 `<window>-<mode>-anonymous.json`。对外仅使用匿名汇总及其 SHA-256。响应结构、请求与返回日、数字版本号、创建时间是否存在、查询时刻、配额变化量、凭证摘要与历史时点分列。机器名、目录、配额余额及证券明细留在原机。空结果与未取到的单日档均只记缺证。

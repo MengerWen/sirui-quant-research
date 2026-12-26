@@ -4,6 +4,7 @@ import json
 import lzma
 import os
 import shutil
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from hashlib import sha1, sha256
 from pathlib import Path
@@ -74,6 +75,7 @@ def _space(day, codes):
 
 
 def _legacy(day):
+    _guard(day, "weights")
     stamp = day.isoformat()
     expected = _EVENT_BLOBS.get(stamp)
     if expected is None:
@@ -90,7 +92,7 @@ def _legacy(day):
     ):
         raise ValueError("日切归档身份不符")
     raw = lzma.decompress(blob)
-    data = json.loads(raw, object_pairs_hook=_unique)
+    data = json.loads(raw, object_pairs_hook=_unique, parse_float=str)
     return {
         "index": INDEX,
         "date": stamp,
@@ -98,6 +100,8 @@ def _legacy(day):
         "provider": "archived_index_weights_ex",
         "code_space": _space(day, data),
         "weight_unit": "fraction",
+        "weight_unit_basis": "project_assumption",
+        "response_shape": "archived_dictionary",
         "blob": expected,
         "sha256": sha256(raw).hexdigest(),
         "path": str(path),
@@ -110,6 +114,10 @@ def _legacy(day):
 def _verify(item, day, kind):
     if (
         item["date"] != day.isoformat()
+        or any(
+            item.get(k, item["date"]) != item["date"]
+            for k in ("request_start", "request_end", "response_date")
+        )
         or item["kind"] != kind
         or item["index"] != INDEX
         or item["code_space"] not in ("exchange", "rq_normalized")
@@ -169,6 +177,12 @@ def read_day(root: Path, day: date, kind: str, fetch=None, *, archive=True):
     return item
 
 
+def _response_date(value):
+    if isinstance(value, date):
+        return value.isoformat()[:10]
+    return datetime.fromisoformat(str(value)).date().isoformat()
+
+
 def rq_slice(client, day, kind):
     _guard(day, kind)
     stamp = day.isoformat()
@@ -179,6 +193,8 @@ def rq_slice(client, day, kind):
         "published": None,
         "received": None,
         "sdk": client.__version__,
+        "request_start": stamp,
+        "request_end": stamp,
     }
     if kind == "members":
         result = client.index_components(
@@ -186,11 +202,19 @@ def rq_slice(client, day, kind):
         )
         if result is None or len(result) == 0:
             return None
-        if len(result) != 1 or str(next(iter(result)))[:10] != stamp:
+        if (
+            not isinstance(result, Mapping)
+            or len(result) != 1
+            or _response_date(next(iter(result))) != stamp
+        ):
             raise ValueError("成分错日")
         members, created = next(iter(result.values()))
+        if isinstance(members, (str, bytes, Mapping)):
+            raise ValueError("成分响应结构不符")
         item.update(
             provider="index_components",
+            response_shape="dated_members_and_creation",
+            response_date=_response_date(next(iter(result))),
             members=sorted(members),
             source_create_time=None if created is None else str(created),
         )
@@ -199,10 +223,19 @@ def rq_slice(client, day, kind):
         if frame is None or not len(frame):
             return None
         table = frame.reset_index()
-        if any(str(d)[:10] != stamp for d in table["date"]):
+        if any(
+            k not in table or len(table[k]) != len(frame)
+            for k in ("date", "order_book_id", "weight")
+        ):
+            raise ValueError("日频权重响应结构不符")
+        dates = {_response_date(d) for d in table["date"]}
+        if dates != {stamp}:
             raise ValueError("日频权重错日")
         item.update(
             provider="index_weights_ex",
+            response_shape="dated_weight_table",
+            response_date=dates.pop(),
+            weight_unit_basis="project_assumption",
             weight_unit="fraction",
             data=[
                 {"order_book_id": str(c), "weight": str(v)}

@@ -1,14 +1,14 @@
 """中证 2000 四个单日切片，一日预热，三个交易日核对。"""
 
 import argparse
+import re
 from datetime import date
-from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from pathlib import Path
 
-from . import _CHANGE, _NEW, _OLD, _digest, _exchange_stock, _stamp
-from .coverage import _stock, _weights
+from . import _CHANGE, _OLD, _digest, _stamp
 from .day_source import INDEX, RQSource, commit_bytes, encode, read_day
+from .quality import _match, _members, roster_check
 
 WINDOWS = {
     "rename": ("2025-02-13", "2025-02-14", "2025-02-17", "2025-02-18"),
@@ -17,80 +17,6 @@ WINDOWS = {
 }
 CUTOFF_NS = 33900 * 10**9 - 1
 OPEN_NS = 34200 * 10**9
-
-
-def _identity(symbol, doc):
-    stock = _exchange_stock(
-        _stock(symbol), date.fromisoformat(doc["date"]), doc["code_space"]
-    )
-    # 跨日集合比较保留连续证券身份。交易所代码仍由对应日原件提供。
-    return _OLD if stock == _NEW else stock
-
-
-def _members(doc):
-    if doc is None:
-        return None
-    names = doc["members"]
-    if any(not s.endswith((".XSHE", ".XSHG")) for s in names):
-        return None
-    ids = {_identity(s, doc) for s in names}
-    if not ids or len(ids) != len(names) or len(ids) != doc.get("expected_count", 2000):
-        return None
-    return ids
-
-
-def _match(members, doc):
-    report = {"available": False, "snapshot": doc["date"] if doc else None}
-    if members is None or doc is None:
-        report["reason"] = "missing_members" if members is None else "missing_weights"
-        return report
-    data = doc["data"]
-    unsupported = sum(
-        not row["order_book_id"].endswith((".XSHE", ".XSHG")) for row in data
-    )
-    if unsupported:
-        report.update(
-            rows=len(data), unsupported=unsupported, reason="unsupported_exchange"
-        )
-        return report
-    keys = {_identity(row["order_book_id"], doc) for row in data}
-    report.update(
-        rows=len(data),
-        duplicates=len(data) - len(keys),
-        matched=len(members & keys),
-        missing_members=len(members - keys),
-        extra_members=len(keys - members),
-    )
-    try:
-        values = [Decimal(str(row.get("weight"))) for row in data]
-        report.update(
-            zero=sum(n.is_zero() for n in values),
-            nonpositive_or_invalid=sum(not n.is_finite() or n <= 0 for n in values),
-        )
-        if report["nonpositive_or_invalid"]:
-            report["reason"] = "nonpositive_or_invalid"
-            return report
-        report["raw_sum"] = str(sum(values))
-        weights = _weights(data, doc["weight_unit"])
-        if any(w <= 0 for _, w in weights):
-            raise ValueError("weight_precision")
-    except (ValueError, InvalidOperation, KeyError) as exc:
-        report["reason"] = (
-            "weight_sum_or_precision"
-            if isinstance(exc, ValueError)
-            else "invalid_weight"
-        )
-        return report
-    if keys != members or len(data) != len(keys):
-        report["reason"] = "membership_mismatch"
-        return report
-    canonical = sorted((_OLD if stock == _NEW else stock, w) for stock, w in weights)
-    report.update(
-        available=True,
-        weight_sha256=doc["sha256"],
-        value_sha256=sha256(encode(canonical)).hexdigest(),
-    )
-    return report
 
 
 def _clocks(doc, day, kind):
@@ -179,6 +105,14 @@ def _lineage(doc):
                 "blob",
                 "path",
                 "expected_count",
+                "coverage_scope",
+                "coverage_proof_sha256",
+                "weight_unit_basis",
+                "unit_proof_sha256",
+                "response_shape",
+                "request_start",
+                "request_end",
+                "response_date",
                 "sha256",
                 "code_space",
                 "weight_unit",
@@ -211,19 +145,23 @@ def run_window(window, load):
         roster = load(day, "members")
         current = load(day, "weights")
         members = _members(roster)
+        check = roster_check(roster, members)
+        proven = members if check["scope"] == "full_index" else None
+        same_day = _match(members, current, coverage=check)
         sources.append(
             {
                 "date": iso,
                 "members": _lineage(roster),
                 "weights": _lineage(current),
                 "roster_valid": members is not None,
+                "roster_check": check,
                 "roster_rows": len(roster["members"]) if roster is not None else None,
-                "daily_check": _match(members, current),
+                "daily_check": same_day,
             }
         )
         missing_roster = _clocks(roster, day, "members")
         if pos:
-            known = members is not None and previous is not None
+            known = proven is not None and previous is not None
             changed = known and previous != members
             event = {
                 "known": known,
@@ -232,21 +170,20 @@ def run_window(window, load):
                 "renamed": int(known and day == _CHANGE and _OLD in members & previous),
                 "effective_date": iso if changed else None,
             }
-            diagnostic = _advance(
-                prior, _match(members, yesterday), iso, members, changed
-            )
+            prior_check = _match(members, yesterday, coverage=check)
+            diagnostic = _advance(prior, prior_check.copy(), iso, members, changed)
             today_missing = _clocks(current, day, "weights")
             missing = missing_roster + today_missing
             if not missing:
-                decision = _match(members, current)
+                decision = same_day.copy()
             elif not missing_roster and not _clocks(yesterday, day, "weights"):
-                decision = _match(members, yesterday)
+                decision = prior_check
                 decision["current_gaps"] = today_missing
             else:
                 decision = {"available": False, "missing": missing}
             strict_change = (
                 not missing_roster
-                and members is not None
+                and proven is not None
                 and previous_strict is not None
                 and members != previous_strict
             )
@@ -258,8 +195,8 @@ def run_window(window, load):
                     "prior_day": diagnostic,
                 }
             )
-        previous_strict = members if not missing_roster else None
-        previous = members
+        previous_strict = proven if not missing_roster else None
+        previous = proven
         yesterday = current
     return {
         "schema": "csi2000-day-v1",
@@ -309,7 +246,11 @@ def _synthetic(day, kind):
         "expected_count": 2000,
     }
     if kind == "members":
-        item["members"] = symbols
+        item.update(
+            members=symbols,
+            coverage_scope="full_index",
+            coverage_proof_sha256=sha256(encode([iso, symbols])).hexdigest(),
+        )
     else:
         item.update(
             weight_unit="fraction",
@@ -362,11 +303,89 @@ def publish_window(window, mode, output, cache=None, rate=625_000):
         name: sha256(
             Path(__file__).with_name(name).read_text(encoding="utf8").encode()
         ).hexdigest()
-        for name in ("daily.py", "day_source.py", "coverage.py", "__init__.py")
+        for name in (
+            "daily.py",
+            "day_source.py",
+            "quality.py",
+            "coverage.py",
+            "__init__.py",
+        )
     }
     path = output / f"{window}-{mode}.json"
     commit_bytes(path, encode(report))
+    commit_bytes(output / f"{window}-{mode}-anonymous.json", encode(anonymous(report)))
     return path
+
+
+def anonymous(report):
+    """仅返回按日聚合和可核查的响应字段，原始来源位置留在本机。"""
+    result = {
+        k: report[k]
+        for k in (
+            "schema",
+            "index",
+            "mode",
+            "window",
+            "assumption",
+            "coverage",
+            "source_sha256",
+            "observed_membership_days",
+            "observed_weight_days",
+            "matched_weight_days",
+            "days",
+            "cutoff_ns",
+            "candidate_open_ns",
+        )
+    }
+    result["sources"] = []
+    for source in report["sources"]:
+        row = {k: source[k] for k in ("date", "daily_check", "roster_check")}
+        for kind in ("members", "weights"):
+            meta = source[kind]
+            summary = {
+                k: meta.get(k)
+                for k in (
+                    "rows",
+                    "sha256",
+                    "blob",
+                    "request_start",
+                    "request_end",
+                    "response_date",
+                    "response_shape",
+                    "weight_unit_basis",
+                    "unit_proof_sha256",
+                    "coverage_proof_sha256",
+                    "clock_proof_sha256",
+                    "expected_count",
+                    "published",
+                    "received",
+                    "effective",
+                    "valid_through",
+                    "retrieved_utc",
+                )
+            }
+            summary["api"] = (
+                meta.get("provider")
+                if meta.get("provider")
+                in (
+                    "index_components",
+                    "index_weights_ex",
+                    "archived_index_weights_ex",
+                    "synthetic",
+                )
+                else None
+            )
+            sdk = meta.get("sdk")
+            if isinstance(sdk, str) and re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,4}", sdk):
+                summary["sdk"] = sdk
+            summary["has_source_creation"] = bool(meta.get("source_create_time"))
+            summary["status"] = "observed" if meta.get("sha256") else "missing"
+            before, after = meta.get("quota_before"), meta.get("quota_after")
+            if before is not None and after is not None:
+                summary["quota_delta"] = before - after
+            row[kind] = summary
+        result["sources"].append(row)
+    return result
 
 
 def main():
@@ -384,9 +403,14 @@ def main():
     except Exception as exc:  # noqa: BLE001 -- SDK 异常仅允许输出类型
         # 供应商异常可能含连接信息。
         raise SystemExit(f"日切未完成 ({type(exc).__name__})") from None
+    public = path.with_name(path.stem + "-anonymous.json")
     print(
         encode(
-            {"path": str(path), "sha256": sha256(path.read_bytes()).hexdigest()}
+            {
+                "path": str(path),
+                "sha256": sha256(path.read_bytes()).hexdigest(),
+                "anonymous_sha256": sha256(public.read_bytes()).hexdigest(),
+            }
         ).decode()
     )
 
