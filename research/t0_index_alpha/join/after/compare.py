@@ -10,7 +10,16 @@ from research.t0_index_alpha.exec import after_pages as pages
 from research.t0_index_alpha.ledger import close_mark as cm
 from research.t0_index_alpha.model import sealed_import as sealed
 
-from .launch import MANIFEST, SUMMARY, encode, publish, require, sha
+from .launch import (
+    CLOCK_PLAN,
+    CLOCK_SHA,
+    MANIFEST,
+    SUMMARY,
+    encode,
+    publish,
+    require,
+    sha,
+)
 
 SCALE = 10**7
 ARMS = ac.ARMS
@@ -74,11 +83,10 @@ def check_phase(root, d, k, rows):
     for r, o, a, e, b, t in records:
         line = rows[r["code"]]
         require(
-            all(
-                sealed.base(item) == sealed.base(r)
-                and item["official_eligible"] is False
-                for item in (o, a, e, b, t)
-            ),
+            all(sealed.base(item) == sealed.base(r) for item in (o, a, e, b, t))
+            and all(item["official_eligible"] is False for item in (r, o, e, t))
+            and all("official_eligible" not in item for item in (a, b))
+            and (r["date"], r["arm"], r["exchange"]) == (d, k, "XSHE"),
             "stage keys",
         )
         require(
@@ -99,13 +107,16 @@ def check_phase(root, d, k, rows):
             "order change",
         )
         x = line["results"]["original"]
-        for hit, leg, clock in zip(
-            (a, b), ac.LEGS, line["clocks"]["original"], strict=True
+        for hit, order, leg, clock in zip(
+            (a, b), (o, e), ac.LEGS, line["clocks"]["original"], strict=True
         ):
             result = x[leg]
             require(
                 [hit["event_ns"], hit["received_ns"], hit["book_reason"]]
                 == [clock["e"], clock["r"], clock["reason"]]
+                and hit["order_id"] == order["order_id"]
+                and hit["side"] == order["side"]
+                and hit["arrival_ns"] == order["decision_ns"] + 3 * ac.S
                 and hit["simulated"] is True
                 and hit["fill_ns"] is None,
                 "frame",
@@ -327,16 +338,6 @@ def proof(path, pin, create, allow):
     return pages.sealed(path, pages.digest(path), pin)
 
 
-def capture(out):
-    binary = pages.ROOTS[25] / "depth_page"
-    require(
-        binary.resolve() == binary and pages.digest(binary) == pages.BIN,
-        "offline binary",
-    )
-    report, rows = ac.run(pages.library(out / "archive", binary))
-    return {"report": report, "rows": rows}
-
-
 def run(out, plan, pin, mode):
     started = perf_counter()
     gate = mode == "gate"
@@ -351,7 +352,21 @@ def run(out, plan, pin, mode):
     folder = out / "private"
     folder.mkdir(exist_ok=True)
     path = folder / "clock.json"
-    clock = proof(path, pin, lambda: capture(out), gate)
+    import json
+
+    raw = (out / "plan.json").read_bytes()
+    require(
+        sha(raw) == CLOCK_PLAN and plan["capture"] == [CLOCK_PLAN, CLOCK_SHA],
+        "capture manifest",
+    )
+    parent = json.loads(raw)
+    require(
+        all(
+            plan[k] == v for k, v in parent.items() if k not in ("scripts", "revision")
+        ),
+        "capture dependencies",
+    )
+    clock = pages.sealed(path, CLOCK_SHA, CLOCK_PLAN)
     report = clock["report"]
     rows = clock["rows"]
     require(

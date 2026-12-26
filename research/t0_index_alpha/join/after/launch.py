@@ -22,6 +22,8 @@ PINS = {
     "prior": "f9f55f3650d2b913fb3010be91a137f00cdbba44",
     "native": "b70d3966419b0d2cc2e10767ee3c52f6fbd443b8",
 }
+CLOCK_PLAN = "642a746117c4faedfeaf6d3ed52f43257738874db61bab6dc5be511a31e824fd"
+CLOCK_SHA = "321a3362e96ba14b5bd698e3c9b390f113b501f5be430873d4adafbd5f106c47"
 SIGNATURE = "cd7c9bceac2c8b412ff401203d5283f74560715b4415c538be4f4a3f49e0dd5e"
 MANIFEST = "5024ba35f2e33a0f6e111bad9ecfa24564519662e91ec6714fa3d49bb7bba32b"
 SUMMARY = "99a29698c71a8e44809fadc3992f2342a5c92eaa90e5f1ec5da66d6c1bef1fde"
@@ -111,6 +113,7 @@ def stage(out):
     plan = {
         "revision": git("rev-parse", "HEAD").decode().strip(),
         "preflight": SIGNATURE,
+        "capture": [CLOCK_PLAN, CLOCK_SHA],
         "pins": PINS,
         "scripts": {
             p.name: sha(p.read_bytes().replace(b"\r\n", b"\n"))
@@ -131,11 +134,11 @@ def stage(out):
         "consumer": "ledger.close_mark",
         "roots": [f"/tmp/wangly-t0ia-model-w{i}" for i in (25, 26, 27, 28)],
     }
-    return publish(out / "plan.json", plan)
+    return publish(out / "reconcile.json", plan)
 
 
 def install(out, pin):
-    raw = (out / "plan.json").read_bytes()
+    raw = (out / "reconcile.json").read_bytes()
     require(sha(raw) == pin, "plan pin")
     plan = json.loads(raw)
     require(

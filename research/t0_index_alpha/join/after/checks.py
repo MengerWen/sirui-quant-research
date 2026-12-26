@@ -73,6 +73,48 @@ def check(out):
                 "results": {m: v["result"] for m, v in bundle.items()},
                 "clocks": frames,
             }
+            from unittest.mock import patch
+
+            s = c.sealed
+            member = s.member(
+                d,
+                code,
+                arm,
+                {"tag": arm, "amounts": {arm: order["principal"]}},
+                "2024-12-13",
+                ("positive", "0.001"),
+            )
+            prior = {
+                "intents": {arm: order},
+                "quotes": [
+                    {"e": time - 10, "r": time - 1, "price": price, "reason": "ok"}
+                    for time, price in zip(c.ac.TIMES, (1000, 1100), strict=True)
+                ],
+            }
+            for frame in frames["original"]:
+                for side in ("ask", "bid"):
+                    frame[side].extend([[0, 0]] * 9)
+            phases = {}
+            batch = s.build(
+                [member],
+                {code: prior},
+                {
+                    code: {
+                        "books": frames["original"],
+                        "arms": {arm: row["results"]["original"]},
+                    }
+                },
+                phases.__setitem__,
+            )
+            with patch.object(
+                s,
+                "read_phase",
+                side_effect=lambda root, manifest, d, k, p, phases=phases: phases[p],
+            ):
+                assert c.check_phase(out, d, arm, {code: row}) == batch
+                phases["entry_report"][0]["simulated"] = False
+                with pytest.raises(ValueError, match="frame"):
+                    c.check_phase(out, d, arm, {code: row})
             rows[arm] = {code: row}
             state["holdings"][arm], state["amounts"][arm] = cm._arm(
                 d, arm, [end(d, arm, code, q)]

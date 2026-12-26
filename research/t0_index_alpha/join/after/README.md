@@ -9,8 +9,9 @@
 ```sh
 J=research/t0_index_alpha/join/after
 python -B "$J/launch.py" stage
-python -B "$J/launch.py" gate --pin "$PIN"
-python -B "$J/launch.py" verify --pin "$PIN"
+bash "$J/run.sh" "$REV" "$PIN" gate
+bash "$J/run.sh" "$REV" "$PIN" verify "$GATE_SHA" "$GUARD_SHA"
+bash "$J/run.sh" "$REV" "$PIN" resume "$GATE_SHA" "$GUARD_SHA"
 ```
 
 ## 函数复用

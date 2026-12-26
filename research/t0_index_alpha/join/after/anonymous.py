@@ -38,7 +38,7 @@ def fills(item):
     output.update(
         counters(
             totals,
-            "unknown_entry_keys unknown_entry_shares unknown_exit_shares unpriced below_lot unopened entry_gross_fen exit_gross_fen",
+            "unknown_entry_keys unknown_entry_shares unknown_exit_shares odd_shares unpriced below_lot unopened entry_gross_fen exit_gross_fen",
         )
     )
     output["filled_by_event"] = {
