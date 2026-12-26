@@ -222,6 +222,9 @@ def load_for_join(root, decision, expected_sha256):
         "date": decision,
         "asof": day,
         "amounts_fen": amounts,
+        "raw_weights": {
+            (t["exchange"], t["code"]): t["raw_weight"] for t in payload["targets"]
+        },
         "cash_fen": info["cash_fen"],
         "inventory": None,
         "formal_eligible": False,
