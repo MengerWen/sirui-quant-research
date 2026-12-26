@@ -93,3 +93,25 @@ python -B -m research.t0_index_alpha.model.cached --output /tmp/wangly-t0ia-mode
 `cached.predictions` 只接受 w6 A 的固定回执。四日 `frozen.json` 均落盘后才读取 w8 执行签收。重入重新验签和复算，逐日 `audit.json` 与 `summary.json` 不一致即停。只报告 09:35:05 深市历史机制。原标签为 09:35–09:36 到 11:00–11:30 报价窗，探针为决策后 3 至 6 秒的固定股数买入及 11:20 决策卖出。退出定义不同。344 列缺逐笔实收，前日名册仅假设盘前已知，沪市时钟异常隔离。禁止推导交易资格或账户收益。
 
 `zero_declaration` 是名册未进入三臂交集的数量。每组 `not_submitted` 从完整板块名册扣除该组申请，另报 `not_opened`、`pending` 和余股。费用以千万分之一元计，成交额以分计，冲击已在成交额中。仅完整平仓的净额合计除以对应开仓额合计乘 10000 得 `conditional_bp`，无完整平仓时为空。减同日同板全交集的差值为 `conditional_minus_pool_bp`。各组是互斥模拟，不跨组累加。
+
+## 四日买先留仓估值
+
+### 函数复用评核
+
+- 沿用 `cached.predictions/roster/freeze/lock_day` 与 factor 原版 `prior_probes._pinned/_publish`。按交接单的九个 SHA 核对独立原件，逐日重建四份冻结文件，凭原字节摘要放行。只读 `cached.read_trades` 复核成交，两端费用和完整平仓数值逐组与 `cached.amounts` 对账。原子重入拒绝签收漂移。
+- capacity 提交 `1216348819b47cff2fa4cdf4fdad9faec81e55f8` 的 `close_pages.check_pages/RANGES` 校验页覆盖，`inventory._number/_tick` 校验原始收盘价整分。按 `_exchange_stock` 和换码生效日核对交易所身份。双码并存时保留原始排名和两条独立记录，错期代码不接收估值。另按删除错期行后的事前交集计算名单变化，不合并、不补价。
+- `close_pages.read_partition` 前三日固定投影额外成交量和成交额。此处只取日、标识和收盘三列，独立 fetch 阶段使用 `algobench.anchors.l1_io.fetch_l1_day/read_l1_day_page` 的 XSHE 单日等值和范围分页、账户共享锁、窗口及行字节预算。四天限定，`commit_bytes` 原子签收分片和同批清单，valuation 只按外部 SHA 读。无跨机数据依赖。
+- `probe_costs.reconcile` 的先进先出匹配成本用于部分平仓。已实现净额含匹配买款费用及全部实际卖费，未实现净额含余股实际买费。缺失收盘单列未定价股数、成本、费用和申请数，整组净额、净基点和每申请净元额置空。无实际开仓时基点留空。按目标和名单比较同日同板全池，汇总固定八格、末日两格及前三日六格，不删除空格。单进程按日解压复算，常驻预测面板，四日原价片仅供机上重入，匿名分组供主控复核。
+
+### 固定入口与解释
+
+在 wangly 的独立临时检出中，PYTHONPATH 包含上述固定 capacity、factor 包的父目录、仓根、scripts、因子/algobench/src、lv2_snapshot_workspace/src。用项目 guard 顺次运行，主进程单线程，获取期共享网关按 4 线程整页解析。
+
+```sh
+python -B -m research.t0_index_alpha.model.marked --fetch
+python -B -m research.t0_index_alpha.model.marked --value "$manifest_sha256"
+```
+
+第二条命令的参数取自第一条输出的 reference_sha256。根目录固定为 `/tmp/wangly-t0ia-model-w8`，原价片在 `anchors/raw/reference`，每日冻结、反事实计数、估值和汇总在 `output`。重复执行先验签，缓存完整时不查询。
+
+`net_bp` 按实际开仓额归一，`yuan_per_request` 的分母含未开申请。余股比例分别以买入股数、开仓笔数和事前申请数为分母。各 delta 字段是相对同日同板同目标全交集的差，八格偏离按总体标准差及逐格减均值报告。9 月 30 日与前三日另列。原标签窗口与 11:20 卖出定义不同，缺实收及盘前名单凭证。四日旧代码口径仅供隔离核账，不评价模型优劣。
