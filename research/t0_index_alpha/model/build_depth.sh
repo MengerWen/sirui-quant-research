@@ -11,7 +11,7 @@ n="$repo/lv2_snapshot_workspace/native"
 python -B - "$src/relay_page.cpp" "$root/depth_page.cpp" <<'PY'
 import hashlib, pathlib, sys
 p = pathlib.Path(sys.argv[1]).read_bytes()
-if hashlib.sha256(p).hexdigest() != "0e174ce960b74e6b231a76e69969b05d6c3b4ee9d109b832257c1cf08e08d222":
+if hashlib.sha256(p).hexdigest() != "62d3bf4892257131594aa462e65ef4e5b0e511239ea76edcd0e35cc8ae39f5a4":
     raise ValueError("exec digest")
 s = p.decode()
 for before, after in [

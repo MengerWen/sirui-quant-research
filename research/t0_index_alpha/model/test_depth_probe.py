@@ -1,3 +1,4 @@
+import hashlib
 import importlib
 import io
 import subprocess
@@ -24,6 +25,14 @@ def rp(tmp_path, monkeypatch):
             )
     monkeypatch.syspath_prepend(str(tmp_path))
     return importlib.import_module("exec.relay_probe")
+
+
+def test_build_binds_repository_bytes():
+    source = subprocess.check_output(
+        ["git", "show", f"{p.EXEC}:research/t0_index_alpha/exec/relay_page.cpp"]
+    )
+    script = p.Path(p.__file__).with_name("build_depth.sh").read_text("utf8")
+    assert hashlib.sha256(source).hexdigest() in script
 
 
 def book(d, quantity=10):
