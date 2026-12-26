@@ -7,12 +7,18 @@ from hashlib import sha256
 from pathlib import Path
 
 from . import _CHANGE, _OLD, _digest, _stamp
-from .day_source import INDEX, RQSource, commit_bytes, encode, read_day
-from .quality import _match, _members, roster_check
+from .day_source import INDEX, JUNE, RQSource, _legacy, commit_bytes, encode, read_day
+from .quality import (
+    _match,
+    _members,
+    june_zero_check,
+    roster_check,
+)
+from .quality import compare_archive as compare_snapshots
 
 WINDOWS = {
     "rename": ("2025-02-13", "2025-02-14", "2025-02-17", "2025-02-18"),
-    "june": ("2025-06-12", "2025-06-13", "2025-06-16", "2025-06-17"),
+    "june": JUNE,
     "december": ("2024-12-12", "2024-12-13", "2024-12-16", "2024-12-17"),
 }
 CUTOFF_NS = 33900 * 10**9 - 1
@@ -110,6 +116,9 @@ def _lineage(doc):
                 "weight_unit_basis",
                 "unit_proof_sha256",
                 "response_shape",
+                "sdk_source_sha256",
+                "sdk_connection_sha256",
+                "rate",
                 "request_start",
                 "request_end",
                 "response_date",
@@ -271,28 +280,52 @@ def _synthetic(day, kind):
     return item
 
 
-def publish_window(window, mode, output, cache=None, rate=625_000):
+def publish_window(
+    window, mode, output, cache=None, rate=625_000, *, compare_archive=False
+):
+    if compare_archive and (mode != "rq" or window != "june"):
+        raise ValueError("仅支持六月同日接口对照")
     if mode == "synthetic":
         if cache is not None:
             raise ValueError("合成入口只使用独立夹具")
         cache = output / "fixtures"
         fetch = _synthetic
     elif mode in ("offline", "rq") and cache is not None:
+        if mode == "rq" and window != "june":
+            raise ValueError("实取仅限六月四个单日")
         fetch = RQSource(cache, rate) if mode == "rq" else None
     else:
         raise ValueError("需要指定数据源及单日目录")
 
+    weights = {}
+
     def load(day, kind):
-        item = read_day(cache, day, kind, fetch, archive=mode != "synthetic")
+        item = read_day(
+            cache, day, kind, fetch, archive=mode != "synthetic" and not compare_archive
+        )
         if item is not None and (item["provider"] == "synthetic") != (
             mode == "synthetic"
         ):
             raise ValueError("合成与真实来源混用")
         if item and mode == "synthetic":
             item.pop("path", None)
+        if kind == "weights" and window == "june":
+            weights[day.isoformat()] = item
         return item
 
     report = run_window(window, load)
+    if compare_archive:
+        report["archive_comparison"] = compare_snapshots(
+            _legacy(date(2025, 6, 16)), weights["2025-06-16"]
+        )
+    if window == "june":
+        report["june16"] = june_zero_check(weights)
+    if mode == "rq":
+        for source in report["sources"]:
+            for kind in ("members", "weights"):
+                reason = fetch.reasons.get((source["date"], kind))
+                if reason:
+                    source[kind]["reason"] = reason
     report["mode"] = mode
     if mode != "synthetic":
         import platform
@@ -337,6 +370,10 @@ def anonymous(report):
             "candidate_open_ns",
         )
     }
+    if "archive_comparison" in report:
+        result["archive_comparison"] = report["archive_comparison"]
+    if "june16" in report:
+        result["june16"] = report["june16"]
     result["sources"] = []
     for source in report["sources"]:
         row = {k: source[k] for k in ("date", "daily_check", "roster_check")}
@@ -348,6 +385,9 @@ def anonymous(report):
                     "rows",
                     "sha256",
                     "blob",
+                    "sdk_source_sha256",
+                    "sdk_connection_sha256",
+                    "rate",
                     "request_start",
                     "request_end",
                     "response_date",
@@ -364,6 +404,8 @@ def anonymous(report):
                     "retrieved_utc",
                 )
             }
+            if "reason" in meta:
+                summary["reason"] = meta["reason"]
             summary["api"] = (
                 meta.get("provider")
                 if meta.get("provider")
@@ -395,10 +437,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--rate", type=int, default=625_000)
+    parser.add_argument("--compare-archive", action="store_true")
     args = parser.parse_args()
     try:
         path = publish_window(
-            args.window, args.mode, args.output, args.cache, args.rate
+            args.window,
+            args.mode,
+            args.output,
+            args.cache,
+            args.rate,
+            compare_archive=args.compare_archive,
         )
     except Exception as exc:  # noqa: BLE001 -- SDK 异常仅允许输出类型
         # 供应商异常可能含连接信息。

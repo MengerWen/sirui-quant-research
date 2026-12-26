@@ -73,12 +73,15 @@ inline bool within_totals(const Snapshot& b) {
 
 struct Tape {
     std::vector<Snapshot> books;
+    struct RawBatch { I offset, count; };
+    std::vector<RawBatch> raw;
+    I bundled_receipts{}, bundled_rows{};
     struct Exclusion { I r; View reason; };
     std::vector<Exclusion> excluded;
     I missing_receipts{};
     std::vector<Event> trades;
     I raw_books{}, raw_ticks{}, equal_r{}, invalid_ticks{}, ambiguous{}, duplicates{};
-    I independent{}, directed{}, excess_depth{};
+    I independent{}, directed{}, excess_depth{}, ambiguous_ticks{}, repeated_keys{};
     bool passive_clock;
     explicit Tape(std::vector<Snapshot> rows, std::vector<Event> ticks, bool shanghai)
         : raw_books(rows.size()), raw_ticks(ticks.size()), passive_clock(!shanghai) {
@@ -86,17 +89,21 @@ struct Tape {
             return std::tie(a.r,a.e) < std::tie(b.r,b.e);
         };
         std::sort(rows.begin(), rows.end(), order);
-        I frontier = missing;
+        I frontier = missing, offset = 0;
         for (size_t i = 0; i < rows.size();) {
             size_t j = i+1;
             while (j < rows.size() && rows[j].r == rows[i].r) ++j;
+            // Count every row in this receipt before selecting the latest E or validating it.
+            const RawBatch batch{offset+1,I(j-i)};
             const auto& b = rows[j-1];
             bool conflict = false;
             while (i < j) {
                 const auto& other = rows[i++];
                 if (other.e == b.e && other != b) conflict = true;
             }
-            if (b.r == missing) { ++missing_receipts; continue; }
+            if (b.r == missing) { missing_receipts += batch.count; continue; }
+            offset += batch.count;
+            if (batch.count > 1) { ++bundled_receipts; bundled_rows += batch.count; }
             if (!end_of_session(b.r)) continue;
             if (b.r <= b.e || end_of_session(b.e) != end_of_session(b.r)) {
                 excluded.push_back({b.r,"invalid_clock"});
@@ -119,34 +126,48 @@ struct Tape {
                 excluded.push_back({b.r,"crossed"});
                 continue;
             }
+            raw.push_back(batch);
             books.push_back(b);
         }
 
-        std::sort(ticks.begin(), ticks.end(), [](const Event& a, const Event& b) {
-            return std::tie(a.r,a.e,a.channel,a.seq) < std::tie(b.r,b.e,b.channel,b.seq);
+        auto batch_key = [](const Event& t) { return std::tie(t.r,t.channel,t.seq); };
+        std::sort(ticks.begin(), ticks.end(), [&](const Event& a, const Event& b) {
+            return batch_key(a) < batch_key(b);
         });
         std::set<std::pair<I,I>> seen;
-        for (auto t : ticks) {
-            equal_r += t.e == t.r;
-            if (t.r <= t.e || !end_of_session(t.e) || t.r >= end_of_session(t.e) ||
-                t.kind != Kind::trade || t.qty <= 0 || t.seq <= 0 || t.price <= 0 ||
-                t.channel <= 0 || t.price % 10000) {
-                ++invalid_ticks;
-                continue;
-            }
-            ++independent;
-            if (!seen.emplace(t.channel,t.seq).second) {
-                ++duplicates;
-                continue;
-            }
+        auto eligible = [](const Event& t) {
+            return t.r > t.e && end_of_session(t.e) && t.r < end_of_session(t.e) &&
+                   t.kind == Kind::trade && t.qty > 0 && t.seq > 0 && t.price > 0 &&
+                   t.channel > 0 && t.price % 10000 == 0;
+        };
+        for (size_t i = 0; i < ticks.size();) {
+            auto t = ticks[i];
+            I count = 0;
+            bool conflict = false;
+            do {
+                const auto& item = ticks[i++];
+                equal_r += item.e == item.r;
+                conflict |= item != t;
+                if (eligible(item)) ++count;
+                else ++invalid_ticks;
+            } while (i < ticks.size() && batch_key(ticks[i]) == batch_key(t));
+            if (!count) continue;
+            independent += count;
+            // A reused key at a later receipt cannot revise a previously visible print.
+            bool first = seen.emplace(t.channel,t.seq).second;
+            if (conflict) { ambiguous_ticks += count; continue; }
+            duplicates += count-1;
+            if (!first) { ++repeated_keys; continue; }
             if (!shanghai && t.id > 0 && t.ask > 0 && t.id != t.ask)
                 t.side = t.id > t.ask ? 0 : 1;
             if (t.side == 0 || t.side == 1) {
                 ++directed;
-                // Shanghai prints require independent provenance beyond a positive timestamp.
                 if (!shanghai) trades.push_back(t);
             }
         }
+        std::sort(trades.begin(),trades.end(),[](const Event& a,const Event& b) {
+            return std::tie(a.r,a.e,a.channel,a.seq) < std::tie(b.r,b.e,b.channel,b.seq);
+        });
     }
 
     I observed(I decision) const {
@@ -172,7 +193,8 @@ struct Account {
     std::map<std::pair<size_t,int>, Ladder> depth;
     // Orders post in time priority. Reserve the prefix of each print that has
     // already served the public queue or earlier account orders at this price.
-    std::map<size_t,I> consumed;
+    struct Used { I public_qty{}, own_qty{}; };
+    std::map<size_t,Used> consumed;
     struct Queue { I posted{}, public_ahead{}; };
     std::map<std::pair<int,I>,Queue> queues;
     I last_decision{};
@@ -230,7 +252,7 @@ struct Account {
             I left = state.public_ahead;
             for (auto p = after(state.posted); p != tape.trades.end() && p->r <= book.r; ++p)
                 if (p->e > state.posted && p->side == side && p->price == original[0].price)
-                    left -= std::min(left,p->qty);
+                    left -= std::min(left,p->qty-consumed[p-tape.trades.begin()].own_qty);
             ahead = std::max(ahead,left);
         }
         state = {book.r,ahead};
@@ -240,12 +262,14 @@ struct Account {
                it->r < end_of_session(q.decision) && out.shares < q.shares; ++it) {
             if (it->e <= book.r || it->side != side || it->price != original[0].price) continue;
             auto& used = consumed[it - tape.trades.begin()];
-            const I queue = std::min(ahead, it->qty);
+            const I free = it->qty - used.own_qty;
+            const I queue = std::min(ahead,free);
             ahead -= queue;
-            used = std::max(used,queue);
-            const I take = std::min(q.shares - out.shares, it->qty - used);
+            used.public_qty = std::max(used.public_qty,queue);
+            require(free >= used.public_qty,"print conservation");
+            const I take = std::min(q.shares - out.shares,free-used.public_qty);
             if (take) out.add(take, out.price, q.side, it->r, it->e);
-            used += take;
+            used.own_qty += take;
         }
         return out;
     }

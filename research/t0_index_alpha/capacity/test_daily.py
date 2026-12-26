@@ -154,34 +154,29 @@ def test_strict_uses_still_valid_prior_evidence_without_assuming_receipt():
 def test_sdk_single_day_adapter_and_missing_clocks():
     from .day_source import rq_slice
 
+    day = date(2025, 6, 12)
+
     class Frame:
         def __len__(self):
             return 1
 
         def reset_index(self):
-            return {"date": [DAY], "order_book_id": ["300114.XSHE"], "weight": [1.0]}
+            return {"date": [day], "order_book_id": ["302132.XSHE"], "weight": [1.0]}
 
     class Client:
         __version__ = "fixture"
 
-        def index_components(self, index, *, start_date, end_date, return_create_tm):
-            assert start_date == end_date == DAY.isoformat() and return_create_tm
-            return {DAY: (["302132.XSHE"], "2025-02-13")}
-
         def index_weights_ex(self, index, *, start_date, end_date):
-            assert start_date == end_date == DAY.isoformat()
+            assert start_date == end_date == day.isoformat()
             return Frame()
 
-    m = rq_slice(Client(), DAY, "members")
-    w = rq_slice(Client(), DAY, "weights")
-    assert m["published"] is None and w["received"] is None
-    assert m["code_space"] == "rq_normalized" and w["code_space"] == "exchange"
-    assert m["source_create_time"] == "2025-02-13"
-    assert m["response_shape"] == "dated_members_and_creation"
+    w = rq_slice(Client(), day, "weights")
+    assert w["published"] is None and w["received"] is None
+    assert w["code_space"] == "exchange"
     assert w["response_shape"] == "dated_weight_table"
     assert w["weight_unit_basis"] == "project_assumption"
-    assert w["request_start"] == w["request_end"] == DAY.isoformat()
-    assert w["response_date"] == m["response_date"] == DAY.isoformat()
+    assert w["request_start"] == w["request_end"] == day.isoformat()
+    assert w["response_date"] == day.isoformat()
     with pytest.raises(ValueError):
         rq_slice(Client(), date(2025, 10, 1), "weights")
 
@@ -410,7 +405,7 @@ def test_rq_date_column_must_cover_every_row(dates):
             return Frame()
 
     with pytest.raises(ValueError):
-        rq_slice(Client(), DAY, "weights")
+        rq_slice(Client(), date(2025, 6, 12), "weights")
 
 
 def test_native_shape_and_unit_are_not_historical_evidence(tmp_path):
@@ -438,22 +433,19 @@ def test_native_shape_and_unit_are_not_historical_evidence(tmp_path):
             assert start_date == end_date
             return Frame(start_date)
 
-        def index_components(self, index, *, start_date, end_date, return_create_tm):
-            return {start_date: (["600001.XSHG", "000001.XSHE"], None)}
-
     def load(day, kind):
         item = rq_slice(Client(), day, kind)
         item.update(quota_before=5000, quota_after=4990)
         return item
 
     root = tmp_path / "cache"
-    for kind in ("members", "weights"):
-        read_day(root, DAY, kind, load)
-    publish_window("rename", "offline", tmp_path, root)
-    raw = (tmp_path / "rename-offline-anonymous.json").read_bytes()
+    day = date(2025, 6, 13)
+    read_day(root, day, "weights", load)
+    publish_window("june", "offline", tmp_path, root)
+    raw = (tmp_path / "june-offline-anonymous.json").read_bytes()
     row = json.loads(raw)["sources"][1]
     assert row["weights"]["sdk"] == "1.2.3" and row["weights"]["quota_delta"] == 10
-    assert row["weights"]["response_date"] == DAY.isoformat()
+    assert row["weights"]["response_date"] == day.isoformat()
     assert row["daily_check"]["raw_sum"] == "100"
     assert row["daily_check"]["sum_within_tolerance"] is False
     assert row["daily_check"]["raw_gap"] == "-99"

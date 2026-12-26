@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import sys
 
@@ -89,21 +90,83 @@ def check_leg(row, prefix, decision, side, end):
     return qty, len(items)
 
 
-def audit(path, day, market):
+def audit_frozen(path, requests, day, market):
+    """Bind all four children of each frozen request to the exact submitted identity."""
+    from research.t0_index_alpha.exec.gate import check_day
+    check_day(day)
+    demand(market in ("XSHE", "XSHG"), "market")
+    expected, events = {}, set()
+    with requests.open(encoding="ascii") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            date, exchange, code, d, event, model, side, qty, oid, r, a = line.split()
+            key = (date, exchange, code, int(d), event, model, int(side))
+            number = int(oid)
+            demand(date == day and exchange == market and number > 0 and int(qty) > 0
+                   and side in ("0", "1") and 0 <= int(d) < 86400*SEC
+                   and re.fullmatch(r"(?:00|30)\d{4}" if market == "XSHE"
+                                    else r"(?:60\d|688)\d{3}", code)
+                   and all(re.fullmatch(r"[a-zA-Z0-9_.-]{1,128}", x) for x in (event, model)),
+                   "request identity")
+            demand(key not in events and number not in expected, "duplicate request")
+            events.add(key)
+            expected[number] = (key, int(qty), int(r), int(a))
+    demand(expected, "empty requests")
+    return audit(path, day, market, frozen=expected)
+
+
+def audit(path, day, market, *, frozen=None, projection=False):
     counts = Counter()
     previous = ("", 0)
     with path.open(encoding="ascii", newline="") as stream:
-        for row in csv.DictReader(stream):
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames or []
+        demand(len(fields) == len(set(fields)), "duplicate field")
+        if projection:
+            demand("window_input_source" in fields, "missing raw evidence")
+        for row in reader:
             demand(None not in row and None not in row.values(), "CSV layout")
             d, exit_ns = int(row["decision_ns"]), int(row["exit_ns"])
             start, end = (34200*SEC, 41400*SEC) if d < 43200*SEC else (46800*SEC, 53820*SEC)
             key = (row["code"], d)
-            demand(previous < key and start <= d < end and row["date"] == day
-                   and row["exchange"] == market, "unique sorted partition")
-            previous = key
+            demand(row["date"] == day and row["exchange"] == market, "partition")
+            if frozen is None:
+                demand(previous < key and start <= d < end, "unique sorted partition")
+                previous = key
+            else:
+                identity = (day, market, *key, row["event_id"], row["model_id"], int(row["side"]))
+                oid = int(row["order_id"])
+                order = (identity, int(row["active_open_requested"]),
+                         int(row["source_received_ns"]), int(row["feature_available_ns"]))
+                demand(frozen.pop(oid, None) == order and row["trigger"] == "-3"
+                       and row["proof_group"] == "frozen"
+                       and row["active_open_requested"] == row["passive_open_requested"],
+                       "frozen request")
+                for arm, tag in (("active", "A"), ("passive", "P")):
+                    for leg, suffix in (("open", "O"), ("close", "C")):
+                        demand(row[f"{arm}_{leg}_id"] ==
+                               f"{day}-{market}-{key[0]}-{oid}{tag}{suffix}", "child identity")
             counts["intents"] += 1
             group = row["proof_group"]
-            demand((d == ANCHOR) == (group == "anchor"), "anchor")
+            if frozen is None:
+                demand((d == ANCHOR) == (group == "anchor"), "anchor")
+            if "window_input_source" in row:
+                source = row["window_input_source"]
+                demand(source in ("synthetic", "snapshot_projection"), "raw source")
+                demand(not projection or source == "snapshot_projection", "capture source")
+                if source == "snapshot_projection":
+                    demand(not any(row[k] for k in ("window_sequences", "window_available_ns",
+                               "window_through_ns", "window_watermark_received_ns",
+                               "window_factor_completed_ns")) and row["window_raw_reason"] != "ok",
+                           "unsupported historical evidence")
+                if row["proof_reason"] == "ok":
+                    offsets, sizes = (list(map(int, row[k].rstrip("|").split("|")))
+                                      for k in ("window_query_offsets", "window_r_counts"))
+                    demand(len(offsets) == len(sizes) == int(row["input_frames"]) and
+                           min(sizes) > 0 and offsets[0] > 0 and
+                           all(a+n == b for a,n,b in zip(offsets,sizes,offsets[1:])),
+                           "raw receipt positions")
             ok = row["proof_reason"] == "ok"
             proven = ok and group in ("grid", "anchor")
             demand(row["window_proven"] == str(int(proven)), "admission")
@@ -119,7 +182,7 @@ def audit(path, day, market):
                                                 "window_flow_15s", "window_alignment")), "missing")
             counts["legacy_candidates"] += int(row["legacy_candidate"])
             counts["legacy_matches"] += int(row["legacy_values_match"])
-            boundary = d >= end-17*SEC
+            boundary = d < start or d >= end-17*SEC
             demand(boundary == (row["active_open_reason"] == "no_exit_window"), "cutoff")
             counts["no_exit_window"] += boundary
             if exit_ns:
@@ -135,6 +198,7 @@ def audit(path, day, market):
                 counts[arm+"_open_shares"] += opened
                 counts[arm+"_close_shares"] += closed
                 counts[arm+"_prints"] += n+m
+    demand(not frozen, "missing frozen request")
     return counts
 
 
@@ -147,7 +211,8 @@ def run(root):
     for (day, market), doc in zip(keys, docs, strict=True):
         path = root/f"{day}-{market}.csv"
         demand(recover(path, doc["identity"]) == doc, "seal")
-        result = audit(path, day, market)
+        result = audit(path, day, market,
+                       projection=doc["identity"].get("sequence_version") == "raw-r-v1")
         boards = list(doc["report"]["boards"].values())
         for k in ("intents", "no_exit_window", "active_open_shares", "active_close_shares",
                   "passive_open_shares", "passive_close_shares"):
