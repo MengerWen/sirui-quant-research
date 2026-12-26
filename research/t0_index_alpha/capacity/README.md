@@ -237,3 +237,28 @@ python -B -m research.t0_index_alpha.capacity.valuation \
 | `valuation.load_end(root, day, end_sha256)` | 日终原价、股数、成本、收盘市值与前收差额。每股权重按 market_value_fen / nav_fen 表示，现金同分母。持股缺价时市值与净值留空，禁止回填。 |
 
 逐股股数乘以申报前收减昨日原收的差额为 reference_gap_fen，乘以今收减申报前收的差额为 from_reference_fen。两项相加等于 price_change_fen。价格差不推定为公司行动或交易收益。缺独立凭证时始终关闭正式资格。snapshot_audits 的四份快照单独核对权重留现、整手残余、起点、上限与零量，不参与连续估值。
+
+### 交易所代码生效日与名单复用评核
+
+| 函数 | 决定 |
+|---|---|
+| `base.reference.reference`、`base.wenjie_roster` 的有序名单摘要 | 核对上游五字段、逐日文件、来源和原始有序数组的紧凑 JSON 摘要。不重新抽取证券主档。 |
+| `exec.prior_session_reference.universe`、`join.agreement_feed.batch` | 保持全量原始流的日期、市场、代码、决策时刻和顺序约束。当前分支独立实现同等校验，避免引入成交回放依赖。子名单不能充当原始流校验模板。 |
+| `capacity._exchange_stock`、`_board` | 复用交易所生效日校验。仅[有证据的同一证券换码](../../../reports/2026-11/2026-11-04-model-szse344-labels-v2b-v3.md#L119)允许排除同时出现的错期别名。保留有效码对应原行，不走源端规范化路径。 |
+| `prior.previous_day`、`valuation.load_initial`、`day_source.commit_bytes` | 在读取前锁日期。独立核对首日底仓在子名单中的覆盖。不可变日片原子签收，重入逐字节核对。 |
+
+### 四日原始名单与有效代码
+
+- `capacity.usable_codes(day: datetime.date, codes: list[str] | tuple[str, ...]) -> tuple[str, ...]`。传入已验证交易日和升序唯一的六位 ASCII 代码。输入是交易所空间的原始序列。只在已知新旧码同时存在时去掉错期码。只出现错期码则报错。纯函数做日期范围、周末和结构校验，交易日映射及具体成员身份由签收层验证。
+- `capacity.roster.load_usable(parent, root, day, expected_sha256) -> tuple[str, ...]`。parent 为 base 原始 universe 目录，root 为子名单目录。调用前从可信外部回执取得对应日期的子文件 sha256。只核当日父文件、来源身份、有序代码摘要及子文件，返回按原顺序保留的有效代码。
+- join 保持 `prior.universe` 对父文件的校验，给 `agreement_feed.batch` 传父名单。用 `roster.bind_batch(day, parent_codes, decision_ns, rows) -> tuple[dict, ...]` 包住限于一个决策时刻的 batch。不得传跨时刻迭代器。先校验全部原始键，再交付子集原行供排名、分母或决策使用。后续成交核对仍按完整父键流读。factor/model 计算分位数和有效样本前应用同一有序子集。任何阶段都不得把错期码的行情、分数或库存转给有效码。
+- 只读验收首日初始化的全部目标及正持股覆盖。无盘前实收证明，交易资格关闭。匿名回执 `roster-anonymous.json` 记录父子文件 SHA、代码数组 SHA、日期化 SHA、签收依据与异常计数。后者的日期化签名为 UTF-8 紧凑 JSON 数组 `[schema, date, prior_date, parent_sha256, codes]` 的 SHA-256。日片不能替换原始名单。
+
+在专属临时检出及项目 guard 内运行，离线复验可重用输出目录。
+
+```bash
+python -B -m research.t0_index_alpha.capacity.roster \
+ --parent /tmp/wenjie-t0ia-base-w7/reference-9e8a3b99ed87/universe \
+ --valuation /tmp/wenjie-t0ia-capacity-w10/valuation \
+ --output /tmp/wenjie-t0ia-capacity-w11/usable
+```
