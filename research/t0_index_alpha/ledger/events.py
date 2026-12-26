@@ -1,6 +1,7 @@
-"""Accepted child orders consume one terminal execution report each."""
+"""Causal child-order settlement with separate execution, receipt and cancellation events."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from decimal import Decimal
 from heapq import heappop, heappush
 
 from research.t0_wave4_joint_oof.continuous_sizing import legal_close_quantity
@@ -86,8 +87,8 @@ def validate(i, date):
     if i.exchange != ("XSHG" if board in ("60", "688") else "XSHE"):
         raise ValueError("exchange mismatch")
     if (
-        i.source_received_ns is None
-        or i.feature_available_ns is None
+        i.source_received_ns in (None, 0)
+        or i.feature_available_ns in (None, 0)
         or not i.fold
         or not i.mature_day
         or not i.source_hash
@@ -231,7 +232,7 @@ def execution(b, i, r):
     return r, ev, release
 
 
-def confirm(b, i, r, ev, basis):
+def confirm(b, i, r, ev, basis, allocation=None):
     getattr(b, "on_" + ev.leg_role + "_ack")(i.order_id, ev.t_ack_ns)
     if not r.qty:
         return 0.0
@@ -248,10 +249,14 @@ def confirm(b, i, r, ev, basis):
     else:
         # Allocate original opening notional across actual repaired shares,
         # including a change of share count on the ex date.
-        amount = basis[i.leg_id] * r.qty / (leg.remaining_shares + r.qty)
+        n = leg.remaining_shares + r.qty
+        unit, price = allocation or (basis[i.leg_id] / n, leg.entry_avg_px)
+        amount = unit * r.qty
         if leg.closed:
             del basis[i.leg_id]
         else:
+            # Later entries may have been confirmed after this exit was sent.
+            leg.entry_avg_px += (leg.entry_avg_px - price) * r.qty / leg.remaining_shares
             basis[i.leg_id] -= amount
             if leg.side == "sell":
                 target = leg.remaining_shares * b.limit_up_px[i.code] * (1 + b.buy_fee_rate)
@@ -263,85 +268,389 @@ def confirm(b, i, r, ev, basis):
     return 0.0
 
 
-def settle_day(state, day, intents, execute, *, enabled=True):
-    """execute(intent) receives accepted requests only; return Report or None."""
-    b = begin(state, day)
-    opening_marks = dict(b.last_mark_px)
-    basis = dict(state["basis"])
-    queue = []
-    rows = []
-    pending = set()
-    deferred = set()
-    ids = set()
-    keys = set()
-    offset = relay._offset(day.date)
+@dataclass(frozen=True)
+class Print:
+    event_ns: int
+    received_ns: int
+    ack_ns: int
+    qty: int
+    cents: int
+    fee_1e7: int
 
-    def advance(until):
-        while queue and queue[0][0] <= until:
-            ns, phase, _, _, i, r, ev, row = heappop(queue)
-            if phase == 0:
-                # A buyback can cure a carry deficit. Defer that change to
-                # reported buying power until its own acknowledgement.
-                if ev.leg_role == "sell_first_exit" and b.total_reserve_deficit_rmb > EPS:
-                    deferred.add(i.order_id)
-                else:
-                    getattr(b, "on_" + ev.leg_role + "_fill")(ev)
-                continue
-            if i.order_id in deferred:
-                deferred.remove(i.order_id)
-                b.on_sell_first_exit_fill(ev)
-            matched = confirm(b, i, r, ev, basis)
-            pending.remove(i.leg_id)
-            if b.total_reserve_deficit_rmb > EPS:
-                b.replenish_reserve_deficits(offset + ns)
-            b._assert_invariants(offset + ns)
-            row.update(
-                report=asdict(r) if row["observed_report"] else None,
-                reason=r.reason,
-                release_ns=ns,
-                matched=matched,
-                gross=r.qty * r.price,
-                fee=ev.fee_rmb,
-                impact=(1 if i.side == "buy" else -1) * r.qty * (r.price - i.reference),
-                free_after_ack=b.free_cash_rmb,
-                reserve_after_ack=b.reserved_buyback_cash_rmb,
+
+@dataclass(frozen=True)
+class Tape:
+    date: str
+    code: str
+    side: str
+    order_id: str
+    arrival_ns: int
+    fills: tuple[Print, ...]
+    terminal_ack_ns: int
+    reason: str
+    queue_proof: str = ""
+
+
+def _schedule(b, i, result):
+    if not isinstance(result, Tape):
+        r, ev, release = execution(b, i, result)
+        return ([(r, ev, release, None)] if r.qty else []), release, r.reason
+    t = result
+    if (
+        (t.date, t.code, t.side, t.order_id) != (i.date, i.code, i.side, i.order_id)
+        or not clock(t.arrival_ns)
+        or t.arrival_ns != i.decision_ns + LAG
+        or not clock(t.terminal_ack_ns)
+        or t.terminal_ack_ns < t.arrival_ns + relay.DEFAULT_ACK_LAG_NS
+    ):
+        raise ValueError("tape identity or terminal clock")
+    parts = []
+    total = 0
+    units_per_cent = Decimal(str(b.buy_fee_rate if i.side == "buy" else b.sell_fee_rate)) * 100_000
+    for p in t.fills:
+        if (
+            any(
+                type(v) is not int
+                for v in (p.event_ns, p.received_ns, p.ack_ns, p.qty, p.cents, p.fee_1e7)
             )
-
-    for i in sorted(intents, key=lambda x: (x.decision_ns, PRIORITY[x.kind], x.sequence, x.order_id)):
-        reason = validate(i, day.date)
-        key = (i.date, i.exchange, i.code, i.decision_ns, i.event_id, i.model_id, i.side)
-        if key in keys or i.order_id in ids:
-            raise ValueError("duplicate order or decision")
-        keys.add(key)
-        ids.add(i.order_id)
-        advance(min(i.decision_ns, im.CUT) if day.im is not None else i.decision_ns)
-        row = dict(
-            **asdict(i),
-            free_before=b.free_cash_rmb,
-            old_before=b.uncommitted_sellable_shares(i.code),
-            gross=0.0,
-            matched=0.0,
-            fee=0.0,
-            impact=0.0,
+            or not 0 < p.qty <= i.qty - total
+            or p.cents <= 0
+            or p.event_ns >= p.received_ns
+            or not p.received_ns + relay.DEFAULT_ACK_LAG_NS <= p.ack_ns <= t.terminal_ack_ns
+        ):
+            raise ValueError("invalid print quantity or clock")
+        total += p.qty
+        if p.fee_1e7 != round(p.qty * p.cents * units_per_cent):
+            raise ValueError("incorrect print fee")
+        r = Report(
+            i.date,
+            i.order_id,
+            i.code,
+            i.side,
+            t.arrival_ns,
+            p.event_ns,
+            p.received_ns,
+            p.received_ns,
+            p.ack_ns,
+            p.qty,
+            p.cents / 100,
+            queue_proof=t.queue_proof,
         )
-        rows.append(row)
-        if not enabled and i.kind != "base":
+        _, ev, release = execution(b, i, r)
+        parts.append((r, replace(ev, fee_rmb=p.fee_1e7 / 10_000_000), release, p.fee_1e7))
+    return parts, t.terminal_ack_ns, t.reason
+
+
+def _pending(b, i):
+    if i.kind in ("close", "repair"):
+        return b._pending_exit_orders
+    return b._pending_buy_orders if i.side == "buy" else b._pending_sell_entry_orders
+
+
+def _portion(b, i, q):
+    """Partition the existing commitment without re-running admission or lot rules."""
+    orders = _pending(b, i)
+    original = orders[i.order_id]
+    if q == original.qty:
+        return
+    rest = replace(original, qty=original.qty - q)
+    if i.kind in ("open", "base"):
+        attr = "frozen_cash_rmb" if i.side == "buy" else "topup_at_send_rmb"
+        held = getattr(original, attr)
+        part = held * q / original.qty
+        setattr(original, attr, part)
+        setattr(rest, attr, held - part)
+    original.qty = q
+    # The remainder participates in the relay's compensated resync even
+    # while the current print is being booked.
+    orders[(i.order_id, "rest")] = rest
+
+
+def _book_print(b, i, r, ev, basis, allocation):
+    orders = _pending(b, i)
+    _portion(b, i, r.qty)
+    prior = b._open_legs.get(i.leg_id)
+    cost = basis.get(i.leg_id, 0.0)
+    getattr(b, "on_" + ev.leg_role + "_fill")(ev)
+    matched = confirm(b, i, r, ev, basis, allocation)
+    rest = orders.pop((i.order_id, "rest"), None)
+    if rest is not None:
+        orders[i.order_id] = rest
+    if i.kind == "open" and prior is not None and not prior.closed:
+        current = b._open_legs[i.leg_id]
+        n = prior.remaining_shares
+        current.entry_avg_px = (n * prior.entry_avg_px + r.qty * r.price) / (n + r.qty)
+        current.entry_filled_shares += prior.entry_filled_shares
+        current.remaining_shares += n
+        current.entry_fee_rmb += prior.entry_fee_rmb
+        current.reserved_exit_shares += prior.reserved_exit_shares
+        current.reserved_cash_rmb += prior.reserved_cash_rmb
+        basis[i.leg_id] += cost
+    return matched
+
+
+def _cancel(b, i, ns):
+    order = _pending(b, i).get(i.order_id)
+    if order is None:
+        return 0
+    # A terminal cancellation has no trade, price, fee or cash proceeds.
+    order.fill_received = True
+    role = i.side + "_first_entry" if i.kind in ("open", "base") else order.leg_role
+    previous = b.reserved_buy_first_exit_shares.get(i.code, 0)
+    getattr(b, "on_" + role + "_ack")(i.order_id, relay._offset(i.date) + ns)
+    if i.kind == "base" and i.side == "buy" and previous:
+        b.reserved_buy_first_exit_shares[i.code] = previous
+    return order.qty
+
+
+class _Physical:
+    """Unreported fills change physical inventory but confer no spending power."""
+
+    def __init__(self, b):
+        self.shares = dict(b.settled_live_shares)
+        self.cash = relay._CompSum(b.free_cash_rmb + b.reserved_buyback_cash_rmb)
+        self.in_flight = relay._CompSum()
+        self.transit = {}
+        self.max_error = 0.0
+
+    def update(self, i, ev, ack):
+        signed = ev.filled_shares * (1 if i.side == "buy" else -1)
+        change = -signed * ev.fill_px - ev.fee_rmb
+        if not ack:
+            self.shares[i.code] = self.shares.get(i.code, 0) + signed
+            self.cash.add(change)
+        self.in_flight.add(-change if ack else change)
+        self.transit[i.code] = self.transit.get(i.code, 0) + (-signed if ack else signed)
+
+    def check(self, b, c, ts):
+        b._assert_invariants(ts)
+        reported = b.settled_live_shares.get(c, 0) + b.intraday_bought_shares.get(c, 0)
+        if self.shares.get(c, 0) != reported + self.transit.get(c, 0) or self.shares.get(c, 0) < 0:
+            raise ValueError("physical share conservation")
+        err = abs(
+            self.cash.value
+            - (
+                b.free_cash_rmb
+                + b.reserved_buyback_cash_rmb
+                + b.pending_buy_frozen_cash_rmb
+                + self.in_flight.value
+            )
+        )
+        self.max_error = max(self.max_error, err)
+        if err > EPS:
+            raise ValueError("physical cash conservation")
+
+
+def priority(i):
+    return i.decision_ns, PRIORITY[i.kind], i.sequence, i.order_id
+
+
+class SettlementQueue:
+    """Forward-only session. Only acknowledgements are returned by advance."""
+
+    def __init__(self, state, day, *, enabled=True, parallel_legs=False, im_execute=None):
+        self._state = state
+        self._day = day
+        self._book = begin(state, day)
+        self._physical = _Physical(self._book)
+        self._marks = dict(self._book.last_mark_px)
+        self._basis = dict(state["basis"])
+        self._enabled = enabled
+        self._parallel = parallel_legs
+        self._im_execute = im_execute
+        self._prepared = None
+        self._offset = relay._offset(day.date)
+        self._rows = []
+        self._entries = set()
+        self._exits = set()
+        self._ids = set()
+        self._keys = set()
+        self._heap = []
+        self._last = None
+        self._now = 0
+        self._finished = False
+
+    def view(self, code, leg_id):
+        """Snapshot after acknowledgements. Closable is before board lot and price validation."""
+        b = self._book
+        leg = b._open_legs.get(leg_id)
+        n = leg.remaining_shares if leg and leg.code == code and not leg.closed else 0
+        return {
+            "ns": self._now,
+            "free": b.free_cash_rmb,
+            "reserve": b.reserved_buyback_cash_rmb,
+            "frozen": b.pending_buy_frozen_cash_rmb,
+            "old": b.uncommitted_sellable_shares(code),
+            "confirmed": n,
+            "closable": 0 if leg_id in self._exits else n,
+            "opening": leg_id in self._entries,
+            "closing": leg_id in self._exits,
+        }
+
+    def _drain(self, until, updates):
+        b = self._book
+        while self._heap and self._heap[0][0] <= until:
+            ns, phase, _, _, _, i, row, data = heappop(self._heap)
+            ts = self._offset + ns
+            if phase == 0:
+                self._physical.update(i, data[1], False)
+                self._physical.check(b, i.code, ts)
+                continue
+            if phase == 1:
+                r, ev, units = data
+                row["matched"] += _book_print(b, i, r, ev, self._basis, row.get("allocation"))
+                self._physical.update(i, ev, True)
+                row["gross"] += r.qty * r.price
+                if units is not None:
+                    row["fee_1e7"] += units
+                    row["fee"] = row["fee_1e7"] / 10_000_000
+                else:
+                    row["fee"] += ev.fee_rmb
+                row["impact"] += (1 if i.side == "buy" else -1) * r.qty * (r.price - i.reference)
+                row["confirmed_qty"] += r.qty
+                update = {
+                    "ns": ns,
+                    "order_id": i.order_id,
+                    "leg_id": i.leg_id,
+                    "qty": r.qty,
+                    "price": r.price,
+                    "fee": ev.fee_rmb,
+                    "fee_1e7": units,
+                    "fill_ns": r.fill_ns,
+                    "event_ns": r.event_ns,
+                    "terminal": False,
+                }
+            else:
+                result, reason = data
+                cancelled = _cancel(b, i, ns)
+                if row["confirmed_qty"] + cancelled != i.qty:
+                    raise ValueError("terminal share reconciliation")
+                group = self._entries if i.kind in ("base", "open") else self._exits
+                group.remove(i.leg_id)
+                leg = b._open_legs.get(i.leg_id)
+                if leg and not leg.closed:
+                    b._active_locks.add((leg.code, leg.side))
+                summary = asdict(result) if result is not None else None
+                if isinstance(result, Tape):
+                    summary["qty"] = row["confirmed_qty"]
+                row.update(report=summary, reason=reason, release_ns=ns, cancelled=cancelled)
+                update = {
+                    "ns": ns,
+                    "order_id": i.order_id,
+                    "leg_id": i.leg_id,
+                    "terminal": True,
+                    "cancelled": cancelled,
+                    "reason": reason,
+                }
+            if i.leg_id in self._entries:
+                opening = (
+                    i.side if i.kind in ("base", "open") else ("sell" if i.side == "buy" else "buy")
+                )
+                b._active_locks.add((i.code, opening))
+            if b.total_reserve_deficit_rmb > EPS:
+                b.replenish_reserve_deficits(ts)
+            self._physical.check(b, i.code, ts)
+            row.update(free_after_ack=b.free_cash_rmb, reserve_after_ack=b.reserved_buyback_cash_rmb)
+            update.update(free=b.free_cash_rmb, reserve=b.reserved_buyback_cash_rmb)
+            updates.append(update)
+
+    def advance(self, ns):
+        """Process through ns inclusive, returning only newly visible reports in causal order."""
+        if self._finished:
+            raise ValueError("session finished")
+        if type(ns) is not int or not self._now <= ns <= relay.DAY:
+            raise ValueError("queue clock reversal")
+        updates = []
+        if self._day.im is not None and self._prepared is None and ns >= im.CUT:
+            self._drain(im.CUT, updates)
+            self._prepared = im.prepare(self._state, self._book, self._day.im, self._im_execute)
+        self._drain(ns, updates)
+        self._now = ns
+        return updates
+
+    def send(self, i, execute):
+        """Call advance explicitly first if decisions need the reports that become visible at this clock."""
+        reason = validate(i, self._day.date)
+        key = (i.date, i.exchange, i.code, i.decision_ns, i.event_id, i.model_id, i.side)
+        if key in self._keys or i.order_id in self._ids:
+            raise ValueError("duplicate order or decision")
+        if self._last is not None and priority(i) < self._last:
+            raise ValueError("decision priority reversal")
+        self.advance(i.decision_ns)
+        self._last = priority(i)
+        self._keys.add(key)
+        self._ids.add(i.order_id)
+        b = self._book
+        row = {
+            **asdict(i),
+            "free_before": b.free_cash_rmb,
+            "old_before": b.uncommitted_sellable_shares(i.code),
+            "gross": 0.0,
+            "matched": 0.0,
+            "fee": 0.0,
+            "impact": 0.0,
+            "confirmed_qty": 0,
+        }
+        self._rows.append(row)
+        entry = i.kind in ("base", "open")
+        if not reason and not self._enabled and i.kind != "base":
             reason = "disabled"
         if not reason:
-            reason = submit(b, i, offset + i.decision_ns, pending, basis)
+            lock = (i.code, i.side)
+            shared = self._parallel and i.kind == "open" and lock in b._active_locks
+            if shared:
+                b._active_locks.remove(lock)
+            try:
+                blocked = self._entries if entry else self._exits
+                reason = submit(b, i, self._offset + i.decision_ns, blocked, self._basis)
+            finally:
+                if shared:
+                    b._active_locks.add(lock)
         row.update(reject=reason, free_after_send=b.free_cash_rmb)
         if reason:
-            continue
-        pending.add(i.leg_id)
-        report = execute(i)
-        row["observed_report"] = report is not None
-        r, ev, release = execution(b, i, report)
-        for ns, phase in ((r.fill_ns, 0), (release, 1)):
-            heappush(queue, (ns, phase, i.sequence, i.order_id, i, r, ev, row))
-    prepared = None
-    if day.im is not None:
-        advance(im.CUT)
-        prepared = im.prepare(state, b, day.im, getattr(execute, "im", None))
-    advance(relay.DAY)
-    state, metrics = finish(state, day, b, basis, rows, opening_marks, prepared)
-    return state, metrics, rows
+            return dict(row)
+        (self._entries if entry else self._exits).add(i.leg_id)
+        self._physical.check(b, i.code, self._offset + i.decision_ns)
+        if not entry:
+            leg = b._open_legs[i.leg_id]
+            row["allocation"] = (self._basis[i.leg_id] / leg.remaining_shares, leg.entry_avg_px)
+        result = execute(i)
+        parts, terminal, reason = _schedule(b, i, result)
+        row["observed_report"] = result is not None
+        if isinstance(result, Tape):
+            row["fee_1e7"] = 0
+        for index, (r, ev, release, units) in enumerate(parts):
+            for ns, phase in ((r.fill_ns, 0), (release, 1)):
+                heappush(self._heap, (ns, phase, i.sequence, i.order_id, index, i, row, (r, ev, units)))
+        heappush(self._heap, (terminal, 2, i.sequence, i.order_id, 0, i, row, (result, reason)))
+        return {"order_id": i.order_id, "reject": "", "free_after_send": b.free_cash_rmb}
+
+    def finish(self):
+        self.advance(relay.DAY)
+        self._finished = True
+        if (
+            self._entries
+            or self._exits
+            or any(self._physical.transit.values())
+            or abs(self._physical.in_flight.value) > EPS
+        ):
+            raise ValueError("unsettled events")
+        s, m = finish(
+            self._state, self._day, self._book, self._basis, self._rows, self._marks, self._prepared
+        )
+        m["max_error"] = max(m["max_error"], self._physical.max_error)
+        return s, m, self._rows
+
+
+def settle_day(state, day, intents, execute, *, enabled=True):
+    """Callbacks return an individual Report, a Tape or None."""
+    q = SettlementQueue(
+        state,
+        day,
+        enabled=enabled,
+        parallel_legs=getattr(execute, "parallel_legs", False),
+        im_execute=getattr(execute, "im", None),
+    )
+    for i in sorted(intents, key=priority):
+        q.send(i, execute)
+    return q.finish()

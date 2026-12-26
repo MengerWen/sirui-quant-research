@@ -79,7 +79,8 @@ inline void replay(std::vector<Intent>& rows, const Tape& tape, bool star) {
 
 inline void check_clock(I d, I slot, I trigger, I feature, I l2) {
     require(end_of_session(d) && slot == nearest_diurnal_slot(d), "slot/decision mismatch");
-    require(trigger || decision_cutoffs.at(slot) == d, "off-grid decision");
+    require(trigger >= 0 && trigger <= 63 && (!trigger) == (decision_cutoffs.at(slot) == d),
+            "grid/trigger mismatch");
     require(feature <= d && l2 <= d, "future observation");
 }
 } // namespace execution

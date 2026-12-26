@@ -20,10 +20,14 @@ case "${1:-}" in
         ' _ "$src" "$work"
         ;;
     engineering)
-        test -s "$work/transport-v3/summary.json"
+        test -s "$work/transport.guard.json"
+        python -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["exit_code"])' "$work/transport.guard.json"
         tag=$(date +%Y%m%dT%H%M%S)
         receipt="$work/$tag.guard.json"
-        "${guard[@]}" --manifest-out "$receipt" -- python "$src/gate.py" "$work"
+        "${guard[@]}" --manifest-out "$receipt" -- bash -ec '
+            python "$1/gate.py" "$2"
+            python "$1/verify.py" "$2/engineering-v4" > "$2/checks.json"
+        ' _ "$src" "$work"
         python scripts/verify_guard_efficiency.py --guard-json "$receipt" --mode doris_io \
             --workers 2 --threads-per-worker 4 --memory-scaling streaming_bounded \
             --gate-memory-units 3 --full-memory-units 3 --has-stage-checkpoint \

@@ -46,6 +46,17 @@ def coverage(identity, report):
                 and b["directed_trades"] + b["trade_duplicate"] <= b["independent_trades"]
                 and b["usable_trades"] == (b["directed_trades"] if market == "XSHE" else 0),
                 "trade clock evidence")
+        if identity.get("proof_version") == 1:
+            groups = ["proof_"+g+"_" for g in ("grid","anchor","dynamic","tail_frame")]
+            require(sum(b.get(g+"events",0) for g in groups)==b["intents"]
+                    and b.get("proof_anchor_events",0)==b["stocks"], "window event counts")
+            for g in groups:
+                require(b.get(g+"aligned",0)<=b.get(g+"ok",0)<=b.get(g+"events",0)
+                        and b.get(g+"legacy_values_match",0)<=b.get(g+"legacy_candidates",0),
+                        "window evidence counts")
+            for arm in ("active_", "passive_"):
+                require(sum(b.get(arm+k,0) for k in ("odd","no_frame","no_quote",
+                        "zero_depth","partial_depth"))==b[arm+"carry_shares"],"residual breakdown")
         active = bool(b["usable_books"] and b["anchor_received"] and b["tail"])
         passive = active and bool(b["usable_trades"])
         require(identity["scope"] == "transport" or active, "missing active evidence")

@@ -25,6 +25,39 @@ void fails(Fn fn) {
     throw std::runtime_error("expected rejection");
 }
 
+Snapshot counter(I r, I n) {
+    auto b = book(r-1,r);
+    b.turnover = n*999*scale;
+    b.volume = n*100*scale;
+    return b;
+}
+
+void windows() {
+    auto a = counter(d-16*sec,1), b = counter(d-10*sec,2), c = counter(d,3);
+    auto measure = [](std::vector<Snapshot> v) { return witness(Tape(v,{},false),d); };
+    const auto w = measure({a,b,c});
+    require(w.valid_window() && w.frames==3 && w.first_r==a.r && w.last_r==d &&
+            w.sha256.size()==64 && w.depth<0 && w.alignment<0 &&
+            std::abs(w.flow+1998./(11998.+0.5*7497.5))<1e-10,"causal flow");
+    require(measure({b,c}).reason=="no_predecessor" && measure({a}).reason=="empty_window",
+            "window truncation");
+    auto future = counter(d+1,0);
+    require(measure({a,b,c,future}).sha256==w.sha256,"suffix invariance");
+    auto older = b;
+    --older.e;
+    older.volume = 0;
+    require(measure({c,b,b,older,a}).sha256==w.sha256,"latest E and exact duplicate");
+    older.e = b.e;
+    auto conflict = measure({a,b,older,c});
+    require(conflict.reason=="conflict" && conflict.collisions==1 && conflict.last_r==d,
+            "same receipt conflict inside window");
+    require(measure({a,counter(b.r,0),c}).reason=="counter_break","counter reset");
+    b.e = b.r;
+    require(measure({a,b,c}).reason=="invalid_clock","strict event clock");
+    require(witness(Tape({c},{},false),pm_open_ns+10*sec).reason=="session","lunch");
+    require(event_group(d,1)=="anchor" && event_group(d+1,1)=="dynamic","trigger separation");
+}
+
 void regressions() {
     int failures = 0;
     auto check = [&](bool ok, const char* name) {
@@ -82,7 +115,7 @@ void frozen_contract(bool emit_sample) {
     fails([&] { parse("2025-10-01 XSHE 000001 1"); });
     const auto entry = book(d+1,d+latency);
     const I c = exit_time(d);
-    Tape t({entry,book(c+1,c+latency,1010,1009),book(pm_auction_ns-2,pm_auction_ns-1)},
+    Tape t({counter(d-16*sec,1),counter(d,3),entry,book(c+1,c+latency,1010,1009),book(pm_auction_ns-2,pm_auction_ns-1)},
            {tick(10,200,1),tick(20,250,2)},false);
     auto orders = in.frozen;
     replay(orders,t,false);
@@ -187,6 +220,19 @@ void verify() {
 }
 int main(int argc, char** argv) {
     const bool emit_sample = argc == 2 && View(argv[1]) == "--sample";
+    windows();
+    if (argc == 2 && View(argv[1]) == "--fixture-sample") {
+        const auto c = exit_time(d);
+        Tape tape({counter(d-16*sec,1),counter(d,3),book(d+1,d+latency),
+                   book(c+1,c+latency,1010,1009),book(pm_auction_ns-2,pm_auction_ns-1)},
+                  {tick(10,200,1),tick(20,250,2)},false);
+        Inputs inputs;
+        inputs.times.emplace(decision_cutoffs[1],std::array<I,3>{0,d-5*sec,d-5*sec});
+        Counts counts;
+        write_header(std::cout);
+        process(std::cout,Stock{"000001","00"},inputs,tape,counts,"2024-10-08","XSHE",true);
+        return 0;
+    }
     regressions();
     frozen_contract(emit_sample);
     verify();

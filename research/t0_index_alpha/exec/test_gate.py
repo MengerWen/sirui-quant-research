@@ -24,7 +24,9 @@ class Source:
             table = pa.table({"date": pa.array(days).dictionary_encode(),
                               "code": pa.array(["000001"]*n).dictionary_encode(),
                               "decision_at_ns": [d]*n, "slot_id": [1]*n, "trigger_kind": [0]*n,
-                              name: [t]*n})
+                              name: [t]*n, "state_flags": [1]*n, "pre_bid1": [9.99]*n,
+                              "pre_ask1": [10.]*n, "pre_d10_bid_rmb": [200]*n,
+                              "pre_d10_ask_rmb": [100]*n, "snap_flow_signed_15s": [0.125]*n})
             buf = pa.BufferOutputStream()
             pq.write_table(table, buf, write_statistics=stats, row_group_size=1)
             self.objects[family] = buf.getvalue().to_pybytes()
@@ -39,6 +41,11 @@ class Source:
         assert etag == "pinned" and size == len(self.data(key))
         self.reads.append((first, last))
         return self.data(key)[first:last+1]
+
+
+def test_comparison_fields():
+    rows, _, n = gate.load(DAY, "XSHE", Source(), DevSealedCatalog(max_date="2025-09-30"), True)
+    assert n == 1 and rows.endswith(b" 200 100 0.125\n")
 
 
 def test_exact_join_and_version():
@@ -168,3 +175,14 @@ def test_damaged_receipt(tmp_path, damage):
     out.with_suffix(".json").write_text(json.dumps(doc))
     with pytest.raises(ValueError):
         gate.recover(out, identity)
+
+
+def test_evidence_coverage():
+    i, report = evidence()
+    i["proof_version"] = 1
+    for b in report["boards"].values():
+        b.update(proof_anchor_events=1, proof_grid_events=1, proof_grid_ok=1)
+    coverage(i, report)
+    report["boards"]["00"]["proof_grid_aligned"] = 2
+    with pytest.raises(ValueError, match="window"):
+        coverage(i, report)

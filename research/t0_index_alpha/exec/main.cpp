@@ -3,33 +3,22 @@
 #include <ext/stdio_filebuf.h>
 #include <fcntl.h>
 #include <iostream>
-#include <openssl/evp.h>
+#include "digest.hpp"
 
 namespace execution {
 // Hash accepted pages inline. Each stream has one caller, even when SQL runs concurrently.
-struct Source {
+struct Source : Digest {
     const doris::ResearchGateway& gateway;
-    std::unique_ptr<EVP_MD_CTX,decltype(&EVP_MD_CTX_free)> ctx{EVP_MD_CTX_new(),EVP_MD_CTX_free};
-    explicit Source(const doris::ResearchGateway& g) : gateway(g) {
-        require(ctx && EVP_DigestInit_ex(ctx.get(),EVP_sha256(),nullptr)==1,"digest init");
-    }
+    explicit Source(const doris::ResearchGateway& g) : gateway(g) {}
     auto read(const Json& spec, doris::QueryMetrics& metrics) const {
         auto page = gateway.read(spec,metrics);
         if (!page.exceeded) {
-            auto key = spec.dump();
-            require(EVP_DigestUpdate(ctx.get(),key.data(),key.size())==1 &&
-                    EVP_DigestUpdate(ctx.get(),page.bytes.get(),page.size)==1,"page hash");
+            update(spec.dump());
+            update(page.view());
         }
         return page;
     }
-    std::string digest() const {
-        unsigned char data[32];
-        unsigned length{};
-        require(EVP_DigestFinal_ex(ctx.get(),data,&length)==1 && length==32,"digest final");
-        std::ostringstream out;
-        for (auto x : data) out << std::hex << std::setw(2) << std::setfill('0') << unsigned(x);
-        return out.str();
-    }
+
 };
 
 void run(const std::string& day, const std::string& market, const std::string& path, bool fixture) {
