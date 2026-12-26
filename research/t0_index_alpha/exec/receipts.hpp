@@ -1,5 +1,6 @@
 #pragma once
 #include "requests.hpp"
+#include "evidence.hpp"
 #include <iomanip>
 
 namespace execution {
@@ -29,6 +30,7 @@ inline void process(std::ostream& os, const Stock& stock, Inputs& inputs, const 
     audit["usable_trades"] += tape.trades.size();
     audit["independent_trades"] += tape.independent;
     audit["directed_trades"] += tape.directed;
+    audit["missing_receipts"] += tape.missing_receipts;
     audit["excess_depth"] += tape.excess_depth;
     auto rows = fixture ? fixture_orders(stock,inputs,tape) : std::move(inputs.frozen);
     replay(rows,tape,star);
@@ -65,6 +67,17 @@ inline void process(std::ostream& os, const Stock& stock, Inputs& inputs, const 
             audit[prefix+"both_cents"] += p.open.cash + p.close.cash;
             audit[prefix+"filled_orders"] += p.open.shares > 0;
             audit[prefix+"open_prints"] += p.open.prints;
+            const I odd = p.open.shares - p.close.requested;
+            audit[prefix+"odd"] += odd;
+            const I rem = p.close.requested-p.close.shares;
+            if (rem) {
+                const auto why = !p.close.r ? "no_frame" : !p.close.price ? "no_quote" :
+                                 !p.close.shares ? "zero_depth" : "partial_depth";
+                audit[prefix+why] += rem;
+            }
+            require(odd>=0 && rem>=0 && (!p.open.shares ||
+                (p.open.ack()<=row.exit && p.close.requested==closing_size(p.open.shares,star)
+                 && row.exit+latency<end_of_session(q.decision))),"exit feasibility");
             emit(os,p.open,q.side);
             emit(os,p.close,1-q.side);
         }
@@ -80,6 +93,28 @@ inline void process(std::ostream& os, const Stock& stock, Inputs& inputs, const 
                << (!p->pending() ? "flat" : row.mark_r ? "indicative" : "unpriced") << ','
                << (q.side ? -1 : 1)*p->pending()*row.mark_cents;
         }
+        const auto w = witness(tape,q.decision);
+        const auto group = event_group(q.decision,row.trigger);
+        const std::string stem = "proof_"+std::string(group)+"_";
+        ++audit[stem+"events"];
+        ++audit[stem+std::string(w.reason)];
+        audit[stem+"aligned"] += w.valid_window() && w.alignment!=0;
+        audit[stem+"rejected_window"] += row.rejection=="no_exit_window";
+        if (w.valid_window()) {
+            require(w.first_r<=q.decision-15*sec && w.last_r<=q.decision && w.first_e<w.first_r &&
+                    w.last_e<w.last_r && !w.collisions && w.frames>=2,"window witness");
+        }
+        bool candidate = false, matches = false;
+        if (auto pos=inputs.legacy.find(q.decision); pos!=inputs.legacy.end()) {
+            auto [bid,ask,flow]=pos->second;
+            candidate = bid>0 && ask>0 && (bid-ask)*flow>0;
+            audit[stem+"legacy_candidates"] += candidate;
+            matches = candidate && w.valid_window() &&
+                float(w.bid10)==float(bid) && float(w.ask10)==float(ask) && float(w.flow)==float(flow);
+        }
+        audit[stem+"legacy_values_match"] += matches;
+        os << ',' << candidate << ',' << matches;
+        emit_proof(os,w,group,q.decision);
         os << '\n';
     }
 }
@@ -96,6 +131,6 @@ inline void write_header(std::ostream& os) {
     for (auto arm : {"active","passive"})
         for (auto name : {"open_id","close_id","pending","mark_status","signed_mark_cents"})
             os << ',' << arm << '_' << name;
-    os << '\n';
+    os << ",legacy_candidate,legacy_values_match" << proof_header << '\n';
 }
 } // namespace execution

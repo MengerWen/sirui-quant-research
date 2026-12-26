@@ -2,6 +2,9 @@
 
 ## 函数级评核与资源计划
 
+- 复用 Tape 的同 R 最新 E 归并、十档量纲和区间，保留冲突与被拒帧的时刻。panel.cpp 的 last_causal_le、pref_st、pref_ut、signed_flow 和 compute_top_k_notional 为公式依据。其历史缺报价回退依赖 last_price，独立快照投影不含此字段，因此本信号遇缺报价不补方向。逐窗口对相邻帧差分，保留左边界前序，避免累计前缀差分舍入。因子 adapter.py 的 _concordance 只用于方向一致度。旧面板触发和其他特征不继承新证据。
+- 单次三日工程批使用同一分段快照与 trade 查询。每个事件新增短窗口输入、末帧档位、计算量和摘要，预计三日约 2 GiB。保留量上限 4 GiB，启动检查只查对象身份与原生合成测试。
+
 - 单日边界复用 PayloadNativeS3._call / _raw_request 的 SigV4 和连接恢复，增加 If-Match、Range 与页尾逐行组日期统计。DevSealedCatalog.read_parquet_bytes 只在页尾通过后解码。恢复时重验输入、行情内容指纹与输出摘要。
 - 以 panel.cpp 的同实收时刻最新事件和冲突规则为准，按交易所和证券隔离 Account。原生撮合层维护逐档剩余、同价队列、单笔费用、回报和可执行时窗。外部申请与工程生成器分开，共用 replay。成交层只向账簿传递已发生成交和待估值余额。
 
@@ -13,13 +16,15 @@
 
 ## 本机合成验收
 
-从工作树根目录执行，Linux 使用 C++20、OpenSSL 开发头文件和 libcrypto。Windows 通过仓库隔离测试入口运行 `research/t0_index_alpha/exec/test_gate.py`。
+从工作树根目录执行，Linux 使用 C++20、OpenSSL 3 运行库 libcrypto.so.3。Windows 通过仓库隔离测试入口运行 `research/t0_index_alpha/exec/test_gate.py`。
 
 ```bash
 src=research/t0_index_alpha/exec
 bash "$src/build.sh" .exec-test
 .exec-test/test --sample > .exec-test/sample.csv
 python "$src/check_sample.py" .exec-test/sample.csv
+.exec-test/test --fixture-sample > .exec-test/fixture.csv
+python -c "from research.t0_index_alpha.exec.verify import audit,Path; print(audit(Path('.exec-test/fixture.csv'),'2024-10-08','XSHE'))"
 ```
 
 ## 申请与回执
@@ -39,8 +44,16 @@ date exchange code decision_ns event_id model_id side shares order_id source_rec
 
 退出决策须距开仓超过 10 秒且至少留 7 秒，剩余时间不足记 `no_exit_window`，退出时刻为零。未平股数独立输出，下午最后合格盘口提供带时间的对手价参考估值，缺证记 unpriced。估值不产生交易或可用现金，跨日正式估值由账簿接管。
 
+## 独立盘口窗口
+
+工程 CSV 以 date、exchange、code、decision_ns 为唯一键。仅在 window_proven=1 时消费独立的 window_depth_bias、window_flow_15s、window_alignment。proof_group 区分固定网格 grid、独立 09:35:05 anchor、旧面板动态触发 dynamic 与尾段逐帧 tail_frame。后两组只供诊断，触发机制与冻结申请都不从窗口继承时钟。legacy_candidate 与 legacy_values_match 只指旧候选及其三项数值按 float32 对照，无法证明旧字段来源。
+
+window_path 按收包顺序保存左边界及以前最后一个有效前序和随后至决策刻的所有有效帧。每帧按冒号分隔 E、R、累计金额和股数（均放大一百万倍）、买一和卖一（分），帧以竖线结束。window_levels 是末帧买卖两侧，斜杠分侧，价分和股数用冒号分隔。window_sha256 取 path、井号、levels 拼接的 ASCII 摘要。可定位的排除帧在依赖段内使窗口失效。缺 R 的原始记录仅做分板计数，不推算时钟。max_spacing_ns 报告最大实收间距，无额外插值，不能由此保证上游未丢包。window_source_received_ns 为最后真实输入 R，window_asof_ns 是窗口截点，未测算生产计算时延。
+
+每个增量的均价与前一帧中价之差除以半价差，截到正负一，乘以增量成交额再求和。方向流分母为窗口成交额加末帧双侧五档金额的一半及一万元。十档偏向为买卖金额差除以金额和。同向时取绝对值较小者，反向为零。缺证时查看 proof_reason，空值不能当零。verify.py 独立流式复核摘要、量价、时序、各次费用和子单守恒。工程申请保持固定方向规则与股数，缺证不改变撮合测试覆盖。
+
 ## 分片与恢复
 
-临时工作集取独立版本目录下的 transport-v3 与 engineering-v3，合计 4 GiB 上限。原始单日查询按接受的 SQL 页规格及字节流分别计算 SHA-256。检查点校验来源、代码和二进制身份、内容和报告摘要、覆盖及股数恒等式。重入验证已签收的行情指纹，未重取 Doris，不能据此证明数据库后来未修订。新取数必须使用独立工作集。
+临时工作集取独立版本目录下的 engineering-v4，合计 4 GiB 上限。原始单日查询按接受的 SQL 页规格及字节流分别计算 SHA-256。检查点校验来源、代码和二进制身份、内容和报告摘要、覆盖及股数恒等式。重入验证已签收的行情指纹，未重取 Doris，不能据此证明数据库后来未修订。新取数必须使用独立工作集。临时检出先执行 bash research/t0_index_alpha/exec/launch.sh transport，核验通过再执行同入口 engineering。重入在同一 guard 环境下执行 python research/t0_index_alpha/exec/gate.py "$work"，独立复核使用 python research/t0_index_alpha/exec/verify.py "$work/engineering-v4"。
 
 `coverage` 分板块列出主动盘口和被动逐笔证据。独立时钟计数要求同一连续竞价时段且 R>E，方向可判后再按市场准入。沪市逐笔独立来源未获证明，暂停被动路径。进程成功只表示工程回执完成，覆盖缺口仍需按路径处理。速度验证仅限三日，累计落盘与分日持久化未验收前禁止外推为全期准入。

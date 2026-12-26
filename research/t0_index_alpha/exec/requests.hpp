@@ -7,6 +7,7 @@ namespace execution {
 struct Inputs {
     std::map<I,std::array<I,3>> times;
     std::vector<Intent> frozen;
+    std::map<I,std::array<double,3>> legacy;
 };
 
 inline bool token(const std::string& s) {
@@ -45,6 +46,9 @@ inline void read_requests(std::istream& in, const std::string& day, const std::s
             I d,slot,trigger,feature,l2;
             require(bool(stream >> d >> slot >> trigger >> feature >> l2), "incomplete fixture");
             check_clock(d,slot,trigger,feature,l2);
+            std::array<double,3> reference{};
+            require(bool(stream >> reference[0] >> reference[1] >> reference[2]),"missing comparison");
+            requests.back().legacy.emplace(d,reference);
             require(requests.back().times.emplace(d,std::array<I,3>{trigger,feature,l2}).second,
                     "duplicate fixture clock");
         } else {
@@ -77,8 +81,8 @@ inline std::vector<Intent> fixture_orders(const Stock& stock, Inputs& inputs, co
     for (auto [d, attrs] : times) {
         const auto [trigger, feature, l2] = attrs;
         const I r = tape.observed(d);
-        const I available = std::max({r,feature,l2});
-        const bool eligible = r && (trigger < 0 || feature > 0);
+        const I available = d==anchor ? r : std::max({r,feature,l2});
+        const bool eligible = r && (d==anchor || trigger < 0 || feature > 0);
         const I side = (d/sec + stock.code.back()-'0') % 2;
         const I n = stock.code.starts_with("688") ? 501 : 500;
         Intent row{{d,n,side,d,eligible ? r : 0,available},trigger,exit_time(d)};

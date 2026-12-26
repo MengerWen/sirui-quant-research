@@ -73,6 +73,9 @@ inline bool within_totals(const Snapshot& b) {
 
 struct Tape {
     std::vector<Snapshot> books;
+    struct Exclusion { I r; View reason; };
+    std::vector<Exclusion> excluded;
+    I missing_receipts{};
     std::vector<Event> trades;
     I raw_books{}, raw_ticks{}, equal_r{}, invalid_ticks{}, ambiguous{}, duplicates{};
     I independent{}, directed{}, excess_depth{};
@@ -93,14 +96,29 @@ struct Tape {
                 const auto& other = rows[i++];
                 if (other.e == b.e && other != b) conflict = true;
             }
-            if (b.r <= b.e || !end_of_session(b.e) || b.r >= end_of_session(b.e) ||
-                b.e <= frontier) continue;
+            if (b.r == missing) { ++missing_receipts; continue; }
+            if (!end_of_session(b.r)) continue;
+            if (b.r <= b.e || end_of_session(b.e) != end_of_session(b.r)) {
+                excluded.push_back({b.r,"invalid_clock"});
+                continue;
+            }
+            if (b.e <= frontier) {
+                excluded.push_back({b.r,"stale_event"});
+                continue;
+            }
             frontier = b.e;
-            if (conflict) { ++ambiguous; continue; }
-            if (!b.official) continue;
-            if (!within_totals(b)) { ++excess_depth; continue; }
+            if (conflict) { ++ambiguous; excluded.push_back({b.r,"conflict"}); continue; }
+            if (!b.official) { excluded.push_back({b.r,"basis"}); continue; }
+            if (!within_totals(b)) {
+                ++excess_depth;
+                excluded.push_back({b.r,"excess_depth"});
+                continue;
+            }
             const auto ask = b.levels[0][0], bid = b.levels[1][0];
-            if (valid(ask) && valid(bid) && ask.price <= bid.price) continue;
+            if (valid(ask) && valid(bid) && ask.price <= bid.price) {
+                excluded.push_back({b.r,"crossed"});
+                continue;
+            }
             books.push_back(b);
         }
 

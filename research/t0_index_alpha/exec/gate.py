@@ -28,7 +28,18 @@ def check_day(day):
         raise ValueError("development boundary")
 
 
-def load(day, market, s3, catalog, smoke):
+REFERENCE = ["state_flags","pre_bid1","pre_ask1","pre_d10_bid_rmb",
+             "pre_d10_ask_rmb","snap_flow_signed_15s"]
+
+
+def key_for(day, market, family):
+    check_day(day)
+    if market not in ("XSHE", "XSHG") or family not in ("snap-v4", "l2-v3"):
+        raise ValueError("partition")
+    return f"outputs/sirui/trials/t0fp-wave4-{market.lower()}-{family}-20261224/{day}.parquet"
+
+
+def load(day, market, s3, catalog, compare):
     check_day(day)
     if market not in ("XSHE", "XSHG"):
         raise ValueError("exchange")
@@ -40,12 +51,13 @@ def load(day, market, s3, catalog, smoke):
     keys = ["date", "code", "decision_at_ns", "slot_id", "trigger_kind"]
     for family, clock in (("snap-v4", "max_feature_available_at_ns"),
                           ("l2-v3", "max_l2_available_at_ns")):
-        prefix = f"outputs/sirui/trials/t0fp-wave4-{market.lower()}-{family}-20261224"
-        key = f"{prefix}/{day}.parquet"
+        key = key_for(day,market,family)
         raw, info[family] = read_day(s3, key, day)
         cols = keys + [clock]
+        if compare and family=="snap-v4":
+            cols += REFERENCE
         t = catalog.read_parquet_bytes(raw, columns=cols, source_label=key, partition_date=day)
-        if not len(t) or any(c.null_count for c in t.columns) or set(t["date"].to_pylist()) != {day}:
+        if not len(t) or any(t[k].null_count for k in keys+[clock]) or set(t["date"].to_pylist()) != {day}:
             raise ValueError("incomplete or foreign day")
         t = t.set_column(1, "code", pc.cast(t["code"], "string"))
         idx = np.lexsort((t["decision_at_ns"].to_numpy(), t["code"].to_numpy()))
@@ -53,20 +65,22 @@ def load(day, market, s3, catalog, smoke):
     snap, l2 = tables
     if any(not snap[k].equals(l2[k]) for k in keys):
         raise ValueError("snap/L2 exact key mismatch")
-    codes = snap["code"].to_numpy()
-    if smoke:
-        # Transport check only. This shard cannot be resumed as a gate.
-        _, first = np.unique([s[:2] for s in codes], return_index=True)
-        keep = np.flatnonzero(np.isin(codes, codes[first]))
-        snap, l2 = snap.take(keep), l2.take(keep)
     data = [snap[k].to_numpy() for k in keys[1:]]
-    data.extend([snap[-1].to_numpy(), l2[-1].to_numpy()])
-    lines = "".join("%s %d %d %d %d %d\n" % row for row in zip(*data, strict=True))
+    data.extend([snap["max_feature_available_at_ns"].to_numpy(), l2[-1].to_numpy()])
+    if compare:
+        # Reproduce the adapter's candidate mask only for a numerical cross-check.
+        flags, bp, ap, bid, ask, flow = [snap[k].to_numpy() for k in REFERENCE]
+        eligible = (((flags & 7)==1) & (data[4]>0) & (bp>0) & (ap>=bp) & np.isfinite(ap)
+                    & (bid>0) & (ask>0) & np.isfinite(bid+ask) & np.isfinite(flow))
+        data.extend(np.where(eligible,x,0) for x in (bid,ask,flow))
+    else:
+        data.extend([np.zeros(len(snap))]*3)
+    lines = "".join("%s %d %d %d %d %d %.9g %.9g %.9g\n" % row for row in zip(*data, strict=True))
     return lines.encode("ascii"), info, len(snap)
 
 
 def retained(work):
-    return sum(p.stat().st_size for p in work.glob("*-v3/*") if p.is_file())
+    return sum(p.stat().st_size for p in work.glob("*-v4/*") if p.is_file())
 
 
 def invoke(binary, day, market, stage, lines):
@@ -97,8 +111,18 @@ def run(work, smoke):
     catalog = DevSealedCatalog(max_date="2025-09-30")
     s3 = PinnedSource(LargeObjectNativeS3("wenjie"))
     binary = work / "replay"
-    scope = "transport" if smoke else "engineering"
-    root = work / (scope + "-v3")
+    baseline = dict(spec=SPEC, scope="engineering", git=revision, binary=digest(binary),
+                    python=sys.version, pyarrow=pyarrow.__version__, proof_version=1)
+    if smoke:
+        for day in DAYS:
+            for market in ("XSHE","XSHG"):
+                for family in ("snap-v4","l2-v3"):
+                    h = s3.head(key_for(day,market,family))
+                    if not h or not h["etag"] or not h["bytes"]:
+                        raise ValueError("absent input")
+        print("12 partitions present")
+        return
+    root = work / "engineering-v4"
     root.mkdir(exist_ok=True)
     index = root / "summary.json"
     signed = json.loads(index.read_bytes()) if index.exists() else None
@@ -108,13 +132,27 @@ def run(work, smoke):
     for day in DAYS:
         for market in ("XSHE", "XSHG"):
             started = time.monotonic()
-            lines, sources, count = load(day, market, s3, catalog, smoke)
-            identity = dict(day=day, market=market, sources=sources, spec=SPEC, scope=scope,
-                            git=revision, binary=digest(binary), python=sys.version,
-                            pyarrow=pyarrow.__version__, events=count,
-                            request_sha=hashlib.sha256(lines).hexdigest())
             out = root / f"{day}-{market}.csv"
-            doc = recover(out, identity)
+            receipt = out.with_suffix(".json")
+            if receipt.exists():
+                identity = json.loads(receipt.read_bytes())["identity"]
+                if any(identity[k]!=v for k,v in dict(baseline,day=day,market=market).items()):
+                    raise ValueError("wrong checkpoint version")
+                for family in ("snap-v4","l2-v3"):
+                    h = s3.head(key_for(day,market,family))
+                    original = identity["sources"][family]
+                    if not h or any(original[k]!=h[k] for k in ("key","etag","bytes")):
+                        raise ValueError("changed source")
+                doc = recover(out, identity)
+                if doc is None:
+                    raise ValueError("missing checkpoint")
+            else:
+                if signed is not None:
+                    raise ValueError("missing signed shard")
+                lines, sources, count = load(day, market, s3, catalog, True)
+                identity = dict(baseline,day=day,market=market,sources=sources,events=count,
+                                request_sha=hashlib.sha256(lines).hexdigest())
+                doc = None
             if signed is not None and doc != signed[len(summary)]:
                 raise ValueError("summary mismatch")
             if doc is None:
