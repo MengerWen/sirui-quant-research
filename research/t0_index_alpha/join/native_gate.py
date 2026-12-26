@@ -100,6 +100,8 @@ def manifest():
     files = {
         active.HERE / "active.cpp",
         repo / "scripts/verify_guard_efficiency.py",
+        repo / "scripts/result_transfer_contract.py",
+        *(active.HERE / "extension").glob("*.py"),
         repo / "requirements/server-py314.lock",
     }
     for mod in ("join", "ledger", "capacity", "factor", "model", "exec"):

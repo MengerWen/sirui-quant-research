@@ -89,7 +89,20 @@ def observe(api, d, ns, parent, usable, stream):
 
 
 def settle(
-    src, api, engine, d, states, init, seed, previous, verified, rows, pools, ranking
+    src,
+    api,
+    engine,
+    d,
+    states,
+    init,
+    seed,
+    previous,
+    verified,
+    rows,
+    pools,
+    ranking,
+    *,
+    reserved=(),
 ):
     """Only pre-cut rows and the ex-ante pool enter the ranking function."""
     day = d.isoformat()
@@ -126,6 +139,7 @@ def settle(
                     books,
                     {c for c, _ in legs[name].values()},
                     ranked=ranked,
+                    reserve_tiers=name in reserved,
                 )
                 plan.update(ranking=audit, boards=boards, budget=budget)
                 tickets.extend(entries)

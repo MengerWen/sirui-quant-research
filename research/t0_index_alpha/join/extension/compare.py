@@ -22,10 +22,10 @@ LABEL = dict(
 PAIRS = {"mixed_old": ("H", "D"), "new_mixed": ("T", "H")}
 
 
-def ranking(rows, pool, name, quotes):
+def ranking(rows, pool, name, quotes, *, scope=("00", "30")):
     if name != "H":
         raise ValueError("fixed diagnostic")
-    audit, _, boards = sf.ranking(rows, pool, "D", quotes)
+    audit, _, boards = sf.ranking(rows, pool, "D", quotes, scope=scope)
     chosen = []
     for board, stats in boards.items():
         order, _ = sf.order(rows, pool, "T", board)

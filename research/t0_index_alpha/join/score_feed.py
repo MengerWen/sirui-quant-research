@@ -229,11 +229,11 @@ def pools(rows):
     return native, coverage
 
 
-def ranking(rows, pool, arm, quotes):
+def ranking(rows, pool, arm, quotes, *, scope=("00", "30")):
     audit = {}
     chosen = []
     boards = {}
-    for board in ("00", "30"):
+    for board in scope:
         codes, stats = order(rows, pool, arm, board)
         n, head, all_slots = stats["pool"], stats["head"], stats["slots"]
         boards[board] = stats

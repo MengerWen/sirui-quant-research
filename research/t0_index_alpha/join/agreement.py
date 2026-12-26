@@ -247,7 +247,7 @@ def exits(q, market, legs, books, ns):
     return audit, pending
 
 
-def opening(q, market, audit, books, blocked, *, ranked=None):
+def opening(q, market, audit, books, blocked, *, ranked=None, reserve_tiers=False):
     tiers = {"head": [], "tail": []}
     old, limits = {}, {}
     for c in rank(audit) if ranked is None else ranked:
@@ -288,17 +288,23 @@ def opening(q, market, audit, books, blocked, *, ranked=None):
     free = max(0, math.floor(q.view("", "")["free"] * 100))
     nav = math.floor(q._state["nav"] * 100)
     budget = min(nav * 3 // 100, free)
-    used = 0
+    used = allocated = 0
     pending = []
     for tier_name, slots in tiers.items():
-        available = min(budget - used, sum(s.cash(s.maximum) for s in slots if s))
+        available = min(
+            budget - (allocated if reserve_tiers else used),
+            sum(s.cash(s.maximum) for s in slots if s),
+        )
+        allocated += available
         if ranked is not None and slots:
             for c in ranked:
                 r = audit[c]
                 if r["tier"] == tier_name:
                     r["slot_budget_fen"] = available // len(slots)
                     r["tier_budget_fen"] = available
-        initial, final, spent = selector.split(slots, available, True, old, limits)
+        initial, final, spent = selector.split(
+            slots, available, not reserve_tiers, old, limits
+        )
         used += spent
         for s, first, n in zip(slots, initial, final, strict=True):
             if not s:

@@ -208,3 +208,25 @@ $v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
 四日工程复核入口为 `python -m research.t0_index_alpha.join.reconcile`，仅供签收件指定的原机和独立控制目录。由项目 guard 分阶段执行。gate 全量核验两张表的键流、日名单和独立排序摘要，编译并初始化原生执行器，零发单。核对同版工程门回执后 account 仅回放修正名单的双户，并直接读取外部锁定的旧日账。resume 只接受四份日断点齐全的现场，核零重复。输出 gate.json、comparison.json、reentry.json 和 paired/。逐股日账仅原机留存。比较时只单列版本、签收元数据与原始双表中移出的错期行，其余逐字段检查。回执不解除隔离。
 
 source_manifest 记录本机实际文件与统一换行后的两套摘要、原生构建参数。断点同时绑定执行器二进制、读者、数据模式、外部身份、逐日输入和上日摘要。主控为验收消费者，原机只保留该四日账、差异回执与受控原件到独立复验。没有全期外推或封存样本许可。
+
+### 四日历史评分与指数资格对照
+
+函数级复用范围
+
+- `score_feed.verify/load_scores/bound_batch` 签收当日有效名册、双表和全板评分。另用 `capacity.prior.load_for_join` 的前日正权重确定成分，`agreement_feed.reference` 校验参考价格，库存仅在发单时生效。
+- `score_feed.order/ranking`、`extension.compare.ranking` 共用降序、代码破同分、向上取整、跳过头部。分板沿用 score-v1，交易所合排按深市一个池计算名额。
+- `score_accounts.settle` 在首批事后表读取前冻结各户全部申报，复用 `agreement.opening/exits`、`selector.split`、`active.worker` 及 `SettlementQueue`。交易所合排按原头部预留金额扣减预算、禁补量，分板维持原分配。每个独立账户单独消耗盘口。
+- `extension.attribution.detail` 按开仓日分层归集，`score_accounts.bridge` 分离收益率和前日净值基数，`ledger.run.publish` 原子落盘。增量实现只负责签收联接、策略池隔离、共同与挤出归因及加法核验。
+
+
+| 305adb2654cceff868eed57108dac061fd320843 的 D4b 规则 | 四日对照中的处理 |
+| --- | --- |
+| `d5_twoway_ledger/sim.cpp::ranks` 与面板成员 | 以决策日前一交易日 CSI2000 正权重、交易所代码、正参考前收和有效评分入池。持股和盘口均不参与排序。原面板可观测、可执行、正因子和非退市标记缺证 |
+| 原始 D4b channel 0，单向深市早盘，无共识、前日正常和 09:34 清除过滤 | 用签收 D 日片，不启用上述额外过滤。盘前就绪、历史风险状态未证。原名册适配器 09:35:00，账户决策 09:35:05 |
+| 交易所内降序，同分按面板编号，2% 和 5% 均上取整 | 代码升序代理面板顺序。仅 09-30 有旧前 5% 有序摘要，逐项报告人数与摘要。头部单独旧摘要缺证 |
+| `prefund_plan.hpp::reserve_orders` 和 `slot_budget` | 交易所合排从自由现金与前净值 3% 取小，按可用容量留足头部，分层等额，整手余额不再分配。历史容量、原底仓构建及 IM 缺证。沿用分板实验的老股、盘前截点可见深度和含费用分取整 |
+| 历史成交、仓位与修复 | 两组均用签收四日首日一次初始化、现有主动执行器和账簿。决策前最优对手价外一跳并限于涨跌停，实收 3–6 秒，11:20 独立平仓，次日优先修复。未平按原价估值。缺原等权底仓、公司行动与期指数据 |
+
+`proxy_D` 用原生 D 评分覆盖，`venue_D/M/T` 用指数资格内 D/T 交集，`board_D/M/T` 用分板全池交集。M 保留 D 头部，T 跳过 D 头部补足名额。整户净增按收盘净值日变动扣外流，固定一亿基点和前收收益率拆开。挤出按开仓日及代码归属，含隔夜修复。库存高于深度与深度高于库存是方向性缺口，未观测联合上限单列，不能作为可赚金额。每腿一跳是保持股数和费用固定的压力扣减。
+
+在 wenjie 独立目录内使用 `python -B -m research.t0_index_alpha.join.signed_replacement gate`，随后同版本 `account` 一次，`resume` 只读核验。各阶段须置于项目资源守卫内。控制文件在 `control/`，每日详单在 `paired/YYYY-MM-DD.json`，汇总在 `paired/receipt.json`。真实历史规则差额和指数期指收益均留空，结果限历史工程诊断。
