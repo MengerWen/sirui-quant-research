@@ -80,8 +80,14 @@ def test_admission_firewall_and_invalid_books(engine):
 
     def invalid(*key):
         yield replace(g.book(key, sim.OPEN), ask_total=1)
+        yield g.book(key, sim.OPEN + sim.S, ask=999, bid=998)
 
     tape = engine.day(D, invalid)()(i)
+    assert tape.reason == "excess_depth" and not tape.fills
+    assert tape.book_received_ns == sim.OPEN + events.LAG
+    assert tape.book_event_ns == tape.book_received_ns - 1
+
+    tape = engine.day(D, lambda *key: ())()(i)
     assert (
         tape.reason == "no_fresh_book"
         and not tape.fills
