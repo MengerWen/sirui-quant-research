@@ -168,3 +168,20 @@ $v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
 - 在 `with active.worker() as engine` 内调用 `agreement.diagnose(src, output, engine, read_pre=..., read_post=...)`。默认对接 exec.account_feed，两个迭代器参数依次为根路径、ISO 日期和独立签收摘要。每批严格按名册长度消费。申报完成冻结才打开事后源，第二批前不预取 11:20 的行。上游负责按 assumed.signal 生成有符号强度和窗口摘要，验证同一实收时刻的唯一性，以及截点前的最后一帧。这里不从单帧推算 15 秒因子。
 - 返回四日汇总和本次重算日期。每日文件含冻结申请、各证券选择或拒绝原因、事后覆盖、逐笔回报、关 T 和开 T 的状态及对账。increment_bp 以当日开 T 净损益减关 T 净损益再除以一万元，cumulative_increment_bp 以两账户收盘净值差除以一万元。未平市值按方向单列。首日以后不读取任何新库存。签收、代码或断点变化时拒绝复用。
 - `Worker.excluded_clocks` 分别计数缺失与异常时钟，按实际加载的帧累计。错日、错市场和错股仍中止。研究入口在两批输入上另记每个时点的隔离数。独立研究单不提供正式模型证据，依赖账簿内部的逐笔调度接口，账簿升级后需复跑纵向测试。
+
+### score-v1 同执行器账户对照
+
+四日限定为 2024 年 9 月 25、26、27、30 日。原 D4b 使用 D 列，新候选预先固定 T 列。只开深市 09:35:05 买先，11:20 平当日腿，隔日先修复。R、TR 和 B 单列原生覆盖与相对 D 的交集，不能替代 D 或 T。研究诊断不具备实盘资格。
+
+| 复用函数 | 边界 |
+| --- | --- |
+| prior.universe、capacity.roster.load_usable、coverage、bind_batch | 独立签收母名单及子名单，全流逐时刻验键。原始行保留原身份，错期代码不能承接或转交分数。 |
+| exec.account_feed.verify_pair、read_pre、read_post | 验证双表和外部生成身份。两账户全部冻结后才读取当刻事后帧。仅合成测试允许注入。 |
+| agreement.opening、exits、ResearchQueue 和 active.worker | 保留共同池确定的分日分板名额，复用原预算分配、限价、整手、冻结、回报、撤余和修复。每个账户分别实例化执行器。 |
+| agreement_feed.initialize、reference、mark 与 ledger.run.publish | 仅首日初始化，同一套价格逐日估值，独立递推三户。每个日断点绑定源件、实际读者、动态账簿、整手函数、原生构建和前一日摘要。 |
+
+传入 `score_feed.ScoreInputs(market, usable_root, score_root, usable_pins, score_pins, pair_pins)`。market 是上述 `agreement_feed.Inputs`。三个 pins 都按 ISO 日索引，前两项为外部文件 SHA-256，最后一项为 `exec.account_feed.verify_pair` 要求的完整字典。评分文件是 `score_root/YYYY-MM-DD.json`。联合版本需含 capacity.roster 和 exec.account_feed.verify_pair。在 `with active.worker() as engine` 内调用 `score_accounts.paired(inputs, output, engine)`，返回四日回执和本次新算的日期。输出目录必须单写、独立，按日记录签收、完整原分、排名、计划、成交、到账、状态、来源与拒因，receipt.json 汇总三组比较。合成复验用 `python -m research.t0_index_alpha.join.score_gate --root research/t0_index_alpha/join/outputs/score-check`，新建独立目录，运行两次账户核对重入。
+
+00、30 各自在当日 D 与 T 有效交集按分数降序、代码升序取前 2% 并补到 5%，均向上取整。锁名额后才裁剪老仓、事前限价内深度和 3% 现金。未知就绪时点只可历史诊断，已知迟到退出该日交集。错期码没有签收分数，真实修正前交集须留空。合成探针另列含错期码的独立排名反例，不对错期证券发单。
+
+缺整片须由上游显式传日 pin 为 null。单臂整日无分后，其连续路径中止，相关比较及四日总计留空。仍可运行的一臂仅按自身覆盖对关 T，另标 native_unpaired 和共同池天数。分数为零保留。累计使用含零成交日的逐日净损益，扣除外流后，以一万元折合固定一亿账户 1 bp。另报各自前收收益率和两项分解，收益率差乘左户前收，前收差乘右户收益率，逐日舍入差记在第二项并单列。合计金额按每日对账后的分值相加。

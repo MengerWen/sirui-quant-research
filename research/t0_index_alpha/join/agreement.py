@@ -247,10 +247,10 @@ def exits(q, market, legs, books, ns):
     return audit, pending
 
 
-def opening(q, market, audit, books, blocked):
+def opening(q, market, audit, books, blocked, *, ranked=None):
     tiers = {"head": [], "tail": []}
     old, limits = {}, {}
-    for c in rank(audit):
+    for c in rank(audit) if ranked is None else ranked:
         r = audit[c]
         # Keep the locked percentile slot in the equal cash split even if
         # the account has no cover. Only refill redistributes its slack.
@@ -290,8 +290,14 @@ def opening(q, market, audit, books, blocked):
     budget = min(nav * 3 // 100, free)
     used = 0
     pending = []
-    for slots in tiers.values():
+    for tier_name, slots in tiers.items():
         available = min(budget - used, sum(s.cash(s.maximum) for s in slots if s))
+        if ranked is not None and slots:
+            for c in ranked:
+                r = audit[c]
+                if r["tier"] == tier_name:
+                    r["slot_budget_fen"] = available // len(slots)
+                    r["tier_budget_fen"] = available
         initial, final, spent = selector.split(slots, available, True, old, limits)
         used += spent
         for s, first, n in zip(slots, initial, final, strict=True):
@@ -319,6 +325,28 @@ def opening(q, market, audit, books, blocked):
         "budget_fen": budget,
         "used_fen": used,
     }, pending
+
+
+def finish_accounts(queues):
+    result = {}
+    for name, queue in queues.items():
+        state, m, orders = queue.finish()
+        native_gate.check({"orders": orders})
+        for kind in ("open", "repair", "close"):
+            rows = [r for r in orders if r["kind"] == kind and not r["reject"]]
+            m[kind] = {
+                "submitted": len(rows),
+                "requested": sum(r["qty"] for r in rows),
+                "filled": sum(r["confirmed_qty"] for r in rows),
+                "cancelled": sum(r["cancelled"] for r in rows),
+                "gross": math.fsum(r["gross"] for r in rows),
+                "fees": math.fsum(r["fee"] for r in rows),
+            }
+        m["remaining_shares"] = sum(
+            v["remaining_shares"] for v in state["legs"].values()
+        )
+        result[name] = {"state": state, "metrics": m, "orders": orders}
+    return result
 
 
 def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, read_post):
@@ -372,24 +400,7 @@ def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, rea
         raise ValueError("extra feed rows")
     updates.extend(q.advance(events.relay.DAY))
     expected = feed.mark(src, day, pins, previous, init, market, round(seed.cash * 100))
-    result = {}
-    for name, queue in (("off", off), ("on", q)):
-        state, m, orders = queue.finish()
-        native_gate.check({"orders": orders})
-        for kind in ("open", "repair", "close"):
-            rows = [r for r in orders if r["kind"] == kind and not r["reject"]]
-            m[kind] = {
-                "submitted": len(rows),
-                "requested": sum(r["qty"] for r in rows),
-                "filled": sum(r["confirmed_qty"] for r in rows),
-                "cancelled": sum(r["cancelled"] for r in rows),
-                "gross": math.fsum(r["gross"] for r in rows),
-                "fees": math.fsum(r["fee"] for r in rows),
-            }
-        m["remaining_shares"] = sum(
-            v["remaining_shares"] for v in state["legs"].values()
-        )
-        result[name] = {"state": state, "metrics": m, "orders": orders}
+    result = finish_accounts({"off": off, "on": q})
     baseline = result["off"]["state"]
     if (
         round(baseline["nav"] * 100) != expected
