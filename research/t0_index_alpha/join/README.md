@@ -185,3 +185,13 @@ $v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
 00、30 各自在当日 D 与 T 有效交集按分数降序、代码升序取前 2% 并补到 5%，均向上取整。锁名额后才裁剪老仓、事前限价内深度和 3% 现金。未知就绪时点只可历史诊断，已知迟到退出该日交集。错期码没有签收分数，真实修正前交集须留空。合成探针另列含错期码的独立排名反例，不对错期证券发单。
 
 缺整片须由上游显式传日 pin 为 null。单臂整日无分后，其连续路径中止，相关比较及四日总计留空。仍可运行的一臂仅按自身覆盖对关 T，另标 native_unpaired 和共同池天数。分数为零保留。累计使用含零成交日的逐日净损益，扣除外流后，以一万元折合固定一亿账户 1 bp。另报各自前收收益率和两项分解，收益率差乘左户前收，前收差乘右户收益率，逐日舍入差记在第二项并单列。合计金额按每日对账后的分值相加。
+
+### D 头部与 T 新增的独立对照
+
+独立登记 `score-v1-d-head-t-extension`，继承原试验账并另列一个候选。复用 score_feed.order 的板内顺序、score_accounts.settle 的双时点冻结与撮合、bridge 的前收分解。只读取已签收的三户原件。第四户只用同一初始底仓、评分和行情独立递推。复用各户完整订单及未平腿，按开仓名额的原始板块和层次归属当日与跨日现金流。
+
+在同一版本、同一组日签收下调用 `extension.compare.compare(inputs, primary, expected_sha256, output, engine)`。primary 为原三户输出目录，expected_sha256 为独立签收的原 receipt.json 内层 body 摘要，output 为新的独立目录。入口验证原件、输入和代码摘要，不调用原三户重新撮合。固定 D、T 共同池，先取 D 的板内头部，再按 T 的全池排名跳过头部，取到板内 5% 名额为止。开盘后不替换未成或被拒的名额。各户独立使用可用老仓和自由现金。首日头部申报逐字段核等，后续逐日列出状态导致的申报差异。缺任一臂即中止混合户连续路径，比较留空。
+
+每日文件另存 H 的全部计划、订单及回报。汇总中的 mixed_old 是 H 减 D，new_mixed 是 T 减 H。groups 按账户、00 或 30、head 或 tail 列示。slot_budget_fen 是按本层实际可分预算均分后向下取整的单槽额度之和，planned_fen 是补足后按限价计算的目标金额，frozen_fen 含买费。below_lot_shares 计老仓和深度取小后的整手余量，budget_shortfall_shares 是可申报整手上限减最终计划。未检查的老股和深度列未知名额，部分成交的余量如无明确原因计 unknown。成交金额与估值单位为分，费用和净损益带 1e7 后缀的单位为千万分之一元。每组按期初余股加买入减卖出核对期末数量，再以净现金流加未平市值变动核对相对关 T 的净损益。
+
+合成复验命令为 `python -m research.t0_index_alpha.join.extension.gate --root research/t0_index_alpha/join/outputs/extension-check`。使用专用合成评分构造次日持仓分歧，在此新目录内生成三户签收件和独立第四户。
