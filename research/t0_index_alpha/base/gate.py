@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from .ledger import DAYS, FILES, decode, reconcile, require, sha
 from .sources import ARCHIVE, END, IM, PINS, Reader, intervals, pool
@@ -24,6 +25,7 @@ def adapt(frame, model, pin):
     require(model in ("B0", "D4b") and set(frame.date) == set(DAYS), "model/calendar")
     require(
         not frame.duplicated(["date", "code"]).any()
+        and frame.code.notna().all()
         and frame.code.str.fullmatch(r"[03][0-9]{5}").all()
         and np.isfinite(frame.score.dropna()).all(),
         "prediction keys",
@@ -88,6 +90,21 @@ def publish(path, evidence):
     data = (
         json.dumps(evidence, sort_keys=True, allow_nan=False, indent=2).encode() + b"\n"
     )
+    immutable(path, data)
+
+
+def private_panel(path, frame):
+    table = pa.Table.from_pandas(frame, preserve_index=False, nthreads=1)
+    sink = pa.BufferOutputStream()
+    pq.write_table(table, sink, compression="zstd")
+    data = sink.getvalue().to_pybytes()
+    immutable(path, data)
+    restored = pq.ParquetFile(path).read(use_threads=False)
+    require(restored.equals(table), "panel readback")
+    return {"file": path.name, "rows": len(frame), "sha256": sha(data)}
+
+
+def immutable(path, data):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
         stream.write(data)
         stream.flush()
@@ -123,7 +140,7 @@ def main():
 
     from scripts.storage_lifecycle_cli import NativeS3
 
-    ledger = decode(json.loads((ROOT / "packet.json").read_bytes()))
+    ledger = decode(json.loads((ROOT / "accounts.json").read_bytes()))
     reader = Reader(NativeS3("wangly"))
     doc = json.loads(
         reader.signed(ARCHIVE + "validation.json", PINS["validation.json"])
@@ -138,7 +155,10 @@ def main():
         im.num_row_groups == 1 and next(intervals(im))[1] > END, "recheck IM source"
     )
     predictions = {}
-    for model, name in zip(("B0", "D4b"), list(PINS)[:2], strict=True):
+    for model, name in (
+        ("B0", "morning-b0.parquet"),
+        ("D4b", "morning-d4b-d-aware.parquet"),
+    ):
         frame = adapt(reader.scores(name), model, PINS[name])
         native(frame, DAYS, frame.code.unique(), venue="XSHE", channel="morning")
         predictions[model] = frame
@@ -154,7 +174,14 @@ def main():
     for day in DAYS:
         gate[day] = {m: select(f, basket, day, binary) for m, f in predictions.items()}
     proof = reconcile(ledger, {day: gate[day]["D4b"]["total"] for day in DAYS})
+    panel = pd.concat(predictions.values(), ignore_index=True)
+    keys = ["date", "exchange", "code", "decision_ns", "event_id", "model_id", "side"]
+    require(
+        not panel.duplicated(keys).any() and not panel.tradable.any(), "diagnostic keys"
+    )
     evidence = {
+        "private_predictions": private_panel(run / "diagnostic.parquet", panel),
+        "private_members": private_panel(run / "historical_members.parquet", basket),
         "revision": revision,
         "history": HISTORY,
         "rank_sha256": sha(binary.read_bytes()),
@@ -166,7 +193,19 @@ def main():
         "account_inputs": FILES,
         "day_checks": gate,
         "account_proofs": proof,
-        "accounts": ["c3_on", "c3_off", "eq2", "E", "F"],
+        "accounts": [
+            "c3_on",
+            "c3_off",
+            "eq2",
+            "E",
+            "F",
+            "base_c5",
+            "eq5_c5",
+            "p5_c5",
+            "p5_c3",
+            "base_c3",
+        ],
+        "cashfive_identity": "2026-12-21 only, independent of the 2026-12-25 aggregate",
         "continuous": list(DAYS[:3]),
         "restart": DAYS[3],
         "decision_ns": DECISION,
@@ -175,6 +214,19 @@ def main():
         "weight": "SZ active CSI2000 equal",
         "clock": "R and feature availability absent",
         "im": "mixed group footer only",
+        "im_group_count": im.num_row_groups,
+        "eligibility": "historical only, no approved R/E or maturity attestation",
+        "checks": [
+            "prior_nav",
+            "direct_carry",
+            "index",
+            "basis",
+            "buy_sell_fees",
+            "off_zero",
+            "head_tail_reserves",
+            "tick_stress",
+            "cashfive_crosscheck",
+        ],
         "new_trials": 0,
         "tradable": False,
         "independent_fill_replay": False,

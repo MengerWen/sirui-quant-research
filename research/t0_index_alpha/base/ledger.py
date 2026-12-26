@@ -10,6 +10,10 @@ from pathlib import Path
 
 DAYS = ("2024-07-01", "2024-07-02", "2024-07-03", "2024-09-30")
 FILES = {
+    "cashfive": (
+        "b21404e593f810795219d8b5fede6aae02b2d924781637c22b9a281e5bf571c2",
+        "ce175fc92ee29ec639c510a81b7952b5b7b41ba8c3eb5522b97c677472db996c",
+    ),
     "cashbridge": (
         "4eeff9e14246bbd8486adcc60cea1653211ae351ca4a6bc3a6d1097adde98fb0",
         "bdf381710f00e773d9d50c48f5eb3a9ce64569d3ac8331f7755f17bc4127b894",
@@ -31,7 +35,7 @@ def sha(raw):
 
 
 def packet(root):
-    # The two signed exports contain only anonymous daily account totals.
+    # The signed exports contain only anonymous daily account totals.
     output = {}
     for name, (source, pin) in FILES.items():
         data = (root / name / f"{name}-daily.csv").read_bytes()
@@ -92,6 +96,14 @@ def book(row, name, opening):
                 "carry_bp",
             ):
                 agree(v(k), 0)
+    elif name.endswith(("_c3", "_c5")):
+        fields = ("cash_drag", "base_alpha", "im_beta", "t0_direct", "t0_carry")
+        basis = v("im_basis_bp")
+        agree(v("entry_buy") * 0.00009 + v("exit_sell") * 0.00059, v("cost_yuan"))
+        agree(-idx * v("opening_cash_ratio"), v("cash_drag_bp"))
+        if name.startswith("base_"):
+            for k in ("entry_buy", "exit_sell", "remaining_names", "t0_tick1_fee_bp"):
+                agree(v(k), 0)
     else:
         fields = ("cash_drag", "base_alpha", "im_beta", "t0_direct", "t0_carry")
         basis = v("im_basis_bp")
@@ -128,18 +140,26 @@ def book(row, name, opening):
 def reconcile(tables, slots):
     previous = {}
     proof = []
-    for day, cb, hf in zip(
-        DAYS, tables["cashbridge"], tables["headfirst"], strict=True
+    for day, cb, hf, cf in zip(
+        DAYS, tables["cashbridge"], tables["headfirst"], tables["cashfive"], strict=True
     ):
-        require(day == cb["date"] == hf["date"], "wrong account date")
+        require(day == cb["date"] == hf["date"] == cf["date"], "wrong account date")
         agree(float(cb["index2000_bp"]), float(hf["index2000_bp"]))
         agree(float(cb["c3_on_selected_top"]), 0 if day == DAYS[0] else slots[day])
+        agree(float(cb["index2000_bp"]), float(cf["index2000_bp"]))
         values = {}
         for arm in ("c3_on", "c3_off", "eq2", "E", "F"):
             row = cb if arm.startswith("c3_") else hf
             opening = None if day == DAYS[-1] else previous.get(arm, 1e8)
             values[arm] = book(row, arm, opening)
             previous[arm] = values[arm][0]
+        for arm in ("base_c5", "eq5_c5", "p5_c5", "p5_c3", "base_c3"):
+            opening = None if day == DAYS[-1] else previous.get(arm, 1e8)
+            values[arm] = book(cf, arm, opening)
+            previous[arm] = values[arm][0]
+        for old, check in (("c3_on", "p5_c3"), ("c3_off", "base_c3")):
+            for left, right in zip(values[old], values[check], strict=True):
+                agree(left, right)
         for i, key in ((1, "net"), (2, "ex")):
             agree(
                 values["c3_on"][i] - values["c3_off"][i],

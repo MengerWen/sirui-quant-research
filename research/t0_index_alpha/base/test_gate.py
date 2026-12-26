@@ -5,7 +5,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from .gate import adapt, publish, select
+from .gate import adapt, private_panel, publish, select
 from .ledger import DAYS, book, decode, packet, reconcile
 from .sources import dev_groups, pool
 
@@ -73,8 +73,27 @@ def test_vertical_daily_accounts():
         row = tables["cashbridge"][2]
         with pytest.raises(ValueError):
             book({**row, key: float(row[key]) + 1}, "c3_on", None)
+    for field in ("p5_c5_cost_yuan", "eq5_c5_im_basis_bp", "base_c5_entry_buy"):
+        row = tables["cashfive"][2]
+        with pytest.raises(ValueError):
+            book(
+                {**row, field: float(row[field]) + 1},
+                field.split("_", 2)[0] + "_c5",
+                None,
+            )
     with pytest.raises(ValueError):
         decode({**data, "headfirst": data["cashbridge"]})
+
+
+def test_panel_reentry(tmp_path):
+    path = tmp_path / "diagnostic.parquet"
+    frame = pd.DataFrame(
+        {"date": DAYS, "code": "000001", "score": [1.0, None, 0.0, -1.0]}
+    )
+    adapted = adapt(frame, "B0", "pin")
+    assert private_panel(path, adapted) == private_panel(path, adapted)
+    with pytest.raises(ValueError):
+        private_panel(path, adapted.assign(score=1.0))
 
 
 def test_atomic_restart(tmp_path, monkeypatch):
