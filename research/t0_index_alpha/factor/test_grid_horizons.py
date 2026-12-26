@@ -190,3 +190,26 @@ def test_limit_and_clock_partitions(monkeypatch):
     assert all(not f.startswith("exit_5m_") for f in hz.FIELDS)
     assert len(x.COUNT_FIELDS) == len(set(x.COUNT_FIELDS))
     assert len(x.MEASURES) == len(set(x.MEASURES))
+
+
+def test_anonymous_quote_intersections(monkeypatch):
+    from . import horizon_rollup as margins
+
+    _, row = resolve(*sample(monkeypatch, "XSHE", "sell", poison=True))
+    ref = {"XSHE/sell/am/chinext": {"first": 1, "proxy_n": 1, "entry_missing": 0}}
+    groups, cells = margins.split([row], ref)
+    c = groups[tuple(row["dims"]), "3m"]
+    assert c["missing_union"] == c["exit_only_gap"] == 1
+    assert c["common"] == c["common_inside_max5"] == 0
+    assert len(margins.pack(c, margins.FIELDS)) == len(margins.FIELDS) + 2 * len(
+        margins.MONEY
+    )
+    assert cells[row["cell"], "15m"]["nominal_pairs"] == 1
+    row["metrics"]["3m"]["missing_entry_bbo"] = 1
+    groups, _ = margins.split([row], ref)
+    c = groups[tuple(row["dims"]), "3m"]
+    assert c["missing_union"] == c["missing_both"] == 1
+    assert not c["exit_only_gap"]
+    row["cell"] = "unrecognized"
+    with pytest.raises(ValueError):
+        margins.split([row], ref)

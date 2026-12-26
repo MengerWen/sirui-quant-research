@@ -23,3 +23,7 @@
 GATE 与 AUDIT 为原机 outputs 下对应 JSON 原字节 SHA256。中断后续用原命令，已完成日校验后跳过。验收重入禁止回读面板。原机 daily 按日期封存固定入口结果和明细。冻结文件摘要、市场、原行号三元组按 ledger.run.digest 生成关联 ID。联合账户只可使用 W15 的原决策、证券、方向、限价及需求，按交收老股、现金、卖先回补准备金及至少 50ms 回执重新核准。后验期限、恢复格、是否越限和是否配对均禁止回流。实际成交仍需两端完整双钟、十档逐价量、订单与回报、涨跌停和未平估值。明细只留原机。
 
 匿名汇总每行含分组、期限、计数数组及量值数组，按 count_fields、amount_fields 对齐。计数中的五分钟边界仅适用于 all、side、market、session。其余切片不作该归因。零申请日列在 days。五分钟原摘要与 W22 的主动作价配对要求不同。proxy_pairs 为不筛资金和限价的诊断分母，nominal_pairs 另需原分配为正，inside_paired 再要求限价条件。entry_no_exit_qty 为在相应代理入场证据下缺失退出报价或冲击的原分配量，不能视作真实未平。
+
+## 分层复算
+
+归约入口的固定检出为 14b3cd77ede7b2a901bec019528e8e63be4423b9。另用含 horizon_rollup 的检出仅核原机已签匿名计量及交集，严禁更新原机归约检出。运行 python -B -m research.t0_index_alpha.factor.horizon_rollup，依序用 gate、check --expected SHA、audit、resume --expected SHA，校验时传各自前一步的 SHA。该步骤只读签收日文件，无面板访问。按原日历、双市板块、方向和早午填全零申请格，金额缺证为 null。单独报告完整双边报价的入场与退出缺失、交并及共同键。按先后顺序排列计数、原名义金额、共同配对名义金额，顺序见 rollup/protocol.json，流动性格不输出末四项五分钟边界。观察格成员与日期分解留原机，出机只取匿名汇总和摘要。
