@@ -155,3 +155,19 @@ def test_nullable_targets_and_cold_start():
     assert out.score_bp.isna().all()
     with pytest.raises(ValueError, match="覆盖"):
         comparison.align_frozen(out.iloc[1:])
+
+
+def test_feature_rows_follow_sorted_positions_and_own_storage():
+    _, frame = sample()
+    frame = frame.sample(frac=1, random_state=82)
+    frame.index = np.arange(len(frame)) // 2
+    frame.iloc[3, frame.columns.get_loc("x_depth")] = np.nan
+    features = ["x_depth", "x_flow"]
+    pos = np.array([3, 800, 1, 301, 0])
+    expected = frame.iloc[pos][features].to_numpy(dtype=np.float32)
+    cols = [frame[k].to_numpy() for k in features]
+    x = comparison._feature_rows(cols, pos)
+    np.testing.assert_array_equal(x, expected)
+    assert x.dtype == np.float32 and x.flags.f_contiguous
+    x[:] = 0
+    np.testing.assert_array_equal(frame.iloc[pos][features].to_numpy(dtype=np.float32), expected)

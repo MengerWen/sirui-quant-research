@@ -45,3 +45,9 @@ python -m research.t0_index_alpha.model.run_folds --mode strict --proof-dir "$pr
 - 事件按 `<mode>/f0.parquet` 等分折，附 `fold,model_id,side,sigma_bp,model_sha256` 和训练、校准标签时间边界。逐股文件仅供机上消费。匿名 `f0.json` 按板块报样本、缺口、覆盖、耗时和事件 SHA。严格模式不读取预测期标签，故该期缺标签数为 null。相同命令重入以 `identity.json`、折回执与事件内容联合校验。仅事件已落盘而回执未发布的折可重算，签收后内容不符即停。
 
 本机 `test_shards.py::test_signed_gate` 在内存替代原生对象读取，沿真实 CLI 解析、签收、训练和落盘路径运行。测试用合成日历和两板块 12 只虚拟证券，输出在 pytest 专属目录的 `test_signed_gate0/run/`。
+
+## 单折内存与等价验收
+
+`Source.panel` 按已签收的股日数预分配诊断特征，20 日波动率预热只占用代码和标签元数据。日期、时钟、成熟度及板块分组在窄表上处理，保持原始行位置作为唯一取行依据。严格模式保留事前名单左连接。
+
+`compare_fold` 沿用同一排序键、样本摘要、组加权 Ridge 和 LightGBM 分箱。按列读取原始特征，只将入选行写入各自独立的列连续 float32 矩阵。复用 `decay_curve_engine._compute_core_med_sd_f32` 与 `_standardize_matrix_inplace_f32`，统计量来自训练折。验收逐行比较事件、时钟、波动率、状态和双目标分值，另核对训练、校准样本摘要。运行身份及派生模型签名绑定所用源码。

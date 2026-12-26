@@ -47,7 +47,13 @@ def _events(source, fold_id, dates, threads, run_id):
         diagnostic=source.diagnostic,
     )
     trained = time.monotonic()
-    intents = panel.loc[panel.date.isin(dates)]
+    fields = KEY + CLOCK + ["board", "sigma_bp"] + TARGETS
+    intents = panel[fields].loc[panel.date.isin(dates)].copy()
+    positions = intents.index.to_numpy()
+    has_feature = np.zeros(len(intents), dtype=bool)
+    for name in source.features:
+        has_feature |= np.isfinite(panel[name].to_numpy(copy=False)[positions])
+    intents["has_feature"] = has_feature
     events = predictions.loc[predictions.date.isin(dates)].merge(
         intents[KEY + ["sigma_bp"]], on=KEY, validate="m:1"
     )
@@ -70,7 +76,7 @@ def _events(source, fold_id, dates, threads, run_id):
         selected = intents.loc[intents.board.eq(board)]
         item["oof_intents"] = len(selected)
         item["missing_clock"] = int(selected[CLOCK].isna().any(axis=1).sum())
-        item["missing_features"] = int((~np.isfinite(selected[source.features]).any(axis=1)).sum())
+        item["missing_features"] = int((~selected.has_feature).sum())
         item["missing_label"] = (
             int(selected[TARGETS].isna().any(axis=1).sum()) if source.diagnostic else None
         )

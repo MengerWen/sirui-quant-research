@@ -61,7 +61,9 @@ def _day_table(data, day, fields):
     )
     frame["code"] = codes.str[:6]
     require(not frame.code.duplicated().any(), "日分片重复代码")
-    return frame.set_index("code").drop(columns="date")
+    frame.index = frame.pop("code")
+    del frame["date"]
+    return frame
 
 
 class Source:
@@ -198,11 +200,19 @@ class Source:
         require(c < stop <= d, "预测日期越折")
         rows = []
         start = max(0, a - 20) if self.diagnostic else a
+        if self.diagnostic:
+            total = sum(self.factor["day_to_rows"][day] for day in self.days[a:stop])
+            matrix = np.empty((total, len(self.features)), dtype=np.float32, order="F")
+            offset = 0
         for i in range(start, stop):
             day = self.days[i]
             if self.diagnostic:
                 # 标签附在已冻结的因子行上。预热的二十天只取股票键和报价。
-                x = self._factors(day, keys_only=i < a)
+                shard = self._factors(day, keys_only=i < a)
+                x = pd.DataFrame(index=shard.index)
+                if i >= a:
+                    matrix[offset : offset + len(shard)] = shard.to_numpy(dtype=np.float32, copy=False)
+                    offset += len(shard)
                 x["absolute_bp"] = self._quotes(day)
                 x["decision_ns"] = DECISION
             else:
@@ -227,5 +237,12 @@ class Source:
                 np.zeros(len(panel), dtype=int),
                 panel.board.to_numpy(),
             )
-            panel = panel.loc[panel.date.ge(self.days[a])].copy()
-        return panel.assign(exchange="XSHE", event_id="open_093505", side="buy")
+            require(offset == total, "签收分片行数不符")
+            metadata = panel.iloc[-total:].reset_index(drop=True)
+            panel = pd.DataFrame(matrix, columns=self.features, copy=False)
+            for name in metadata:
+                panel[name] = metadata[name]
+        panel["exchange"] = "XSHE"
+        panel["event_id"] = "open_093505"
+        panel["side"] = "buy"
+        return panel

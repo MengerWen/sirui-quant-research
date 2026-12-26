@@ -21,7 +21,10 @@ from research.t0_modular.contracts import (
 )
 from research.t0_modular.m2_pure_prediction import fit_group_weighted_ridge_multi
 from research.t0_wave3_synth.split_regime_lgbm import _make_lgb_params
-from research.t0_wave4_joint_oof.decay_curve_engine import _standardize_core_keep_nan
+from research.t0_wave4_joint_oof.decay_curve_engine import (
+    _compute_core_med_sd_f32,
+    _standardize_matrix_inplace_f32,
+)
 
 KEY = ["date", "exchange", "code", "decision_ns", "event_id", "side"]
 CLOCK = ["source_received_ns", "feature_available_ns"]
@@ -44,11 +47,20 @@ def folds(days):
         yield t - 117, t - 30, t, min(t + 22, len(calendar))
 
 
-def _predict(core, val, test, features, threads):
+def _feature_rows(columns, positions):
+    """按窄表中的原始位置取行，列连续布局保持训练统计与预测的归约顺序。"""
+    selected = np.empty((len(positions), len(columns)), dtype=np.float32, order="F")
+    for j, column in enumerate(columns):
+        selected[:, j] = column[positions]
+    return selected
+
+
+def _predict(core, val, test, columns, threads):
     """共享特征、分箱与归一化目标。校准仅估计标准化预测的加性偏差。"""
-    xc, xv, xt, _, _ = _standardize_core_keep_nan(
-        *(part[features].to_numpy(dtype=np.float32) for part in (core, val, test))
-    )
+    xc, xv, xt = (_feature_rows(columns, part.index.to_numpy()) for part in (core, val, test))
+    med, sd = _compute_core_med_sd_f32(xc)
+    for x in (xc, xv, xt):
+        _standardize_matrix_inplace_f32(x, med, sd)
 
     def normalized(part):
         return part[TARGETS].to_numpy(dtype=float) / part.sigma_bp.to_numpy(dtype=float)[:, None]
@@ -99,7 +111,7 @@ def _check_panel(frame, days, features, diagnostic):
         if not pd.api.types.is_integer_dtype(frame[c]):
             raise ValueError("时钟与板块需整数")
     prefixes = ("60", "688", ("000", "001", "002", "003"), ("300", "301", "302"))
-    for b, part in frame.groupby("board"):
+    for b, part in frame[["board", "exchange", "code"]].groupby("board"):
         if (
             not part.exchange.eq(BoardId(b).exchange).all()
             or not part.code.str.fullmatch("[0-9]{6}").all()
@@ -117,13 +129,27 @@ def _check_panel(frame, days, features, diagnostic):
         or (frame.feature_available_ns > t).any()
     ):
         raise ValueError("时钟越界或未来特征")
-    return (
+    columns = []
+    finite = np.zeros(len(frame), dtype=bool)
+    infinite = np.zeros(len(frame), dtype=bool)
+    for name in features:
+        series = frame[name]
+        column = (
+            series.to_numpy(dtype=np.float64, na_value=np.nan)
+            if isinstance(series.dtype, pd.api.extensions.ExtensionDtype)
+            else series.to_numpy(copy=False)
+        )
+        columns.append(column)
+        finite |= np.isfinite(column)
+        infinite |= np.isinf(column)
+    valid = (
         (frame[CLOCK].isna().all(axis=1) if diagnostic else frame[CLOCK].notna().all(axis=1))
         & np.isfinite(frame.sigma_bp)
         & frame.sigma_bp.gt(0)
-        & np.isfinite(frame[features]).any(axis=1)
-        & ~np.isinf(frame[features]).any(axis=1)
+        & finite
+        & ~infinite
     ).fillna(False)
+    return valid.to_numpy(dtype=bool), columns
 
 
 def _history(part, start, end, calendar):
@@ -165,10 +191,15 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
         raise ValueError("缺少来源摘要")
     a, b, c, d = windows[fold_id]
     features = list(features)
-    frame = frame.reset_index(drop=True)
-    valid = _check_panel(frame, calendar[a:d], features, diagnostic)
-    anchor = frame.event_id.where(frame.event_id.isin(["open", "open_093505"]), "intraday")
-    panel = frame.assign(valid=valid, morning=anchor).sort_values(KEY)
+    valid, columns = _check_panel(frame, calendar[a:d], features, diagnostic)
+    fields = KEY + CLOCK + ["board", "sigma_bp", "mature_date"] + TARGETS
+    if "mature_ns" in frame:
+        fields += ["mature_ns", "label_start_ns", "label_end_ns"]
+    # 保留原始行号，排序、分组和标签成熟筛选均不搬移特征矩阵。
+    panel = frame[fields].reset_index(drop=True)
+    panel["valid"] = valid
+    panel["morning"] = panel.event_id.where(panel.event_id.isin(["open", "open_093505"]), "intraday")
+    panel = panel.sort_values(KEY)
     signature = sha256("\0".join(features).encode()).hexdigest()
     outputs, audits = [], []
     with threadpool_limits(limits=threads):
@@ -199,7 +230,7 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
             }
             scores = {}
             if len(core) >= 5 and len(val) and len(live):
-                scores, model_meta = _predict(core, val, live, features, threads)
+                scores, model_meta = _predict(core, val, live, columns, threads)
                 meta.update(model_meta)
             audits.append(meta)
             base = test[KEY + CLOCK + ["board"]].assign(
