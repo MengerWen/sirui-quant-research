@@ -16,7 +16,7 @@ FOCUS = "2024-09-27"
 ORDER = "705a233c82f27d5a3e27c65d90935999178c5137cc1a966e120f2a04c70bddef"
 
 
-def collect():
+def collect(inspect_bundle=None):
     # Both runs project the identical, physically development-only sources.
     days = {str(d): [] for d in projection.DAYS}
     for market, (seal, sha, size, count) in source.PINS.items():
@@ -30,8 +30,12 @@ def collect():
             and manifest["files"][p.name]["bytes"] == size,
             "producer",
         )
-        signals = source.decode(p, sha, size)["w4_sigs"]
+        bundle = source.decode(p, sha, size)
+        signals = bundle["w4_sigs"]
         require(len(signals) == count, "population")
+        if inspect_bundle is not None:
+            inspect_bundle(market, bundle)
+        del bundle
         for s in signals:
             require(s.date in days, "unsealed day")
             if s.pool_slice != "CSI2000":
