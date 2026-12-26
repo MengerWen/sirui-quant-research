@@ -53,6 +53,7 @@ def test_vertical_ledger_identity(data, tmp_path):
     assert daily[1]["vs_C"]["T"] == pytest.approx((100 - 2150 - 36.95) / 10000)
     assert [d["vs_C"]["T"] for d in daily[2:]] == [0.0, 0.0]
     state = account.initial(sim.SEED)
+    proofs = {}
     for d in sim.DAYS:
         a = read(tmp_path, d)
         assert not a["C"]["orders"]
@@ -63,8 +64,17 @@ def test_vertical_ledger_identity(data, tmp_path):
             for r in t["orders"]
         ]
         state, m, rows = events.settle_day(state, ss.day, intents, ss.new_executor())
-        assert {k: v for k, v in t["state"].items() if k != "proofs"} == state
-        assert m == t["metrics"] and rows == t["orders"]
+        proofs.update(
+            {
+                i.leg_id: [i.fold, i.mature_day, i.source_hash]
+                for i in intents
+                if i.kind == "open"
+            }
+        )
+        proofs = {k: proofs[k] for k in state["legs"]}
+        assert run.encode(t["state"]) == run.encode(dict(state, proofs=proofs))
+        assert m == t["metrics"]
+        assert run.encode(rows) == run.encode(t["orders"])
         assert m["max_error"] < 1e-6
         for arm in ARMS[1:]:
             observed = a[arm]

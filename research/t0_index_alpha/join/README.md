@@ -18,8 +18,8 @@
 2. F 每次只加入一个来源。传 `Projection(panel, rows, name, source_sha256, mature_max, tree_target)`。panel 是 factor.features 结果，model_id 为 F，方向 1 买、−1 卖，板块 main、star、chinext。rows 来自 factor.screen，须使用相同 T 目标的内层折外历史，附已用标签最晚成熟日与原件摘要。按同折事件复原 B0、D4b、T 和最晚时钟，inner_pass 未通过或基座缺失时 F 不交易。残差与 T 分数分列，交易规则由上游冻结。
 3. `paired(seed, calendar, load_day, select, root=..., revision=..., source_hashes=..., index="CSI2000")` 的 calendar 是完整折外交易日表。所有日期在首次调用 load_day 前校验。调用方只读获准单日分区，核对实收独立性、状态、换码、权重和覆盖。revision 绑定代码与选单规则，每日 SHA256 绑定预测、证据、行情、调仓、执行与费率配置。每组底仓与实验使用独立单写目录。seed 为 ledger.account.Seed。
 4. load_day 返回 `Session(day, signals, quotes, releases, new_executor, flatten, base)`。day 为 ledger.account.Day，signals 取 prepare_fold 返回的当日列表，无事件传空。quotes 按日内纳秒、(交易所, 六位代码) 两层索引，Quote 的价格为分，须覆盖当时持仓。releases 为 capacity.Release 元组。flatten 为计划平仓时刻，按已确认余额回补，base 为统一的账簿调仓意图。场内时钟使用北京时间日内纳秒。
-5. select 是无状态函数，只接收同一臂同一时刻可用的全市场 Signal 元组，按优先级返回 (原 Signal, 正整数申请股数) 序列。未选和容量拒绝的申请均留痕。new_executor() 为每账户每日新建独立执行器，接收已冻结的 ledger.events.Intent 并返回该单终态 Report 或 None。执行器负责首个有效实收十档、逐档消耗和队列凭证。共享盘口只在账户内扣减。无回报不补成交。价格为元，费用只由账簿按成交金额计提。
-6. 返回逐日 metrics、覆盖数、固定本金 vs_C、vs_D、F_minus_T（bp）。自首个信号缺证日起相关差额置空，单臂路径仍供诊断。common_model_events 统计五个非因子模型均有证据的事件，common_events 另要求 F。日文件按账户保存 intents、batches、orders、state，按链和摘要验签重入。保留完整原始输入清单供日文件追溯。
+5. select 是无状态函数，只接收同一臂同一时刻可用的全市场 Signal 元组，按优先级返回 (原 Signal, 正整数申请股数) 序列。未选和容量拒绝的申请均留痕。new_executor() 为每账户每日新建独立执行器，接收已冻结的 ledger.events.Intent 并返回该单的 events.Tape、兼容单次成交的 events.Report 或缺回报的 None。执行器负责首个有效实收十档、逐档消耗和队列凭证。共享盘口只在账户内扣减。无回报不补成交。价格为元，费用只由账簿按成交金额计提。
+6. 返回逐日 metrics、覆盖数、固定本金 vs_C、vs_D、F_minus_T（bp）。自首个信号缺证日起相关差额置空，单臂路径仍供诊断。common_model_events 统计五个非因子模型均有证据的事件，common_events 另要求 F。日文件按账户保存 intents、batches、orders、acknowledgements、state，按链和摘要验签重入。保留完整原始输入清单供日文件追溯。
 
 ## 本机复现
 
@@ -88,3 +88,19 @@ gate/receipt.json 记录 100 只合成标的的头部保额与补足反例、四
 `join.window.Window` 按日期、交易所、代码、决策时点、事件和板块接收单股完整输入。上游须独立提供截至决策时点的水位 `through_ns` 和筛选前的 `receipts`（连续源序号、实收纳秒）。从决策前 15 秒处或之前的最后一帧开始，保留至决策时点的每帧 `Snapshot`。成交额累计值与价格用分，数量用股。每帧必须满足 0 < 事件时刻 < 实收时刻 ≤ 可用时刻 ≤ 决策时刻。源序号、实收清单与快照须一一对应，同股同一实收时刻多帧时整窗无资格。上游未证明覆盖或缺独立实收的窗口不得补造清单。
 
 `verified_view` 复算原始输入，与派生值、时钟和资格字段逐行比对。通过后，F 信号携带窗口 SHA256 和合并 T 后的最晚时钟。合成器 `gate.synthetic_window` 每股模拟六帧，`gate.single_frame` 单独验证单帧全拒。见 `gate/receipt.json` 的 `depth_proof`。真实源逐帧接入、来源验签和一单多报尚未验证。
+
+### 逐笔结算函数复用评核
+
+| 现有函数 | 用途和边界 |
+| --- | --- |
+| `events.SettlementQueue.advance/view` | 只消费已到确认，按委托更新持仓。买回准备金、冻结、自由现金、未占老股与可平股数由队列提供。用确认前一纳秒和确认当刻核验。 |
+| `SettlementQueue.send/finish` | 复用逐笔价量、费用、终态撤余、早盘与跨日持仓配对及期指准备。保留旧 Report 和缺回报路径。 |
+| `ledger.w3.open_tape` | 按主动或被动子单解码逐笔开仓。独立的平仓委托须匹配自己的回报。 |
+| `account.begin`、`events.settle_day`、`run.encode` | 除权日用开盘快照还原日初股数。用相同委托重放逐日结算，按统一 JSON 语义比较全部字段。 |
+
+#### 申报与回报
+
+- `paired(..., passive=False)` 默认主动开仓。传 `passive=True` 在独立目录验证深市被动开仓，路径绑定试验身份与断点。每个账户独用执行器，按日给实际申请编正整数序号。开仓子单 ID 按 `ledger.w3.open_tape` 的日期、交易所、代码、序号和 AO 或 PO 组成。上游按该账户冻结申请验签、核限价和共享深度。被动成交必须有队列凭证。无证据的交易路径无法参与配对差额。
+- `AccountDay.advance(ns)` 按日内纳秒返回新确认的逐笔明细及终态撤余。日文件的 acknowledgements 保存同一确认顺序、自由现金和备款。申请时冻结余量，确认时逐笔更新持股，终态才释放撤余部分。分配只读确认后的可用股数、买回准备金和自由现金。
+- `Session.flatten` 只给出检查时刻。平仓和隔日修复各发独立主动子单，股数以上一刻已确认且本刻可平的数量为限，同刻先处理回报。已有在途平仓时不重复发送。开仓回执中的预设退出列不用于结算。缺报告时保留未平仓和缺证记录，受影响的配对差额留空。
+- `gate/receipt.json` 的 child_settlement 来自两个独立的合成账户组。各路径开仓申请每方向 500 股，主动同刻成交两笔，被动分时确认两笔。可逐笔复查 `gate/prints/{active,passive}/2024-07-01.json` 的 orders、acknowledgements 与 state。股价以分、费用以千万分之一元送入 Tape，账簿按元记录。回执只验证程序和记账，不证明真实队列、交易资格或收益。

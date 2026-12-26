@@ -4,10 +4,9 @@ import math
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import date
-from heapq import heappop, heappush
 
 from research.t0_index_alpha import capacity as cap
-from research.t0_index_alpha.ledger import account, events, im
+from research.t0_index_alpha.ledger import account, events
 from research.t0_index_alpha.ledger.run import digest
 
 from .selector import HeadFirst, Ranking, allocate, checked_release, rank
@@ -36,7 +35,9 @@ class Session:
     signals: list[Signal]
     quotes: Mapping[int, Mapping[cap.Stock, Quote]]
     releases: tuple[cap.Release, ...]
-    new_executor: Callable[[], Callable[[events.Intent], events.Report | None]]
+    new_executor: Callable[
+        [], Callable[[events.Intent], events.Report | events.Tape | None]
+    ]
     flatten: tuple[int, ...] = ()  # observation times for closing acknowledged legs
     base: tuple[events.Intent, ...] = ()
     stock_ids: Mapping[cap.Stock, int] | None = None
@@ -101,121 +102,102 @@ def freeze(session, select):
 
 
 class AccountDay:
-    def __init__(self, state, session, execute, index):
+    """Day-local request and position metadata, with all settlement owned by the queue."""
+
+    def __init__(self, state, session, execute, index, *, passive=False):
+        if type(passive) is not bool:
+            raise ValueError("execution path")
         self.session = session
         self.day = session.day
         self.state = state
-        self.book = b = account.begin(state, self.day)
-        self.marks = dict(b.last_mark_px)
-        self.held = dict(b.t0_settled_shares)
-        # Only acknowledged trades may change the valuation seen by allocation.
-        self.cash = b.total_equity_net_rmb - math.fsum(
-            q * self.marks[c] for c, q in self.held.items() if q
-        )
-        self.basis = dict(state["basis"])
-        self.proofs = dict(state.get("proofs", {}))
         self.index = index
         self.execute = execute
-        self.offset = events.relay._offset(self.day.date)
-        self.queue = []
-        self.pending = set()
-        self.ids = set()
-        self.keys = set()
+        self.passive = passive
+        self.queue = events.SettlementQueue(
+            state, self.day, im_execute=getattr(execute, "im", None)
+        )
+        self.held = dict(state["shares"])
+        if self.day.actions:
+            # Share conversions precede any intraday receipt.
+            self.held = dict(account.begin(state, self.day).t0_settled_shares)
+        self.legs = {
+            key: (leg["open_date"], leg["code"], leg["side"])
+            for key, leg in state["legs"].items()
+        }
+        self.proofs = dict(state.get("proofs", {}))
+        if self.proofs.keys() != self.legs.keys():
+            raise ValueError("missing opening evidence")
+        self.pending = {}
+        self.parent = 0
+        self.acknowledgements = []
         self.audit = []
-        self.rows = []
         self.batches = []
         self.budgets = []
         self.preempted = {}
 
     def advance(self, until):
-        b = self.book
-        while self.queue and self.queue[0][0] <= until:
-            ns, phase, _, _, i, r, ev, row = heappop(self.queue)
-            if phase == 0:
-                if (
-                    ev.leg_role == "sell_first_exit"
-                    and b.total_reserve_deficit_rmb > account.EPS
-                ):
-                    row["deferred"] = True
-                else:
-                    getattr(b, "on_" + ev.leg_role + "_fill")(ev)
-                continue
-            if row.get("deferred"):
-                b.on_sell_first_exit_fill(ev)
-            matched = events.confirm(b, i, r, ev, self.basis)
-            self.pending.remove(i.leg_id)
-            if b.total_reserve_deficit_rmb > account.EPS:
-                b.replenish_reserve_deficits(self.offset + ns)
-            b._assert_invariants(self.offset + ns)
-            sign = 1 if i.side == "buy" else -1
-            self.cash -= sign * r.qty * r.price + ev.fee_rmb
-            self.held[i.code] = self.held.get(i.code, 0) + sign * r.qty
-            if r.qty and i.kind == "open":
-                self.proofs[i.leg_id] = [i.fold, i.mature_day, i.source_hash]
-            if i.leg_id not in self.basis:
-                self.proofs.pop(i.leg_id, None)
-            row.update(
-                report=asdict(r) if row["observed_report"] else None,
-                reason=r.reason,
-                release_ns=ns,
-                matched=matched,
-                gross=r.qty * r.price,
-                fee=ev.fee_rmb,
-                impact=sign * r.qty * (r.price - i.reference),
-                free_after_ack=b.free_cash_rmb,
-                reserve_after_ack=b.reserved_buyback_cash_rmb,
-            )
+        updates = self.queue.advance(until)
+        self.acknowledgements.extend(updates)
+        changed = set()
+        for update in updates:
+            order = self.pending[update["order_id"]]
+            changed.add(order.leg_id)
+            if update["terminal"]:
+                del self.pending[order.order_id]
+            else:
+                signed = update["qty"] if order.side == "buy" else -update["qty"]
+                self.held[order.code] = self.held.get(order.code, 0) + signed
+        # An opening remainder can still fill after a partial exit. Retain its
+        # provenance until both child orders are terminal and the leg is flat.
+        for key in changed & self.legs.keys():
+            view = self.queue.view(self.legs[key][1], key)
+            if not (view["opening"] or view["closing"] or view["confirmed"]):
+                del self.legs[key], self.proofs[key]
+        return updates
+
+    def _execute(self, i):
+        result = self.execute(i)
+        if result is not None:
+            if not isinstance(result, (events.Report, events.Tape)):
+                raise ValueError("expected child order receipt")
+            if not i.passive and result.queue_proof:
+                raise ValueError("passive evidence on active path")
+            filled = result.fills if isinstance(result, events.Tape) else result.qty
+            if i.passive and filled and not result.queue_proof.strip():
+                raise ValueError("missing queue evidence")
+        return result
 
     def send(self, i):
-        b = self.book
-        reason = events.validate(i, self.day.date)
-        if not reason and not visible(
-            i.source_received_ns, i.feature_available_ns, i.decision_ns
-        ):
-            reason = "missing_evidence"
-        key = (i.exchange, i.code, i.decision_ns, i.event_id, i.model_id, i.side)
-        if key in self.keys or i.order_id in self.ids:
-            raise ValueError("duplicate order")
-        self.keys.add(key)
-        self.ids.add(i.order_id)
-        row = dict(
-            **asdict(i),
-            free_before=b.free_cash_rmb,
-            old_before=b.uncommitted_sellable_shares(i.code),
-            gross=0.0,
-            matched=0.0,
-            fee=0.0,
-            impact=0.0,
-        )
-        self.rows.append(row)
-        if not reason:
-            reason = events.submit(
-                b, i, self.offset + i.decision_ns, self.pending, self.basis
-            )
-        row.update(reject=reason, free_after_send=b.free_cash_rmb)
-        if reason:
-            return reason
-        if i.kind != "open":
+        self.advance(i.decision_ns)
+        if i.kind == "open" and i.passive != self.passive:
+            raise ValueError("wrong execution path")
+        if i.passive and i.exchange != "XSHE":
+            raise ValueError("unsupported passive exchange")
+        result = self.queue.send(i, self._execute)
+        if result["reject"]:
+            return result["reject"]
+        self.pending[i.order_id] = i
+        if i.kind == "open":
+            self.legs[i.leg_id] = (i.date, i.code, i.side)
+            self.proofs[i.leg_id] = [i.fold, i.mature_day, i.source_hash]
+        else:
             stock = (i.exchange, i.code)
             self.preempted[stock] = self.preempted.get(stock, 0) + i.qty * exact_units(
                 i.limit, 100
             )
-        self.pending.add(i.leg_id)
-        report = self.execute(i)
-        row["observed_report"] = report is not None
-        r, ev, release = events.execution(b, i, report)
-        for ns, phase in ((r.fill_ns, 0), (release, 1)):
-            heappush(self.queue, (ns, phase, i.sequence, i.order_id, i, r, ev, row))
         return ""
 
     def close(self, ns, quotes):
-        # Only acknowledged entries are visible, even if an exchange fill has arrived.
-        def priority(key):
-            leg = self.book._open_legs[key]
-            return (leg.open_date == self.day.date, leg.code, leg.side, key)
+        self.advance(ns)
 
-        for seq, leg_id in enumerate(sorted(self.proofs, key=priority)):
-            if leg_id in self.pending:
+        def priority(key):
+            opened, code, side = self.legs[key]
+            return (opened == self.day.date, code, side, key)
+
+        for seq, leg_id in enumerate(sorted(self.legs, key=priority)):
+            opened, code, entry_side = self.legs[leg_id]
+            view = self.queue.view(code, leg_id)
+            if view["closing"]:
                 self.audit.append(
                     {
                         "kind": "flatten",
@@ -225,11 +207,12 @@ class AccountDay:
                     }
                 )
                 continue
-            leg = self.book._open_legs[leg_id]
-            exchange = "XSHG" if leg.code.startswith("6") else "XSHE"
-            side = "sell" if leg.side == "buy" else "buy"
-            kind = "repair" if leg.open_date < self.day.date else "close"
-            q = quotes.get((exchange, leg.code))
+            if not view["closable"]:
+                continue
+            exchange = "XSHG" if code.startswith("6") else "XSHE"
+            side = "sell" if entry_side == "buy" else "buy"
+            kind = "repair" if opened < self.day.date else "close"
+            q = quotes.get((exchange, code))
             if q is None or q.tradable is not True:
                 self.audit.append(
                     {
@@ -245,7 +228,7 @@ class AccountDay:
             i = events.Intent(
                 self.day.date,
                 exchange,
-                leg.code,
+                code,
                 ns,
                 oid,
                 "flatten",
@@ -253,7 +236,7 @@ class AccountDay:
                 oid,
                 leg_id,
                 kind,
-                leg.remaining_shares,
+                view["closable"],
                 q.limit(side) / 100,
                 q.mark_fen / 100,
                 q.received_ns,
@@ -266,7 +249,10 @@ class AccountDay:
             self.send(i)
 
     def open(self, ns, quotes, requests):
-        b = self.book
+        self.advance(ns)
+        funds = self.queue.view("", "")
+        free_fen = max(0, math.floor((funds["free"] + account.EPS) * 100))
+        buy, sell = self.state["buy_fee"], self.state["sell_fee"]
         at = (date.fromisoformat(self.day.date), ns)
         plans = {}
         if isinstance(requests, Ranking):
@@ -278,12 +264,13 @@ class AccountDay:
                 quotes,
                 self.index,
                 self.session.releases,
-                {k: b.uncommitted_sellable_shares(k[1]) for k in stocks},
-                max(0, math.floor((b.free_cash_rmb + account.EPS) * 100)),
+                {k: self.queue.view(k[1], "")["old"] for k in stocks},
+                free_fen,
                 round(self.state["nav"] * 100),
-                exact_units(b.buy_fee_rate, cap.PPM),
-                exact_units(b.sell_fee_rate, cap.PPM),
-                b._active_locks,
+                exact_units(buy, cap.PPM),
+                exact_units(sell, cap.PPM),
+                {(code, side) for _, code, side in self.legs.values()}
+                | {(i.code, i.side) for i in self.pending.values() if i.kind == "base"},
                 {
                     leg["code"]
                     for key, leg in self.state["legs"].items()
@@ -351,16 +338,25 @@ class AccountDay:
             for c, q in self.held.items()
             if q
         }
-        sellable = {stock: b.uncommitted_sellable_shares(stock[1]) for stock in held}
+        sellable = {stock: self.queue.view(stock[1], "")["old"] for stock in held}
         marks = {k: (q.mark_fen, q.received_ns) for k, q in quotes.items()}
         if not held.keys() <= marks.keys():
             raise ValueError("missing visible holding mark")
-        nav = round(self.cash * 100) + sum(q * marks[k][0] for k, q in held.items())
+        cash = math.fsum(
+            [
+                funds["free"],
+                funds["frozen"],
+                funds["reserve"],
+                self.state["margin"],
+                self.state["variation"],
+            ]
+        )
+        nav = round(cash * 100) + sum(q * marks[k][0] for k, q in held.items())
         acc = cap.Account(
             self.index,
             at,
             nav,
-            math.floor((b.free_cash_rmb + account.EPS) * 100),
+            free_fen,
             held,
             sellable,
         )
@@ -372,8 +368,8 @@ class AccountDay:
             [acc],
             self.session.releases,
             marks,
-            buy_ppm=exact_units(b.buy_fee_rate, cap.PPM),
-            sell_ppm=exact_units(b.sell_fee_rate, cap.PPM),
+            buy_ppm=exact_units(buy, cap.PPM),
+            sell_ppm=exact_units(sell, cap.PPM),
         )[self.index]
         self.batches.append(
             {
@@ -399,7 +395,12 @@ class AccountDay:
             if not allocation["cash"]:
                 row["reject"] = allocation["reason"]
                 continue
-            oid = digest([self.day.date, *o.key[1:]])
+            if self.passive and o.stock[0] != "XSHE":
+                row["reject"] = "unsupported_passive_exchange"
+                continue
+            self.parent += 1
+            path = "P" if self.passive else "A"
+            oid = f"{self.day.date}-{o.stock[0]}-{o.stock[1]}-{self.parent}{path}O"
             row["order_id"] = oid
             i = events.Intent(
                 self.day.date,
@@ -419,22 +420,21 @@ class AccountDay:
                 o.fold,
                 o.label_matured.isoformat(),
                 o.source_sha256,
-                o.sequence,
+                self.parent,
+                self.passive,
             )
-            before = b.free_cash_rmb
+            before = self.queue.view(i.code, i.leg_id)["free"]
             row["reject"] = self.send(i)
             if not row["reject"]:
                 worst = (
-                    i.qty * i.limit * (1 + b.buy_fee_rate)
+                    i.qty * i.limit * (1 + buy)
                     if i.side == "buy"
                     else i.qty
-                    * (
-                        self.day.up[i.code] * (1 + b.buy_fee_rate)
-                        - i.limit * (1 - b.sell_fee_rate)
-                    )
+                    * (self.day.up[i.code] * (1 + buy) - i.limit * (1 - sell))
                 )
                 if (
-                    abs(before - b.free_cash_rmb - worst) > account.EPS
+                    abs(before - self.queue.view(i.code, i.leg_id)["free"] - worst)
+                    > account.EPS
                     or worst > allocation["cash_used_fen"] / 100 + account.EPS
                 ):
                     raise ValueError("reservation mismatch")
@@ -471,16 +471,10 @@ class AccountDay:
                 self.send(i)
             if ns in requests:
                 self.open(ns, quotes, requests[ns])
-        prepared = None
-        if self.day.im is not None:
-            self.advance(im.CUT)
-            prepared = im.prepare(
-                self.state, self.book, self.day.im, getattr(self.execute, "im", None)
-            )
         self.advance(events.relay.DAY)
-        state, metrics = account.finish(
-            self.state, self.day, self.book, self.basis, self.rows, self.marks, prepared
-        )
+        state, metrics, rows = self.queue.finish()
+        if self.pending:
+            raise ValueError("pending orders at day end")
         if (
             state["shares"] != {c: q for c, q in self.held.items() if q}
             or state["legs"].keys() != self.proofs.keys()
@@ -490,7 +484,8 @@ class AccountDay:
         return {
             "state": state,
             "metrics": metrics,
-            "orders": self.rows,
+            "orders": rows,
+            "acknowledgements": self.acknowledgements,
             "intents": self.audit,
             "batches": self.batches,
             "budgets": self.budgets,

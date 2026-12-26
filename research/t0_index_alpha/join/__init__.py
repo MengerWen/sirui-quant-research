@@ -54,9 +54,10 @@ def _summary(day, accounts, complete, trials):
                 "missing_release",
                 "missing_quote_or_limits",
                 "missing_pretrade_capacity",
+                "unsupported_passive_exchange",
             )
             for i in entries
-        ):
+        ) or any(o.get("observed_report") is False for o in data["orders"]):
             complete[arm] = False
         keys[arm] = {
             (s["exchange"], s["code"], s["decision_ns"], s["event_id"], s["side"])
@@ -112,6 +113,7 @@ def paired(
     source_hashes,
     index="CSI2000",
     attempt=None,
+    passive=False,
 ):
     """Run a supplied OOF calendar including zero days. Hashes bind all inputs, policies and execution."""
     dates = list(calendar)
@@ -131,7 +133,7 @@ def paired(
         select = HeadFirst()
     policy = asdict(select) if isinstance(select, HeadFirst) else "custom"
     chain = run.digest(
-        ["join.w2", revision, asdict(seed), index, dates, policy, attempt]
+        ["join.w4", revision, asdict(seed), index, dates, policy, attempt, passive]
     )
     evidence = run.digest([chain, [source_hashes[d] for d in dates]])
     trials = {}
@@ -144,6 +146,7 @@ def paired(
             "model": arm,
             "parameters": {
                 "policy": policy,
+                "passive_open": passive,
                 "buy": seed.buy_fee,
                 "sell": seed.sell_fee,
             },
@@ -184,9 +187,9 @@ def paired(
             if len({id(x) for x in executors.values()}) != len(ARMS):
                 raise ValueError("shared executor")
             accounts = {
-                a: AccountDay(states[a], session, executors[a], index).run(
-                    requests.get(a, {})
-                )
+                a: AccountDay(
+                    states[a], session, executors[a], index, passive=passive
+                ).run(requests.get(a, {}))
                 for a in ARMS
             }
             body = {

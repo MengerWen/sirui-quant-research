@@ -17,7 +17,7 @@ from research.t0_index_alpha.ledger import account, events, run
 from research.t0_index_alpha.model import comparison as model
 from research.t0_index_alpha.model.smoke import _hash, sample
 
-from . import ARMS, Quote, Session, paired, prepare_fold
+from . import ARMS, Quote, Session, paired, prepare_fold, prints
 from .__main__ import DAYS, EXIT, OPEN, SyntheticTape
 from .selector import HeadFirst, allocate, rank
 from .session import AccountDay, freeze
@@ -271,7 +271,7 @@ def probe(root):
         "feature": "flow_depth_v1+synthetic",
         "label": "absolute_bp",
         "execution": "synthetic_tape",
-        "attempt_id": "join.w3.engineering",
+        "attempt_id": "join.w4.engineering",
     }
 
     def execute(loader):
@@ -293,6 +293,9 @@ def probe(root):
     summary = {
         "synthetic": True,
         "revision": rev,
+        "child_settlement": prints.probe(
+            root / "prints", load(DAYS[0], data[DAYS[0]]), seed(), rev, hashes[DAYS[0]]
+        ),
         "depth_proof": {
             "synthetic_only": True,
             "single_frame_matches": int(single.clock_match.sum()),
