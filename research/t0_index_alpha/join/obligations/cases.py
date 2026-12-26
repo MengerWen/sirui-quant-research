@@ -30,6 +30,7 @@ from research.t0_index_alpha.ledger.tests.test_continuous import (
 
 from research.t0_index_alpha.capacity import stream, test_stream
 from research.t0_index_alpha.join.obligations import TargetOrders
+from research.t0_index_alpha.join.obligations.competition import compare_accounts
 from research.t0_index_alpha.join.prints import fill
 from research.t0_index_alpha.ledger import continuous, run
 from research.t0_index_alpha.ledger.events import Tape
@@ -305,29 +306,32 @@ def order_cap(root, revision, mp):
     cap = opening_state.delta[A]
     assert target == 5820000 and cap == 1000000
 
+    expected = [cap] * 5 + [819000]
+
     def drive(q, _):
         w = TargetOrders(q, opening_state.target_shares)
-        assert w.send(base(D, "first", NS, qty=target), trade)["sent"] == cap
-        updates = w.advance(FIRST)
-        assert updates[-1]["terminal"] and not updates[-1]["cancelled"]
-        assert not q.view(CODE, "first")["opening"]
-        assert w.gap(A) == {
-            "target": target,
-            "held": 1000 + cap,
-            "pending": 0,
-            "repair": 0,
-            "gap": 4819000,
-        }
-        receipt = w.send(base(D, "next", FIRST, qty=target), trade)
-        w.advance(FIRST + LAG + ACK)
-        assert w.gap(A)["gap"] == 4819000 - receipt["sent"]
+        for k, qty in enumerate(expected):
+            ns = NS + k * (LAG + ACK)
+            key = f"base{k}"
+            before = w.gap(A)
+            assert before["gap"] == target - 1000 - k * cap
+            assert w.send(base(D, key, ns, qty=target), trade)["sent"] == qty
+            w.advance(ns + LAG + ACK - 1)
+            pending = w.gap(A)
+            assert pending["pending"] == qty and pending["held"] == before["held"]
+            cash(q.view(CODE, key)["frozen"], qty * 10 * 1.00009)
+            updates = w.advance(ns + LAG + ACK)
+            assert updates[-1]["terminal"] and not updates[-1]["cancelled"]
+            assert w.gap(A)["gap"] == pending["gap"] == before["gap"] - qty
+            assert q.view(CODE, key)["old"] == 1000
+        assert w.gap(A)["gap"] == w.gap(A)["pending"] == 0
         return marks()
 
     def raw(q, _):
-        # Control for admission: submit identical legal children directly to the pinned ledger.
-        assert not q.send(base(D, "first", NS, qty=cap), trade)["reject"]
-        assert q.advance(FIRST)[-1]["terminal"]
-        q.send(base(D, "next", FIRST, qty=cap), trade)
+        for k, qty in enumerate(expected):
+            ns = NS + k * (LAG + ACK)
+            assert not q.send(base(D, f"base{k}", ns, qty=qty), trade)["reject"]
+            assert q.advance(ns + LAG + ACK)[-1]["terminal"]
         return marks()
 
     args = setup(root, lambda *_: None, revision, mp)
@@ -338,19 +342,18 @@ def order_cap(root, revision, mp):
     assert day["sha256"] == control["sha256"]
     closing = body(args, D)
     state = closing["state"]
-    first, second = closing["orders"]
-    assert first["confirmed_qty"] == first["qty"] == second["qty"] == cap
-    assert second["reject"] in ("", "overlap_active_lock")
-    assert second["confirmed_qty"] == (0 if second["reject"] else cap)
-    qty = cap + second["confirmed_qty"]
-    assert state["shares"][CODE] == 1000 + qty
-    cash(state["free"], 99990000 - 10 * qty * 1.00009)
+    assert [i["confirmed_qty"] for i in closing["orders"]] == expected
+    assert all(not i["reject"] and not i["cancelled"] for i in closing["orders"])
+    assert state["shares"][CODE] == state["base"][CODE] == target
+    cash(state["free"], 99990000 - 10 * (target - 1000) * 1.00009)
     return {
+        "children": expected,
+        "old": 1000,
         "target": target,
         "cap": cap,
         "held": state["shares"][CODE],
         "remaining": target - state["shares"][CODE],
-        "second_reject": second["reject"],
+        "second_reject": closing["orders"][1]["reject"],
         "direct_ledger_sha256": control["sha256"],
         "sha256": day["sha256"],
     }
@@ -417,11 +420,20 @@ def raw_gap_control(root, revision, mp):
 
 
 def main(root, pins):
+    loaded = {}
     for name, module in [("ledger", continuous), ("capacity", stream)]:
         assert (
             Path(module.__file__).resolve().parent
             == root / "research/t0_index_alpha" / name
         )
+        directory = Path(module.__file__).resolve().parent
+        for key, mod in tuple(sys.modules.items()):
+            if key.startswith(f"research.t0_index_alpha.{name}") and getattr(
+                mod, "__file__", None
+            ):
+                path = Path(mod.__file__).resolve()
+                assert path.is_relative_to(directory)
+                loaded[key] = sha256(path.read_bytes()).hexdigest()
     sources = {
         f.name: sha256(f.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
         for f in Path(__file__).parent.glob("*.py")
@@ -444,6 +456,7 @@ def main(root, pins):
             "synthetic": True,
             "formal_admission": False,
             "pins": pins,
+            "loaded_sha256": loaded,
             "sources": sources,
             "partial": partial,
             "full": full,
@@ -452,14 +465,11 @@ def main(root, pins):
             "raw_gap_control": raw_gap_control(root / "control", revision, mp),
             "opposed": opposing(root / "opposed", revision, mp),
             "relay": relay_cash(root / "relay", revision, mp),
+            "competition": compare_accounts(root, revision, mp, setup),
             "order_cap": order_cap(root / "cap", revision, mp),
             "resume_days": full["resume_days"],
         }
-    report["blockers"] = (
-        [report["order_cap"]["second_reject"]]
-        if report["order_cap"]["second_reject"]
-        else []
-    )
+    report["blockers"] = []
     (root / "receipt.json").write_bytes(run.encode(report))
 
 
