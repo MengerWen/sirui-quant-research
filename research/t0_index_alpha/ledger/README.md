@@ -116,7 +116,7 @@ $id=Get-Date -Format yyyyMMdd-HHmmssfff
 
 ### 函数级复用评核
 
-- 对照 capacity@7b65713d5 的 projection.sources、document、projected 和 stream._release、_stock、_check、_settle。复用原签收轴、列、日期、权重、价格、交易所、手数与凭证检查。stream.adapt 将停牌后的可卖量用于首日交收校验，随后用已结清的现货净变动推进。完整账户从原始签收日片接线，单独核首日已交收持股，停牌只影响可交易数量。简化现货变动仅限无未平和锁款的独立对账。
+- 对照 capacity@55b8ce273 的 projection.sources、document、projected 和 stream._release、_stock、_check、_settle。复用原签收轴、列、日期、权重、价格、交易所、手数与凭证检查。stream.adapt 分列交收凭证与停牌后可卖量，随后用已结清的现货净变动推进。完整账户从原始签收日片接线，单独核首日已交收持股，停牌只影响可交易数量。简化现货变动仅限无未平和锁款的独立对账。
 - 直接调用 account.initial、begin、finish 与 events.SettlementQueue，沿用 DynamicT1RelayLedger 结转、备款、冻结、逐次回报及日终守恒。可卖上限只收紧准入，不向账簿注入模拟卖单。run.publish、digest 负责单写者原子日断点和重入。每账户独立目录，单线程保留签收轴、一个交易日和连续状态。
 
 ### 入口
@@ -142,8 +142,8 @@ for day in calendar:
 独立分支未合入 capacity 时，以本地 Git 对象只读提供原模块与合成夹具。沿用本页 Windows 的 py、d、o 与 pytest 环境。联合检出已有同版模块时可省略归档和 ZIP 搜索路径。
 
 ```powershell
-$zip=Join-Path $o "capacity-7b65713d5.zip"
-git archive --format=zip --output=$zip 7b65713d5e95d73689575c1389836ce390722057 research/t0_index_alpha/capacity
+$zip=Join-Path $o "capacity-55b8ce273.zip"
+git archive --format=zip --output=$zip 55b8ce2739e333fd2820f07877f98047f14b30f0 research/t0_index_alpha/capacity
 $env:PYTHONPATH="$zip;$o/deps;.;因子/algobench/src;scripts"
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
@@ -154,3 +154,14 @@ Get-Content "$o/tmp-$id/test_signed_stream_budget0/ledger-budget.json"
 ```
 
 test_signed_stream_budget 复用 capacity.test_stream 的 16 日合成文件、5000 证券轴、3000 行投影及 2000 持股。单账户按日开平一笔并回读全链。计时含读取签收、账簿、日结和断点，排除合成文件生成。峰值为本机测试进程工作集。该负载只核工程接线，未覆盖业务订单密度、服务器 guard 或正式全期准入。
+
+### 逐笔委托与同向占用
+
+复用评核与接口约定
+
+- `Continuous.run_day` 复用逐日签收、首日所有权、T+1 结转和原子断点。每次运行通过 `revision` 绑定账簿版本，换版本使用独立输出目录。
+- `SettlementQueue.send/advance/view` 复用原成交、确认、资金与可售逻辑。共享内核的方向锁只记证券和方向，队列按开仓腿记录待终态委托和真实未平。每次回报仅更新相应所有者，日终与未平清单对账。并行 T 腿仍受未终态底仓委托约束。
+- `capacity.test_stream.inputs` 提供合成目标及单笔上限。调用方在 `advance(ns)` 后重算差额，扣除在途与修复需求，再以新订单号提交下一笔。买入增加持仓，日内可卖老股不会随之增加。
+
+
+使用上面的本机命令可复算 `tests/test_lifecycle.py`。在同一临时目录下，`test_capped_base0/cap.json` 逐笔列出目标缺口、单笔可发量、成交确认与后续缺口。纵向测试 `test_three_rounds0/rounds.json` 记录三轮同股双向交叉、午休、隔夜回补及重入摘要。数量为股，金额为元，时间为当日纳秒。确认前挂单的股数和资金已冻结，下一笔还须满足手数、价格、方向占用和资金约束。

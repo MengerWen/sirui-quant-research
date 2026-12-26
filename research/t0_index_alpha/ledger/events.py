@@ -242,7 +242,6 @@ def confirm(b, i, r, ev, basis, allocation=None):
         b._initial_base_shares[i.code] = b._initial_base_shares.get(i.code, 0) + delta
         b._reserved_buyback_cs.add(-leg.reserved_cash_rmb)
         b._add_free_cash(leg.reserved_cash_rmb)
-        b._active_locks.discard((i.code, i.side))
         del b._open_legs[i.leg_id]
     elif i.kind == "open":
         basis[i.leg_id] = r.qty * r.price
@@ -481,12 +480,43 @@ class SettlementQueue:
         self._rows = []
         self._entries = set()
         self._exits = set()
+        self._pending_base = set()
+        self._owners = self._live_owners()
+        if self._book._active_locks != self._owners.keys():
+            raise ValueError("inconsistent carried direction locks")
         self._ids = set()
         self._keys = set()
         self._heap = []
         self._last = None
         self._now = 0
         self._finished = False
+
+    def _live_owners(self):
+        owners = {}
+        for key, (code, side, _) in self.open_legs().items():
+            owners.setdefault((code, side), set()).add(key)
+        return owners
+
+    def _sync_owner(self, i):
+        # The relay tracks one lock per direction. Its single-print ack can
+        # finish before the child terminal or while another leg still owns it.
+        side = i.side if i.kind in ("base", "open") else ("sell" if i.side == "buy" else "buy")
+        key = (i.code, side)
+        leg = self._book._open_legs.get(i.leg_id)
+        owners = self._owners.setdefault(key, set())
+        if (
+            i.leg_id in self._entries
+            or i.leg_id in self._exits
+            or (leg and not leg.closed and leg.remaining_shares)
+        ):
+            owners.add(i.leg_id)
+        else:
+            owners.discard(i.leg_id)
+        if owners:
+            self._book._active_locks.add(key)
+        else:
+            del self._owners[key]
+            self._book._active_locks.discard(key)
 
     def halt(self, code, received_ns, source_sha256):
         """Advance to a verified halt. Reopening requires new signed sellability evidence."""
@@ -609,9 +639,8 @@ class SettlementQueue:
                     raise ValueError("terminal share reconciliation")
                 group = self._entries if i.kind in ("base", "open") else self._exits
                 group.remove(i.leg_id)
-                leg = b._open_legs.get(i.leg_id)
-                if leg and not leg.closed:
-                    b._active_locks.add((leg.code, leg.side))
+                if i.kind == "base":
+                    self._pending_base.remove((i.code, i.side))
                 summary = asdict(result) if result is not None else None
                 if isinstance(result, Tape):
                     summary["qty"] = row["confirmed_qty"]
@@ -624,11 +653,7 @@ class SettlementQueue:
                     "cancelled": cancelled,
                     "reason": reason,
                 }
-            if i.leg_id in self._entries:
-                opening = (
-                    i.side if i.kind in ("base", "open") else ("sell" if i.side == "buy" else "buy")
-                )
-                b._active_locks.add((i.code, opening))
+            self._sync_owner(i)
             if b.total_reserve_deficit_rmb > EPS:
                 b.replenish_reserve_deficits(ts)
             self._physical.check(b, i.code, ts)
@@ -681,7 +706,12 @@ class SettlementQueue:
             reason = self._restriction(i)
         if not reason:
             lock = (i.code, i.side)
-            shared = self._parallel and i.kind == "open" and lock in b._active_locks
+            shared = (
+                self._parallel
+                and i.kind == "open"
+                and lock in self._owners
+                and lock not in self._pending_base
+            )
             if shared:
                 b._active_locks.remove(lock)
             try:
@@ -694,6 +724,9 @@ class SettlementQueue:
         if reason:
             return dict(row)
         (self._entries if entry else self._exits).add(i.leg_id)
+        if i.kind == "base":
+            self._pending_base.add((i.code, i.side))
+        self._sync_owner(i)
         self._physical.check(b, i.code, self._offset + i.decision_ns)
         if not entry:
             leg = b._open_legs[i.leg_id]
@@ -715,6 +748,9 @@ class SettlementQueue:
         if (
             self._entries
             or self._exits
+            or self._pending_base
+            or self._owners != self._live_owners()
+            or self._book._active_locks != self._owners.keys()
             or any(self._physical.transit.values())
             or abs(self._physical.in_flight.value) > EPS
         ):
