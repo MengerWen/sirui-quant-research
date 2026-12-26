@@ -1,0 +1,67 @@
+{
+  "budget": {
+    "attempt_seconds_sum": 480,
+    "automatic_retries": 0,
+    "execution_authorized": false,
+    "expected_rows_at_most": 60,
+    "max_bytes_per_page": 4096,
+    "max_rows_per_page": 2,
+    "pages": 60,
+    "payload_budget_bytes": 245760,
+    "timeout_s": 8
+  },
+  "manifest": "5024ba35f2e33a0f6e111bad9ecfa24564519662e91ec6714fa3d49bb7bba32b",
+  "marks": {
+    "D": {
+      "arm_rows": 216,
+      "difference_keys": 107,
+      "unique": 121
+    },
+    "D1": {
+      "arm_rows": 106,
+      "difference_keys": 56,
+      "unique": 61
+    },
+    "D2": {
+      "arm_rows": 148,
+      "difference_keys": 74,
+      "unique": 83
+    },
+    "original": {
+      "arm_rows": 105,
+      "difference_keys": 55,
+      "unique": 60
+    }
+  },
+  "refs": {
+    "capacity-w19": "be3c5d8fd6d57242c4215261581f0e568c0449505da5bad1acc162b97d79383f",
+    "exec-w24": "02d671df837d2cc0c88d30c2816663e33202e190594945ea7520fd906a1fce45",
+    "join-w20": "4a87837fa5325d99c3ee262bbe82c81823bc9cfef096c893c94f198bc4ac0280",
+    "ledger-w9": "5a02aa34c70a3206c9f30c770f72858a53708b43149476e5255327362f1d22ba",
+    "model-w28": "77da38362f483d6d8af99924e18bc02d3fb1c47e3147c281d2d2f581111dce7b"
+  },
+  "scripts": {
+    "exit_phase.py": "68ae67d71806b7606155a9fcecfe63e87eed6a5deda0524d053166e9b28cc2c6",
+    "phase_inputs.py": "681e8ef2762555bbd2a7e6db16d2c2c7974fad27cba8f281426e635a518d0dae",
+    "phase_run.py": "656815ea4a1731737cb5dc157005e876ca1576cfb0ea56c085762f623e9194d7"
+  },
+  "signature": "cb9403a65676053a987eb3a466a2a5ae6cce9c6828d1451ba14c09e919695f13",
+  "stages": {
+    "2024-12-16-marks.json": "71eb131c1100d9d890ad54252996f9d1a5dd9defc9cfd9462ded9177d94f7c4d",
+    "2024-12-16.json": "cac0088cee9e804606b170900ad63c1db40cc2fce97d78a0d663b9a23f7952fe",
+    "2024-12-17-marks.json": "610a8f1c5553b0aea6f7bbc7ebdcdb8fc12f4a0ee43eddcab1683204fc89f379",
+    "2024-12-17.json": "fe8f9b3423de0b01fdd2b476da651ec4dfd1797991d352337296f5f88952bc2d",
+    "2024-12-20-marks.json": "603201fd8fe19491de66b51e12587bdc3fd1ebf07d63791028ecdee6038e1e04",
+    "2024-12-20.json": "fb0ab8c50436d70b4a2864d6f6829d98bfc7e521710a51a150e94187262761b4",
+    "2024-12-25-marks.json": "fcb7aed51d363ac5f47887ca817a698407a8a054ce0e88ab79ff6e03efa55eaf",
+    "2024-12-25.json": "15db53d2ed1c6c05fecd952924c2c60d5f37b9c24771ba6142297aae4aa3b14d"
+  },
+  "summary": "f84549bdf5b0b98a59328b427937dafc9033d3c73c3118761b80b50d457b32cc",
+  "versions": {
+    "capacity-w19": "d0417ab50ab690bf09986a4f6d180aa35aac5972",
+    "exec-w24": "d00a8e71ed164a7014342a51d74aae0c9651d2bf",
+    "join-w20": "e3da14cc23636a855cac02607dcd155ee0251d8d",
+    "ledger-w9": "4e34b251b09293ea5e705cd3180b6405ee27a2f1",
+    "model-w28": "8feb69fb6d97c06c7577be06434b12ff340c13cf"
+  }
+}

@@ -228,3 +228,16 @@ python -m research.t0_index_alpha.ledger.close_check --daily "$daily" --day "$DA
 - 官方 L1 日线能表达单日、单市场、单代码上下界相同的页。未获准 fetch。核准后由原机独立采集阶段使用 l1_io.fetch_l1_day，按冻结键传单点 ranges 和 COLUMNS，reader 使用官方 read_l1_day_page，继承账户共享槽、保护窗口和超限单点停止。建议每页 2 行、4096 字节、8 秒，预期 0 或 1 行，重复键拒绝。60 页共 245760 字节预算，串行超时之和 480 秒，不含排队解析，不代表实测工期。无重试，超时、超限、来源未核或缺页停对应日。禁止用全市场缓存替代授权范围。只回传脱敏汇总。
 - 价格包以签收的独立文件摘要 PRICE_SHA256 绑定，字段见 tests/test_close_mark.py 的 cache。含 date、manifest、provider=DorisL1、table=daily_bar、exchange=XSHE、fields、fetched_at、source_review_sha256、currency=CNY、unit=yuan_per_share、adjustment=none、price_type=official_close、pages、records。fields 依次为 order_book_id、date、close、volume、total_turnover。pages 保留逐页官方遥测，包含零行完成页。records 只存五列原始值。单批缓存置于原机 anchors/raw/reference 下。执行前须独立核对源说明和单位并签收 source_review_sha256，消费端只校验该引用的格式与价格包摘要，字段名本身不能证明未经复权。
 - 估值仅限事后，fetched_at 为带时区的采集时刻，不能作为历史实收或发布时钟。零量、缺量额、非正量额、无行及无效分位价格保留缺价。停牌需另有同日权威估值证据才可重开，禁止沿用上一日。相同股份可在两臂间抵销，同股不同数量仅按净数量估值。清算费和整户结果始终为空。
+
+### 独立日终值差量
+
+原机只读 W28、W24 和 W20 的签收结构件。模型 8feb69fb6、执行 d00a8e71e、联调 e3da14cc2、账簿 4e34b251b、容量 d0417ab50。2024-12-16、17、20、25 的 209 股日、381 个申请，三个账户独立。按原、D、D1、D2 固定四种时间口径，同股同日相减，任何两日不互抵。禁止按结果选择时间。
+
+- 复用 sealed_import.read_phase 与 close_mark._arm 核既有终态和含费现金。直接验签并复算 exit_phase.marks 已有系数，用 join.after.compare 的已签日件核原版与严格退出。无撮合、无行情或数据库请求。
+- 新增 phase_delta 逐对拆出固定数量、待证退出量、未知入场、同量抵销及估值需求。金额为左减右的现金差加净股数乘同股当日原价。未知退出假设尚未成交时的系数单列。只有全部相关回报已证且系数逐股全零，才报告可识别净差。否则打平所需净市值仅为条件恒等式，不能解释为清算或整户结果。
+- 沿用 capacity W19 的单键预算，复查本地生产代码及原机已签来源元数据。生产入库版本、未复权人民币尺度、实际停牌和修订口径须另有独立证据。禁止利用估值补时钟或可卖库存。
+- 运行前由 phase_gate 注册参数、版本、输入签名与输出目录。phase_run.sh 的 gate、verify、resume 运行相同四日和同一常驻内存模型，单写者独立目录原子落盘。详细系数与键清单只留原机。
+
+复算在独立检出目录 `/tmp/wangly-t0ia-ledger-w10/repo` 运行。相邻 deps 仅含固定版本的 model/sealed_import.py、model/__init__.py 和 W9 锁定的 capacity@99af12709。预先核租约、双锁、容量、保护窗和 git 版本。依次调用 `bash research/t0_index_alpha/ledger/phase_run.sh STAGE "$(git rev-parse HEAD)"`，STAGE 依次为 stage、gate、verify、resume。每阶段需前序成功，保留原 guard 文件；复核已完成回执可直接对 receipt.json 的 body 使用 phase_gate.audit_day 逐日验证。
+
+`pairs` 中 original/T-D 表示原口径 T 减 D4b，D/D1-D 表示 D4b 在 D1 时点减 D 时点。金额字段以 1e-7 元表示，带 yuan 的字段用元。common_shares 是按未证退出暂未卖出计算的同股抵销量，fixed_common_shares 只计已确定部分。difference 为全部条件差额并集，resolved_difference 为至少一组比较中该股两侧回报均齐且系数非零的并集。possible_after_reports 还包括待回报的键。一个键对应同一天同一股，预算沿用单键一页，实际取证需先补明确切来源和回报。
