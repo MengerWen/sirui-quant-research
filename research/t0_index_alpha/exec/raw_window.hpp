@@ -24,7 +24,7 @@ struct RawWindow {
 };
 
 inline RawWindow raw_window(const Tape& tape, const Witness& w, View group, I d,
-                            const Capture* source) {
+                            const Capture* source, I trigger_r=0) {
     RawWindow out;
     if (!w.valid_window()) return out;
     const auto stop = after_receipt(tape,d);
@@ -64,7 +64,9 @@ inline RawWindow raw_window(const Tape& tape, const Witness& w, View group, I d,
         out.sequences=sequences.str();
         out.available=available.str();
     }
-    if (group!="grid" && group!="anchor") out.reason="trigger_unproved";
+    const bool tail = group=="tail_frame" && trigger_r==w.last_r && trigger_r>=875*minute
+                      && trigger_r<=d && d<pm_auction_ns;
+    if (group!="grid" && group!="anchor" && !tail) out.reason="trigger_unproved";
     else if (!unique) out.reason="same_r";
     else if (!units) out.reason="units";
     else if (!source) out.reason="no_sequence_availability_watermark_completion";
@@ -73,7 +75,7 @@ inline RawWindow raw_window(const Tape& tape, const Witness& w, View group, I d,
     else if (!timely) out.reason="input_clock";
     else if (const auto hit=source->barriers.find(d); hit!=source->barriers.end()) {
         const auto& b=hit->second;
-        // Withhold through on any failure. The consumer does not read the completion column.
+        // Withhold through on any failure, including for legacy consumers.
         if (b.through!=d || b.received<b.through || b.received>d ||
             b.first_sequence!=first_seq || b.last_sequence!=prev) out.reason="coverage_clock";
         else if (b.completed<ready || b.completed<b.received || b.completed>d)
