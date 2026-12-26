@@ -76,7 +76,7 @@ def book(row, name, opening):
     require(prior > 0, "opening NAV")
     if opening is not None:
         agree(prior, opening)
-    if name.startswith("c3_"):
+    if name.startswith(("c2_", "c3_")):
         fields = ("cash", "base", "im_beta", "direct", "carry")
         basis = v("basis_bp")
         agree(v("direct_bp") + v("carry_bp"), v("t0_bp"))
@@ -86,7 +86,7 @@ def book(row, name, opening):
         agree(entry * 1.00009, v("buy_spent"))
         agree(v("unused") + v("buy_spent"), v("buffer_available"))
         require(-1e-7 <= v("buy_spent") <= v("buy_budget") + 1e-5, "buy funding")
-        if name == "c3_off":
+        if name in ("c2_off", "c3_off"):
             for k in (
                 "entry_buy",
                 "exit_sell",
