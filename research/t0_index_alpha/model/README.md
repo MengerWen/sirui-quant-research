@@ -475,3 +475,49 @@ python -B -m "$module" verify --admit-sha "$gate_sha256"
 打平所需总市值为买款含费减卖款扣费，仅适用于已知现金流。daily 下各日 missing.json
 保存去重后的待估值键，需要同日、同市场、有版本签名及计量单位的人民币未复权收盘。
 不连接非连续交易日，不构造实际账户或指数增量。
+
+## 前日正权重池内的名额与资金对照
+
+`inventory_rank` 在原机逐日读取冻结预测和前一交易日原表。只把已签收的 W22
+完整表用于资格判断，子集掩码用于复核。首日用 2024-06-28 种子，之后按 308 日交易日历向前一格。
+保留 199 个无权重凭证日。权重发布时刻、信号就绪时刻及可卖老股未证，八臂均为独立的历史窗口诊断。
+
+复用 `exposure.sources/state/preflight` 核签收原表、代码空间和日期。
+`frozen_rank.scores/freeze` 核 W19 六个分数与 B0、D4b，逐日复现 W20 的原生和八臂共同池全序。
+`freeze_day` 锁定两板全序与正权重子序，`allocate` 按原始权重乘 9700 万元设置单股上限，
+分别按 255 万和 300 万元独立分配。先冻结全部适用日期的申请，再用
+`cash_windows.cache` 核验 W23 本地日片、`evidence.windows` 和 `attribution.amounts`
+计量中价变化、买卖价差、双端费用与窗口净额。逐日复核 W24 对应的三臂分配及六项金额。
+
+| 方法 | 事前名额与金额 |
+|---|---|
+| market2、market5 | 各板先按有效分数全序截前 2%、5%，再与正权重相交 |
+| seats2、seats5 | 在各板正权重子序内按原市场名额取足，候选不足时取尽 |
+| inside2、inside5 | 按各板正权重子序长度重新计算前 2%、5% 名额 |
+| fill | 从 market2 出发，资金未满按各板原名次除以本板有效分数总数，从小到大合并尾部，同值按代码。末只受余额限制 |
+
+名额向上取整。同一板、同一模型、同一全序，前缀相交保留 K 只时，子序前 K 只必为相同名单，
+因为任何更靠前的合格元素也在前缀内。若改用原市场名额或重算百分比，K 可以改变。
+买费计入预算，超限按比例缩小，不放大。各臂的原持股缩放、移出和新增对照 market2，
+移出的金额按负号记录。相同投入用两臂较小的全日投入同比缩小，分板沿用全日系数。
+两侧有缺价时保留已观察部分和缺失金额，严格净差为空。零名额日保留零增量，
+无共同投入时同额差为空。关 T 窗口增量为零。窗口始点早 5 秒，缺档代填不证明成交。
+不计被动红利。六个预定体制、前后各 154 日、月份和权重来源独立分组，不跨组相加。
+
+原机 `ROOT/registration.json` 用 `registration()` 在首跑前排他写入，含完整轴、日键摘要、
+排名签名、双预算与试验登记。以下为同一 16 核和 100 GiB 守护环境的子命令，单进程单计算线程。
+按 resident_linear 以四日同参、无限行核 109 日预算。gate 重入复核只读，full 保留四日检查点。
+
+```bash
+module=research.t0_index_alpha.model.inventory_rank
+python -B -m "$module" gate
+python -B -m "$module" gate
+# 以 verify_guard_efficiency.py 核验 gate.guard.json，生成 gate.efficiency.json
+python -B -m "$module" full --admit-sha "$gate_sha256"
+python -B -m "$module" verify --admit-sha "$gate_sha256"
+```
+
+`gate_sha256` 为 output/gate.json 文件摘要。交接入口
+`read_allocation(output绝对路径, lock文件SHA256, 日期, 池, 臂, 预算, 方法)`
+仅读取 output/lock.json 与其签收的 plans 日片。逐股金额留原机，核价另存 days，
+独立汇总在 full.json。严格净额使用 net_per_day，缺测部分不填零。所有金额均为人民币元。
