@@ -20,3 +20,28 @@
 - `comparison.align_frozen(predictions, verified=...)` 消费上游已核验的同折原预测。除事件键外还要有 `fold, test_start, model_id, score, source_sha256, mature_max` 及两个时钟。原始 B/D 分数在 `score` 列，保留原单位。返回逐事件记录及覆盖、共同可比数。仅有简键字典时用 `legacy=...`，不进入可比数。
 
 仓库根目录将 `因子/algobench/src` 与根目录加入 PYTHONPATH，依赖版本见 `requirements/server-py314.lock`。执行 `python -B -m research.t0_index_alpha.model.smoke --output research/t0_index_alpha/model/.local/receipts`，同目录重跑核验两个阶段回执。合成样本仅验证流程，不计新增业务试验。
+
+## 深市 344 列早盘分片
+
+- 复用 Track A 的 `WanglyNativeMinIO.get_bytes`、两份固定 SHA 和 `DevSealedCatalog.read_parquet_bytes`。沿用 base 的来源核验原则，只取签收日分片。混期报价集合只打开清单，日期和路径通过后才读当日对象。代码和数据均留在各自工作区。
+- 按 `export_szse344_dev425_sealed._export_one_day` 的日期、代码和 344 个原列读取。早盘解锁用签收清单的 09:35:05。历史诊断取 `szse344_quotes.build_quote_labels` 的 morning 入出窗中价，报价有效性只影响标签。该口径不模拟成交，也不假设缺失退出能按原价清算。`settle_quote_windows` 需要额外复权、日收和后续报价，不能据此补标签。
+- 诊断波动率复用 `track_a_factor_factory.compute_causal_stock_slot_sigma_bp`，20 日同板块收缩，只传已结束的同日标签。严格模式依赖独立签收的事前名单、实收时钟、波动率和成熟标签。两者均复用 `compare_fold`、原生树训练、共享 Gram 和原子发布。按折保留本机事件供下游读取，匿名计数供验收。单折常驻内存随股日数和 344 列线性增长，训练和校准均不截样。
+
+### 运行入口
+
+在 wangly 的研究环境从仓库根目录调用，PYTHONPATH 包含仓库根目录和 `因子/algobench/src`。由负责调度的入口套用资源保护。以下仅列程序参数，输出目录用本次运行专属热区。
+
+```sh
+python -m research.t0_index_alpha.model.run_folds --mode diagnostic --gate-days 4 --gate-end 2024-09-30 --threads 16 --output "$gate_root"
+python -m research.t0_index_alpha.model.run_folds --mode strict --proof-dir "$proof_root" --proof-sha256 "$manifest_sha256" --gate-days 4 --gate-end 2024-09-30 --threads 16 --output "$gate_root"
+```
+
+工程门可选 3 或 4 个连续预测日，默认截至 2024-09-30。完整开发期用 `--full` 替换两个 gate 参数，换独立输出根，保持线程数不变。两者均使用 87/30 日训练和校准、每 22 日滚动、344 列、无行数截样、`resident_linear`。工程门按正式折起点加载至测试末日，只有选定日进入输出。全期 14 折，308 个预测日。合成测试不构成真实速度或收益验收。
+
+- 诊断模式读取 Track A 固定 SHA 对应的 344 列因子与 quotes-v3 morning 日片。仅诊断 09:35–09:36 入场窗与 11:00–11:30 出场窗中价变化，按板块去均值得相对目标。报价窗开始早于解锁 5 秒，实收与特征可用时刻保持空值。只填 `diagnostic_score_bp`，`score_bp` 为空，`usable=false`。
+- 严格模式要求另行签收的同机目录。使用 `manifest.json` 原始字节 SHA，字段 `schema=xshe344.pit.v1`、`factor_sha256`（344 清单 SHA）、`decision_ns=34505000000000`、`side=buy`、`independent_received_clock=true`、`full_universe=true`。按 ISO 日期索引的 `days` 含 `clock_sha256`，历史日另有 `labels_sha256` 和 `mature_max`。每个 Parquet 仅含单日，键为 `date,code`。
+- `clock/YYYY-MM-DD.parquet` 是全市场事前名单，提供 `decision_ns,source_received_ns,feature_available_ns,sigma_bp`。时钟覆盖全部事前输入，包括个股波动率。没有 344 因子的名单行仍保留。解锁和决策都在 09:35:05，不能同 09:40 互换。
+- `labels/YYYY-MM-DD.parquet` 仅对历史日读取。上游负责签收真实决策后成交尺、板块去均值及其成熟上界，列为 `absolute_bp,relative_bp,label_start_ns,label_end_ns,mature_date,mature_ns`。入口时间为决策后 3 至 6 秒内，结束和成熟时刻按实际成熟日计，延迟标签按两目标较晚的成熟边界隔离。标签不全仅影响历史拟合。仅靠旧因子和 quotes-v3 无法满足严格模式。
+- 事件按 `<mode>/f0.parquet` 等分折，附 `fold,model_id,side,sigma_bp,model_sha256` 和训练、校准标签时间边界。逐股文件仅供机上消费。匿名 `f0.json` 按板块报样本、缺口、覆盖、耗时和事件 SHA。严格模式不读取预测期标签，故该期缺标签数为 null。相同命令重入以 `identity.json`、折回执与事件内容联合校验。仅事件已落盘而回执未发布的折可重算，签收后内容不符即停。
+
+本机 `test_shards.py::test_signed_gate` 在内存替代原生对象读取，沿真实 CLI 解析、签收、训练和落盘路径运行。测试用合成日历和两板块 12 只虚拟证券，输出在 pytest 专属目录的 `test_signed_gate0/run/`。

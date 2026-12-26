@@ -32,3 +32,33 @@ $env:PYTHONPATH = (Get-Location).Path
 python -B -m research.t0_index_alpha.capacity --output $task
 uv run --no-project --with pytest==9.2.0 --with psutil==7.2.2 python -B -c "import sys,os,subprocess;os.environ['PYTHONPATH']=os.pathsep.join(sys.path);sys.exit(subprocess.call([sys._base_executable,*sys.argv[1:]]))" scripts/run_windows_pytest.py --log "$task/test.log" --timeout 300 -- research/t0_index_alpha/capacity -p no:cacheprovider -q --tb=short --basetemp "$task/work"
 ```
+
+
+### 代码身份、权重批次与盘口复用评核
+
+- `research/t0_track_b/snap_v4_l2_v3_runner.py::build_snap_v4_day_request` 和 `test_xshe_302_prefix_accepted_and_invalid_rejected` 支持深市六位 30 前缀。源请求允许历史规范码，交易日代码另按[换码证据](../../../reports/2026-11/2026-11-04-model-szse344-labels-v2b-v3.md#L119)核对。旧标签保持缺失。
+- `scripts/audit_csi2000_pit.py::schedule` 按上日候选快照做成分覆盖，`scripts/audit_base_position_events.py::verified_weights` 校验原始响应。沿用行数、成员差集和原始字节哈希校验，改由调用方逐批提供已裁剪数据，逐个决策核实发布时间、实收、生效和覆盖，不加载跨期归档。
+- `measure_depth` 已按单批共享盘口。跨决策按同一账户和当日唯一盘口身份延续余量，复用同一撮合及费用计算。
+
+## 历史权重接入
+
+意图、账簿、盘口都用当日交易所代码。深市创业板按六位 30 前缀识别，实际上市与可交易状态由当日清单证明。300114 自 2025-02-17 起改用 302132。仅在估值或权重原件确实按新码统一存储时，分别显式传入 `marks_space="rq_normalized"` 或 `code_space="rq_normalized"`。同一批禁止混用。换码前的权重在覆盖期内可按同一证券衔接，交易所报价仍须按当日代码独立提供。
+
+`coverage.audit_coverage(requests, lookup)` 逐个消费预期的 `(index, (date, ns))`，包括零申请日。每项返回覆盖记录与可直接传给同刻 `compare` 的 Release。仅 `covered` 有权重。其余状态为缺凭证 `missing`、超出可用期 `unavailable` 或证据无效 `invalid`。缺批不能从别的时点回填。
+
+`lookup(index, at)` 返回该时点对应批次的签收元数据或 None。接口样例见 [合成交接](./__main__.py) 和 [审计用例](./test_coverage.py)。上游在源端限定开发期并证明批次选择、时间戳和来源，审计器验证这些字段的完整性、时序以及单批载荷与哈希的一致性。
+
+| 字段 | 约定 |
+|---|---|
+| machine、path、sha256、read | 本机或服务器标识、物理路径、独立签收的单批 JSON 字节摘要、无参数读取函数。日期及清单核对通过后才调用。路径和逐证券记录留在原机。 |
+| index、snapshot、expected_count | 指数标识、快照日期、由成分凭证独立给出的预期只数 |
+| published、received、effective、valid_through | 成分和权重共同可用的发布、实收、生效时点，以及当时已知的有效截止日。日期使用 Python date，时点使用日期和日内纳秒组成的元组。 |
+| code_space、weight_unit | exchange 或 rq_normalized，fraction 或 percent |
+
+单批 JSON 包含 `index`、ISO 格式的 `date`、独立成分列表 `members` 和权重列表 `data`。名称形如 `300114.XSHE`，权重行含 `order_book_id` 和 `weight`。成分和权重须为同一代码口径。权重总和换算为比例后与 1 相差至多半个十亿分位，仅对量化尾差按最大余数分配。更大的舍入差异会标记无效，须另核来源精度。
+
+## 跨决策盘口
+
+同一场景使用一次 `measure_sequence([(frozen, books), ...])`。同刻申请合批，决策时间严格递增，模型和账户集合固定。每批给出时间窗内完整的候选盘口。不同账户独立消耗，以交易日、交易所、代码、方向和事件纳秒识别同一侧深度。重传沿用余量，事件键与档位冲突或同一实收键对应多个事件时拒绝继续。调用方须保证该事件键唯一。
+
+连续账簿在每批提供当时已扣除在途申请的余额。后续盘口的测算结果不得提前写入账簿。断点按当日首批重放，逐批独立调用 `measure_depth` 会重置余量。合成回执的 `handoff` 同时记录权重覆盖和两次决策对 235 股深度的分配。
