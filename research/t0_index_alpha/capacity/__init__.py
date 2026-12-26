@@ -19,6 +19,8 @@ class Release:
     source_sha256: str
     members: tuple[Stock, ...]
     weights_ppb: tuple[tuple[Stock, int], ...]
+    code_space: str = "exchange"
+    code_day: date | None = None
 
 
 PPB = 10**9
@@ -49,11 +51,44 @@ def _board(stock: Stock) -> str:
             if code.startswith(("600", "601", "603", "605")):
                 return "main"
         if exchange == "XSHE":
-            if code.startswith(("300", "301")):
+            if code.startswith("30"):
                 return "chinext"
             if code.startswith(("000", "001", "002", "003")):
                 return "main"
     raise ValueError("证券与市场不符")
+
+
+_OLD = ("XSHE", "300114")
+_NEW = ("XSHE", "302132")
+_CHANGE = date(2025, 2, 17)
+
+
+def _exchange_stock(stock: Stock, day: date, space: str = "exchange") -> Stock:
+    _board(stock)
+    if space not in ("exchange", "rq_normalized"):
+        raise ValueError("缺少代码口径")
+    if stock not in (_OLD, _NEW):
+        return stock
+    active = _OLD if day < _CHANGE else _NEW
+    if stock != (_NEW if space == "rq_normalized" else active):
+        raise ValueError("代码与日期或来源不符")
+    return active
+
+
+def _weights_at(release: Release, day: date):
+    # 只转换同一证券在有效权重内的身份，保留原件代码与原始生效时间。
+    code_day = release.code_day or release.effective[0]
+    if code_day > day:
+        raise ValueError("权重代码日期超前")
+    result = {}
+    for stock, weight in release.weights_ppb:
+        code = _exchange_stock(stock, code_day, release.code_space)
+        if code == _OLD and day >= _CHANGE:
+            code = _NEW
+        if code in result:
+            raise ValueError("同一证券重复权重")
+        result[code] = weight
+    return result
 
 
 def _digest(value: str) -> bool:
@@ -91,8 +126,7 @@ def known_weights(index: str, at: Stamp, releases: Iterable[Release]) -> Release
         or sum(_integer(w, 1) for w in weights.values()) != PPB
     ):
         raise ValueError("成分、权重或发布证据无效")
-    for stock in weights:
-        _board(stock)
+    _weights_at(current, at[0])
     return current
 
 
@@ -147,7 +181,7 @@ def _session_end(ns: int) -> int:
 
 
 def _eligible(i: Intent, at: Stamp) -> str:
-    _board(i.stock)
+    _exchange_stock(i.stock, at[0])
     _integer(i.sequence)
     _integer(i.shares, 1)
     if (
@@ -236,7 +270,7 @@ STAGES = ("demand", "eligible", "member", "inventory", "cash")
 
 
 def _allocate(account, release, orders, prices, buy_ppm, sell_ppm):
-    weights = dict(release.weights_ppb) if release else {}
+    weights = _weights_at(release, account.at[0]) if release else {}
     left = dict(account.sellable)
     free = account.free_fen
     rows = []
@@ -316,6 +350,7 @@ def compare(
     *,
     buy_ppm: int,
     sell_ppm: int,
+    marks_space: str = "exchange",
 ) -> dict:
     """同一决策批，价格为分，费率为百万分数。marks 传当日价格及实收纳秒。"""
     if _stamp(at)[0] < START or max(_integer(buy_ppm), _integer(sell_ppm)) >= PPM:
@@ -333,8 +368,10 @@ def compare(
             raise ValueError("同股涨停价矛盾")
     orders.sort(key=lambda pair: (pair[0].sequence, pair[0].key))
     prices = {}
-    for stock, (price, received) in marks.items():
-        _board(stock)
+    for raw, (price, received) in marks.items():
+        stock = _exchange_stock(raw, at[0], marks_space)
+        if stock in prices:
+            raise ValueError("同一证券重复估值")
         if _integer(received) > at[1]:
             raise ValueError("未来估值")
         prices[stock] = _integer(price, 1)
@@ -397,7 +434,7 @@ def _first_books(at, books):
             or _stamp((day, b.event_ns)) > _stamp((day, b.received_ns))
         ):
             raise ValueError("盘口日期、方向或时钟无效")
-        _board(b.stock)
+        _exchange_stock(b.stock, day)
         if not (
             t < b.event_ns
             and t + 3 * SECOND <= b.received_ns <= t + 6 * SECOND
@@ -414,8 +451,7 @@ def _first_books(at, books):
     return first
 
 
-def _measure(account, first):
-    available = {key: [q for _, q in book.levels] for key, book in first.items()}
+def _measure(account, first, available):
     rows = []
     totals = {**account["totals_fen"], "depth": 0}
     sweep = 0
@@ -463,6 +499,7 @@ def _measure(account, first):
                 sweep_fee_fen=fee,
                 sweep_fen=gross,
                 depth_reason=reason,
+                book_event_ns=book.event_ns if book else None,
                 book_received_ns=book.received_ns if book else None,
             )
         )
@@ -475,8 +512,59 @@ def _measure(account, first):
 
 def measure_depth(frozen: dict, books: Iterable[Book]) -> dict:
     """只测开仓对手盘，深度按账户独立消耗。未成数量不回流同批申报。"""
-    times = {a["at"] for a in frozen.values()}
-    if len(times) != 1:
-        raise ValueError("需要同一批冻结申请")
-    first = _first_books(times.pop(), books)
-    return {index: _measure(account, first) for index, account in frozen.items()}
+    return next(measure_sequence([(frozen, books)]))
+
+
+def measure_sequence(batches):
+    """一个场景按决策先后供给各账户快照及对应候选盘口。每次重入从首批重放。"""
+    previous = None
+    model = None
+    remaining = {}
+    events = {}
+    receipts = {}
+    for frozen, books in batches:
+        times = {a["at"] for a in frozen.values()}
+        if len(times) != 1:
+            raise ValueError("需要同一批冻结申请")
+        at = times.pop()
+        if previous is not None and (
+            at <= previous or frozen.keys() != remaining.keys()
+        ):
+            raise ValueError("决策须严格递增，账户集合固定，同刻申请合批")
+        for account in frozen.values():
+            for row in account["rows"]:
+                current = row["key"][5]
+                if model is not None and current != model:
+                    raise ValueError("不同模型须分开回放")
+                model = current
+
+        # 后续可用盘口必须在决策之后产生。按事件而非重传实收时间扣量。
+        day, t = at
+        if previous is None or previous[0] != day:
+            remaining = {index: {} for index in frozen}
+            events = {}
+            receipts = {}
+        previous = at
+        receipts = {k: v for k, v in receipts.items() if k[-1] >= t + 3 * SECOND}
+        events = {k: v for k, v in events.items() if k[-1] > t}
+        first = _first_books(at, books)
+        for key, book in first.items():
+            event = (*key, book.event_ns)
+            receipt = (*key, book.received_ns)
+            identity = (book.levels, book.halted)
+            if (
+                receipts.setdefault(receipt, event) != event
+                or events.setdefault(event, identity) != identity
+            ):
+                raise ValueError("跨决策盘口身份或档位冲突")
+
+        result = {}
+        for index, account in frozen.items():
+            pool = {k: v for k, v in remaining[index].items() if k in events}
+            available = {
+                key: pool.setdefault((*key, b.event_ns), [q for _, q in b.levels])
+                for key, b in first.items()
+            }
+            remaining[index] = pool
+            result[index] = _measure(account, first, available)
+        yield result

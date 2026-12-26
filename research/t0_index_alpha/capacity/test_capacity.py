@@ -297,3 +297,40 @@ def test_partial_buy_cost_does_not_fund_sibling_orders():
     assert result["rows"][0]["sweep_cash_fen"] == 234800 + 235
     assert result["rows"][1]["cash"] == 0
     assert result["free_left_fen"] == 0
+
+
+def test_shared_depth_across_decisions():
+    from . import measure_sequence
+
+    first = run([replace(ORDER, shares=200)])
+    later = DAY, T + SECOND
+    second = compare(
+        later,
+        [replace(ORDER, at=later)],
+        [replace(ACCOUNT, at=later, sellable={A: 120})],
+        [BASE],
+        MARKS,
+        buy_ppm=1000,
+        sell_ppm=1000,
+    )
+    book = replace(BOOK, event_ns=T + 2 * SECOND, received_ns=T + 4 * SECOND)
+    batches = [(first, [book]), (second, [book])]
+
+    def depths(items):
+        return [r[BASE.index]["rows"][0]["depth"] for r in measure_sequence(items)]
+
+    assert depths(batches) == [200, 35]
+    assert depths(batches) == [200, 35]
+    assert depths(
+        [batches[0], (second, [replace(book, received_ns=T + 5 * SECOND)])]
+    ) == [200, 35]
+    fresh = replace(book, event_ns=T + 3 * SECOND, received_ns=T + 5 * SECOND)
+    assert depths([batches[0], (second, [fresh])]) == [200, 100]
+    for bad in (
+        batches[::-1],
+        batches[:1] * 2,
+        [batches[0], (second, [replace(book, levels=((999, 500),))])],
+        [batches[0], (second, [replace(book, event_ns=T + 3 * SECOND)])],
+    ):
+        with pytest.raises(ValueError):
+            depths(bad)

@@ -9,7 +9,104 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from . import SECOND, Account, Book, Intent, Release, compare, measure_depth
+from . import (
+    SECOND,
+    Account,
+    Book,
+    Intent,
+    Release,
+    compare,
+    measure_depth,
+    measure_sequence,
+)
+from .coverage import audit_coverage
+
+
+def _handoff():
+    day = date(2025, 2, 18)
+    before = date(2025, 2, 14)
+    t = 34500 * SECOND
+    name = "example"
+    raw = json.dumps(
+        {
+            "index": name,
+            "date": before.isoformat(),
+            "members": ["300114.XSHE"],
+            "data": [{"order_book_id": "300114.XSHE", "weight": 1}],
+        }
+    ).encode()
+
+    def lookup(index, at):
+        return {
+            "machine": "fixture",
+            "path": "memory://day",
+            "index": index,
+            "snapshot": before,
+            "published": (before, t),
+            "received": (before, t + 1) if at[1] <= t + SECOND else None,
+            "effective": (before, t + 2),
+            "valid_through": day,
+            "code_space": "exchange",
+            "weight_unit": "fraction",
+            "expected_count": 1,
+            "sha256": sha256(raw).hexdigest(),
+            "read": lambda: raw,
+        }
+
+    requests = [(name, (day, t + i * SECOND)) for i in range(3)]
+    stock = ("XSHE", "302132")
+    marks = {
+        stock: (1000, t),
+        ("XSHG", "600001"): (1100, t),
+        ("XSHE", "000001"): (2000, t),
+    }
+    book = Book(
+        day, stock, "buy", t + 2 * SECOND, t + 4 * SECOND, ((1000, 235),), False
+    )
+    reports = []
+    batches = []
+    for (_, at), (report, release) in zip(
+        requests, audit_coverage(requests, lookup), strict=True
+    ):
+        reports.append(report)
+        if release is None:
+            continue
+        order = Intent(
+            at,
+            stock,
+            "1",
+            "D",
+            "buy",
+            1,
+            200,
+            1000,
+            1200,
+            t,
+            t,
+            "f",
+            date(2025, 1, 2),
+            date(2025, 1, 3),
+            sha256(b"synthetic-request").hexdigest(),
+            True,
+        )
+        # 第二个决策发生在盘口实收前，第一单的现金和退出老股仍处于冻结状态。
+        pending = 200 if at[1] > t else 0
+        account = Account(
+            name,
+            at,
+            10**10,
+            1000000 - pending * 1001,
+            {stock: 320},
+            {stock: 320 - pending},
+        )
+        frozen = compare(
+            at, [order], [account], [release], marks, buy_ppm=1000, sell_ppm=1000
+        )
+        batches.append((frozen, [book]))
+    depths = [r[name]["rows"][0]["depth"] for r in measure_sequence(batches)]
+    if depths != [200, 35] or reports[-1].get("missing") != ["received"]:
+        raise ArithmeticError("历史权重交接或共享盘口核对失败")
+    return {"coverage": reports, "shared_shares": depths}
 
 
 def synthetic():
@@ -99,7 +196,7 @@ def synthetic():
         }
         for field in ("sweep_cash_fen", "sweep_buyback_fen", "sweep_fee_fen"):
             summary[index][field] = sum(row[field] for row in r["rows"])
-    files = ("__init__.py", "__main__.py")
+    files = ("__init__.py", "__main__.py", "coverage.py")
     hashes = {
         f: sha256(
             Path(__file__).with_name(f).read_text(encoding="utf8").encode()
@@ -107,7 +204,8 @@ def synthetic():
         for f in files
     }
     return {
-        "schema": "capacity-v1",
+        "schema": "capacity-v2",
+        "handoff": _handoff(),
         "scope": "synthetic",
         "source_sha256": hashes,
         "date": day.isoformat(),
