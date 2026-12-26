@@ -104,3 +104,27 @@ gate/receipt.json 记录 100 只合成标的的头部保额与补足反例、四
 - `AccountDay.advance(ns)` 按日内纳秒返回新确认的逐笔明细及终态撤余。日文件的 acknowledgements 保存同一确认顺序、自由现金和备款。申请时冻结余量，确认时逐笔更新持股，终态才释放撤余部分。分配只读确认后的可用股数、买回准备金和自由现金。
 - `Session.flatten` 只给出检查时刻。平仓和隔日修复各发独立主动子单，股数以上一刻已确认且本刻可平的数量为限，同刻先处理回报。已有在途平仓时不重复发送。开仓回执中的预设退出列不用于结算。缺报告时保留未平仓和缺证记录，受影响的配对差额留空。
 - `gate/receipt.json` 的 child_settlement 来自两个独立的合成账户组。各路径开仓申请每方向 500 股，主动同刻成交两笔，被动分时确认两笔。可逐笔复查 `gate/prints/{active,passive}/2024-07-01.json` 的 orders、acknowledgements 与 state。股价以分、费用以千万分之一元送入 Tape，账簿按元记录。回执只验证程序和记账，不证明真实队列、交易资格或收益。
+
+### 主动十档单腿的函数复用评核
+
+| 入口 | 选择与反例 |
+| --- | --- |
+| `exec/replay.hpp` 的 `execution::Tape`、`Tape::first` | 复用实收选帧、时段、乱序及无效深度筛查。执行器按日期与证券读取合成盘口，决策端只持有事前报价。 |
+| `execution::Account::execute` | 原始 Request 没有限价字段。调用前只屏蔽该账户该方向超限价档的剩余量，结束即恢复。用第二单能否成交在上一单受限的档位检验。 |
+| `exec/receipts.hpp::emit`、`ledger.events.Tape` | 只序列化实际单腿，无预置平仓。开仓、平仓、修复都须先通过 SettlementQueue 准入，核对完整订单号、时钟、价量、费用与撤余。 |
+| `join.paired`、`AccountDay` | 复用账户隔离、确认时钟与日断点。合成两日验证跨日修复、未来价格不改变事前申请及原生实收成交后的账簿守恒。 |
+
+#### 本机合成验收入口
+
+在仓库根目录使用上文 Python 3.14 和完整依赖路径。Windows 调用本机 WSL 发行版 `sirui-dev-debian12` 的 g++，Linux 直接调用 g++。每个 worker 上下文编译一次，参数为 `-std=c++20 -pipe -O2 -Wall -Wextra -I lv2_snapshot_workspace/native`。单线程常驻进程通过标准输入输出顺序处理各账户申报。编译临时文件在 `join/outputs` 的独立子目录内，退出时自动回收。不需要连接数据服务。
+
+```powershell
+$v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
+& $py -B -X utf8 -m research.t0_index_alpha.join.native_gate --root "$v/native"
+```
+
+- `native_gate.probe(root, engine)` 运行两天七账户合成场景。工程申报按每个事件 4.2 万元和事前限价向下取整，成交股数只来自获准单的真实内核返回。预设的买卖限价分别为 1001 分和 999 分，买入费 0.9 bp，卖出费 5.9 bp。参数仅用于制造跨档、裁量不足、未平和跨日修复的反例。没有调参或比较策略收益。
+- `receipt.json` 的 admitted 是两日累计准入单数，new_native_calls 只计本次重新送入内核的单数。首次用新目录，原目录重入时已签收日不重复申报。日文件按账户保存完整订单、回报、撤余、费用、资金、逐笔确认和留仓。编译产物摘要与代码摘要一起绑定断点。开平共用深度以交易日、账户、市场、股票、实收帧及盘口方向为界。
+- 程序接入时，在 `with active.worker() as engine` 内运行 paired。按日调用一次 `engine.day(day, load)`，把返回的工厂交给当日 `Session.new_executor`。旧工厂在换日后失效。该工厂仅支持上述费率及主动交易，拒绝被动路径。首笔准入后执行器才调用 `load(day, exchange, code)`，按键返回当日 `active.Book` 序列。缺行情传空序列。时钟为北京日内纳秒，买卖各十档按最优价起排列，价格为整数分，数量和双侧总量为股。须有来源确认的 official 状态、逐帧独立事件和实收时钟。当前接收完整双侧十档，缺档和非正价量在入口拒绝。禁止填造报价。
+- `ActiveTape` 继承账簿 Tape，追加所选帧事件与实收时刻。每笔 Print 保留事件、实收、确认、股数、价格分及千万分之一元费用。账簿以决策加 3 秒为到达时刻，执行器在之后至决策加 6 秒以内按原生规则选首个合规帧，每笔实收加 50 毫秒确认。未平部分仅靠新的平仓或修复委托和对应回报减少。
+- 接入真实源仍需上游逐日物理截断、来源验签、证券身份、独立实收与覆盖校验，并将日源摘要绑定 source_hashes。迁移状态为 `partial-kernel`，Python 负责按日取数接口、选单、结算、发布和恢复。内存随当日已请求证券的盘口及各账户已用深度增长。尚未做真实全池性能和容量准入。

@@ -105,8 +105,13 @@ class AccountDay:
     """Day-local request and position metadata, with all settlement owned by the queue."""
 
     def __init__(self, state, session, execute, index, *, passive=False):
-        if type(passive) is not bool:
+        if type(passive) is not bool or (
+            passive and getattr(execute, "active_only", False)
+        ):
             raise ValueError("execution path")
+        rates = (state["buy_fee"], state["sell_fee"])
+        if getattr(execute, "fee_rates", rates) != rates:
+            raise ValueError("executor fee rates")
         self.session = session
         self.day = session.day
         self.state = state
