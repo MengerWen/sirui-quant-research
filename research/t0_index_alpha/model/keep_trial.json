@@ -1,0 +1,74 @@
+{
+  "version": "xshe-keep-holes-1",
+  "assignment": 2215,
+  "left_signature": "40a91891cd16868674b964b97eacf9eebb3c4d67cc051b65ba7da7073c23b647",
+  "base": "729b2fc15be1e718949ff212400fea1383d4a1d0",
+  "algorithm_source": "6204e8b5e715e55b8f26ae29dfa0acc6d0f4a73a",
+  "verified": {
+    "model-w33": "5504691c180fb71a4a2797ff0c51b1f20b01bf7c958292d96697137ac9d15cc2",
+    "model-w32": "a5f9ed7c2f556774f426b1f17bd08dbbf20049cb7a74458c7ba1f38bd3dba586",
+    "model-w31": "1842e4556d50c42c52278651e3323b1ee9b2776a2ad4c146ed5f21a8c18cccdc",
+    "model-w29": "b45431e27c99177107a57040a1fa85993e532e6b272b755c1a32d77307bd521c"
+  },
+  "anonymous": "55ba710f4bacf5856f02548ed10f2991fc34b832b0a72185d3505bfa22e90df1",
+  "bundle": "48c2b9baf995f82ccd577818679bfc4148bc2b029e40e0ec558fc9bbdee5805b",
+  "intent": "429f9544b15cd984d2bc7d29a6925d7f1bb0103d53ae4b760dcb84bd7ab9078b",
+  "trials": {
+    "parent": "strict-prior-session-cost-1",
+    "allocation_added": 1,
+    "model_added": 0,
+    "carry": "W29.trials + W31.lag_trial, unchanged W32",
+    "selection": false
+  },
+  "cases": {
+    "A": "paired net rank plus original principal of reserved holes, gross fallback on no adjacent archive",
+    "B": "original gross score allocation",
+    "C": "existing paired net rank with stock holes idle, no order record on whole-day gaps"
+  },
+  "sample": "W31.calendar 2024-07-01..2025-09-30, W32.registration.days, missing weights unknown",
+  "gate": [
+    "2024-07-01",
+    "2024-08-08",
+    "2024-09-12",
+    "2025-09-04"
+  ],
+  "methods": [
+    "market2",
+    "fill"
+  ],
+  "budgets": [
+    2550000,
+    3000000
+  ],
+  "arms": "W32 six new, both pools, both boards",
+  "comparisons": [
+    "off",
+    "own head",
+    "D4b head",
+    "B0 head",
+    "same list B",
+    "same list C"
+  ],
+  "unit": "CNY conditional window net incl both fees once, idle zero, no account return",
+  "pair": "min invested before buy fee across both boards, off has no matched denominator",
+  "fragility": "signed delta / left principal * 10000, extra total cost only on left; leave each month, extrema, halves of 308, positive fraction",
+  "reuse": [
+    "lag_host.read_orders",
+    "net_rank.paired",
+    "inventory_rank.allocate",
+    "lag_cost.calendar",
+    "cost_bridge.immutable",
+    "W33 head-coverage nominal and equal"
+  ],
+  "scripts": [
+    "keep_orders.py",
+    "keep_bridge.py",
+    "test_keep_bridge.py"
+  ],
+  "output": ".local/w34",
+  "mode": "register gate gate full verify",
+  "workers": 1,
+  "threads": 1,
+  "rows": "unbounded signed summaries only",
+  "memory_scaling": "resident_linear"
+}
