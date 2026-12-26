@@ -18,6 +18,14 @@ CONTRACT = "a685414432b1f53215eba3b1e2c42b7142f869b3a3d5a01481254105fa4f9dc5"
 
 
 @dataclass(frozen=True)
+class BoundInputs:
+    market: feed.Inputs
+    usable_root: Path
+    usable_pins: dict
+    pair_pins: dict
+
+
+@dataclass(frozen=True)
 class ScoreInputs:
     market: feed.Inputs
     usable_root: Path
@@ -68,17 +76,7 @@ def verify(inputs, api, d, initial):
     if not cap._digest(pin):
         raise ValueError("missing usable pin")
     usable = tuple(api.roster.load_usable(src.roster_root, inputs.usable_root, d, pin))
-    valid = []
-    for c in parent:
-        stock = ("XSHG" if c.startswith("6") else "XSHE", c)
-        try:
-            cap._exchange_stock(stock, d)
-        except ValueError:
-            if stock != cap._NEW or cap._OLD[1] not in parent:
-                raise
-        else:
-            valid.append(c)
-    if tuple(valid) != usable:
+    if cap.usable_codes(d, parent) != usable:
         raise ValueError("wrong dated subset")
     coverage = api.roster.coverage(d, usable, list(initial.values()))
     if not initial.keys() <= set(usable) or coverage["absent"]:
@@ -99,6 +97,19 @@ def verify(inputs, api, d, initial):
             "codes_sha256": run.digest(usable),
         },
     )
+
+
+def bound_batch(api, d, ns, parent, usable, stream):
+    raw = feed.batch(stream, d.isoformat(), ns, parent)
+    if api is None:
+        rows = tuple(raw)
+        allowed = set(usable)
+        bounded = tuple(r for r in rows if r["code"] in allowed)
+    else:
+        bounded = api.roster.bind_batch(d, parent, ns, raw)
+    if tuple(r["code"] for r in bounded) != usable:
+        raise ValueError("usable roster order")
+    return feed.batch(iter(bounded), d.isoformat(), ns, usable)
 
 
 def reject_constant(token):

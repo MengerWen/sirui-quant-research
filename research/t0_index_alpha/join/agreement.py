@@ -13,7 +13,7 @@ from research.t0_index_alpha.capacity import valuation
 from research.t0_index_alpha.ledger import account, events, run
 
 from . import agreement_feed as feed
-from . import native_gate, selector
+from . import native_gate, score_feed, selector
 from .agreement_feed import CUTS
 
 NAME = "agreement_flow_account_am_v1"
@@ -349,9 +349,50 @@ def finish_accounts(queues):
     return result
 
 
-def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, read_post):
+def source(inputs, read_pre, read_post, injected):
+    if isinstance(inputs, score_feed.BoundInputs):
+        if read_pre is not None or read_post is not None:
+            raise ValueError("unsigned reader mode")
+        if set(inputs.pair_pins) != set(feed.DAYS) or set(inputs.usable_pins) != set(
+            feed.DAYS
+        ):
+            raise ValueError("four signed pairs required")
+        api = score_feed.readers(inputs, injected)
+        return inputs.market, api, api.pair.read_pre, api.pair.read_post
+    if inputs.synthetic is not True or injected is not None:
+        raise ValueError("snapshot mode requires external pair and roster pins")
+    if not callable(read_pre) or not callable(read_post):
+        raise TypeError("both synthetic readers required")
+    return inputs, None, read_pre, read_post
+
+
+def evaluate(
+    src,
+    engine,
+    states,
+    day,
+    pins,
+    previous,
+    init,
+    seed,
+    read_pre=None,
+    read_post=None,
+    *,
+    injected=None,
+):
     date = day.isoformat()
-    codes, market = feed.reference(src, day, pins, init)
+    inputs = src
+    src, api, read_pre, read_post = source(inputs, read_pre, read_post, injected)
+    if src.pins(date) != pins:
+        raise ValueError("daily source mismatch")
+    if api is not None:
+        codes, usable, market, proof = score_feed.verify(inputs, api, day, init)
+    else:
+        codes, market = feed.reference(src, day, pins, init)
+        usable = cap.usable_codes(day, codes)
+        if not init.keys() <= set(usable):
+            raise ValueError("missing inventory")
+        proof = {"synthetic_only": True, "raw": len(codes), "valid": len(usable)}
     off = events.SettlementQueue(states["off"], market, enabled=False)
     q = ResearchQueue(states["on"], market)
     legs = {k: (v["code"], v["side"]) for k, v in states["on"]["legs"].items()}
@@ -361,7 +402,9 @@ def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, rea
     updates = []
     for ns in CUTS:
         updates.extend(q.advance(ns))
-        audit, books = feed.snapshot(feed.batch(pre, date, ns, codes))
+        audit, books = feed.snapshot(
+            score_feed.bound_batch(api, day, ns, codes, usable, pre)
+        )
         exit_audit, pending = exits(q, market, legs, books, ns)
         budget = None
         if ns == CUTS[0]:
@@ -383,7 +426,8 @@ def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, rea
         if post is None:
             post = iter(read_post(src.feed_root, date, pins["post"]))
         reports, frames = feed.candidates(
-            feed.batch(post, date, ns, codes), {i.code for i in pending}
+            score_feed.bound_batch(api, day, ns, codes, usable, post),
+            {i.code for i in pending},
         )
         cut["post"] = reports
         cut["excluded_clocks"] = {
@@ -396,7 +440,7 @@ def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, rea
         executor = engine.day(date, lambda d, m, c, frames=frames: frames.get(c, ()))()
         for ticket in pending:
             q.schedule(ticket, executor.research(ticket), reports[ticket.code])
-    if has_extra(pre) or has_extra(post):
+    if any((has_extra(pre), has_extra(post))):
         raise ValueError("extra feed rows")
     updates.extend(q.advance(events.relay.DAY))
     expected = feed.mark(src, day, pins, previous, init, market, round(seed.cash * 100))
@@ -411,6 +455,7 @@ def evaluate(src, engine, states, day, pins, previous, init, seed, read_pre, rea
         raise ArithmeticError("fixed-share baseline")
     a, b = (result[k]["metrics"] for k in ("on", "off"))
     return {
+        "verification": proof,
         "cuts": cuts,
         "updates": updates,
         "accounts": result,
@@ -427,52 +472,43 @@ def has_extra(rows):
     return next(rows, sentinel) is not sentinel
 
 
-def diagnose(src, root, engine, *, read_pre=None, read_post=None):
+def diagnose(src, root, engine, *, read_pre=None, read_post=None, injected=None):
     """External daily pins plus independent signed readers. Publish only complete days."""
+    inputs = src
+    src, api, _, _ = source(inputs, read_pre, read_post, injected)
     if set(src.days) != set(feed.DAYS):
         raise ValueError("four signed dates required")
-    if read_pre is None and read_post is None:
-        from research.t0_index_alpha.exec.account_feed import read_post, read_pre
-    if not callable(read_pre) or not callable(read_post):
-        raise TypeError("both feed readers required")
     root = Path(root).resolve()
-    if any(
-        root.is_relative_to(p.resolve())
-        for p in (src.valuation_root, src.roster_root, src.feed_root)
-    ):
+    roots = [src.valuation_root, src.roster_root, src.feed_root]
+    if api:
+        roots.append(inputs.usable_root)
+    if any(root.is_relative_to(p.resolve()) for p in roots):
         raise ValueError("read-only input partition")
     root.mkdir(parents=True, exist_ok=True)
     init, seed = feed.initialize(src)
     states = {name: account.initial(seed) for name in ("on", "off")}
     previous = src.initial_sha256
-    # The reader and prior roster checks are part of the replay contract.
-    revision = run.digest(
-        [
-            native_gate.revision(),
-            {
-                p.name: feed.prior.digest(p)
-                for p in (Path(__file__).resolve().parents[1] / "exec").glob("*.py")
-                if p.name
-                in {
-                    "account_feed.py",
-                    "prior_session_reference.py",
-                    "assumed.py",
-                    "seal.py",
-                }
-            },
-        ]
-    )
+    manifest = native_gate.manifest()
+    reader = api.pair.reader_revision() if api else "synthetic_only"
+    revision = run.digest([manifest, reader])
     chain = run.digest([LABEL, src.synthetic, revision, engine.binary_sha256, previous])
     summaries = []
     replayed = []
     for day in valuation.DECISIONS:
         date = day.isoformat()
         pins = src.pins(date)
-        identity = run.digest([chain, date, pins])
+        external = (
+            {"pair": inputs.pair_pins[date], "usable": inputs.usable_pins[date]}
+            if api
+            else None
+        )
+        identity = run.digest([chain, date, pins, external])
         path = root / (date + ".json")
+        if path.is_symlink():
+            raise ValueError("indirect checkpoint")
         if not path.exists():
             body = evaluate(
-                src,
+                inputs,
                 engine,
                 states,
                 day,
@@ -482,9 +518,11 @@ def diagnose(src, root, engine, *, read_pre=None, read_post=None):
                 seed,
                 read_pre,
                 read_post,
+                injected=injected,
             )
             body.update(
                 LABEL,
+                external=external,
                 date=date,
                 identity=identity,
                 pins=pins,
@@ -494,15 +532,23 @@ def diagnose(src, root, engine, *, read_pre=None, read_post=None):
             )
             run.publish(path, body)
             replayed.append(date)
-        signed = json.loads(path.read_bytes())
+        signed = json.loads(path.read_bytes(), object_pairs_hook=feed.prior.unique)
         body = signed["body"]
         if (
             body["identity"] != identity
             or body["date"] != date
+            or body["synthetic"] is not src.synthetic
+            or body["external"] != external
             or body["pins"] != pins
             or signed["sha256"] != run.digest(body)
         ):
             raise ValueError("checkpoint or external pins")
+        if (
+            api
+            and date not in replayed
+            and body["verification"] != score_feed.verify(inputs, api, day, init)[-1]
+        ):
+            raise ValueError("checkpoint verification")
         chain = signed["sha256"]
         previous = pins["end"]
         states = {k: a["state"] for k, a in body["accounts"].items()}
@@ -521,6 +567,8 @@ def diagnose(src, root, engine, *, read_pre=None, read_post=None):
         days=summaries,
         synthetic=src.synthetic,
         revision=revision,
+        source_manifest=manifest,
+        reader_sha256=reader,
         initial_sha256=src.initial_sha256,
         binary_sha256=engine.binary_sha256,
     )

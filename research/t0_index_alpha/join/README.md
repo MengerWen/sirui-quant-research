@@ -165,7 +165,7 @@ $v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
 ```
 
 - `agreement_feed.Inputs(valuation_root, roster_root, feed_root, initial_sha256, days, synthetic)` 的三个根目录均为 Path。roster_root 直接包含日期命名的盘前 JSON。days 用 ISO 日期作键，每日独立提供 roster、reference、end、pre、post 的外部 SHA-256。pre 和 post 必须由读取器分别验签，禁止由当日文件自行生成期望值。名册用 prior_session_reference 的日期、前日、来源摘要、范围和有序代码验签。两个时点都逐行匹配完整名册。
-- 在 `with active.worker() as engine` 内调用 `agreement.diagnose(src, output, engine, read_pre=..., read_post=...)`。默认对接 exec.account_feed，两个迭代器参数依次为根路径、ISO 日期和独立签收摘要。每批严格按名册长度消费。申报完成冻结才打开事后源，第二批前不预取 11:20 的行。上游负责按 assumed.signal 生成有符号强度和窗口摘要，验证同一实收时刻的唯一性，以及截点前的最后一帧。这里不从单帧推算 15 秒因子。
+- 将上述 Inputs 与合格名单根路径、每日合格名单摘要及完整外部双表签收组合为 `score_feed.BoundInputs(market, usable_root, usable_pins, pair_pins)`。在 `with active.worker() as engine` 内调用 `agreement.diagnose(bound, output, engine)`。自定义迭代器只供合成测试。非合成入口固定对接 exec.account_feed，两个迭代器参数依次为根路径、ISO 日期和独立签收摘要。每批严格按名册长度消费。申报完成冻结才打开事后源，第二批前不预取 11:20 的行。上游负责按 assumed.signal 生成有符号强度和窗口摘要，验证同一实收时刻的唯一性，以及截点前的最后一帧。这里不从单帧推算 15 秒因子。
 - 返回四日汇总和本次重算日期。每日文件含冻结申请、各证券选择或拒绝原因、事后覆盖、逐笔回报、关 T 和开 T 的状态及对账。increment_bp 以当日开 T 净损益减关 T 净损益再除以一万元，cumulative_increment_bp 以两账户收盘净值差除以一万元。未平市值按方向单列。首日以后不读取任何新库存。签收、代码或断点变化时拒绝复用。
 - `Worker.excluded_clocks` 分别计数缺失与异常时钟，按实际加载的帧累计。错日、错市场和错股仍中止。研究入口在两批输入上另记每个时点的隔离数。独立研究单不提供正式模型证据，依赖账簿内部的逐笔调度接口，账簿升级后需复跑纵向测试。
 
@@ -195,3 +195,16 @@ $v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
 每日文件另存 H 的全部计划、订单及回报。汇总中的 mixed_old 是 H 减 D，new_mixed 是 T 减 H。groups 按账户、00 或 30、head 或 tail 列示。slot_budget_fen 是按本层实际可分预算均分后向下取整的单槽额度之和，planned_fen 是补足后按限价计算的目标金额，frozen_fen 含买费。below_lot_shares 计老仓和深度取小后的整手余量，budget_shortfall_shares 是可申报整手上限减最终计划。未检查的老股和深度列未知名额，部分成交的余量如无明确原因计 unknown。成交金额与估值单位为分，费用和净损益带 1e7 后缀的单位为千万分之一元。每组按期初余股加买入减卖出核对期末数量，再以净现金流加未平市值变动核对相对关 T 的净损益。
 
 合成复验命令为 `python -m research.t0_index_alpha.join.extension.gate --root research/t0_index_alpha/join/outputs/extension-check`。使用专用合成评分构造次日持仓分歧，在此新目录内生成三户签收件和独立第四户。
+
+### 按日期签收的双账户回放
+
+| 已有入口 | 复用与验证范围 |
+| --- | --- |
+| score_feed.verify、exec.account_feed.verify_pair、capacity.roster.load_usable 和 coverage | 双表与盘前母名单按外部摘要核身份。按日验证有效子集和所有初始行，含零股行。合成验证混入异版、错期及缺席。 |
+| capacity.roster.bind_batch、agreement_feed.batch、snapshot 和 candidates | 原流完整验键，逐时点过滤，不挪用代码。开单冻结后才消费对应事后行。结束显式耗尽，验证尾部和流摘要。 |
+| agreement.rank、opening、exits、ResearchQueue、active.worker | 双户保持交易所与方向分池。评分实验保持日板分池。按时点持有一批行情，单线程原生撮合；四日仅用于工程验证。 |
+| ledger.run.digest、publish、native_gate.revision | 扩展源清单、模式与签收绑定。日账逐字段对照已签收旧回放，原件只读。既有摘要未列全计算依赖，新增逐文件版本清单和匿名差异回执。 |
+
+四日工程复核入口为 `python -m research.t0_index_alpha.join.reconcile`，仅供签收件指定的原机和独立控制目录。由项目 guard 分阶段执行。gate 全量核验两张表的键流、日名单和独立排序摘要，编译并初始化原生执行器，零发单。核对同版工程门回执后 account 仅回放修正名单的双户，并直接读取外部锁定的旧日账。resume 只接受四份日断点齐全的现场，核零重复。输出 gate.json、comparison.json、reentry.json 和 paired/。逐股日账仅原机留存。比较时只单列版本、签收元数据与原始双表中移出的错期行，其余逐字段检查。回执不解除隔离。
+
+source_manifest 记录本机实际文件与统一换行后的两套摘要、原生构建参数。断点同时绑定执行器二进制、读者、数据模式、外部身份、逐日输入和上日摘要。主控为验收消费者，原机只保留该四日账、差异回执与受控原件到独立复验。没有全期外推或封存样本许可。

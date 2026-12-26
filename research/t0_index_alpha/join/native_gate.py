@@ -93,26 +93,63 @@ def session(engine, day, items, loader=feed):
     )
 
 
-def revision():
+def manifest():
+    """Record the checked out bytes as well as newline-independent source identities."""
+    repo = active.REPO
     base = active.HERE.parent
-    files = [
-        p
-        for mod in ("join", "ledger", "capacity", "factor", "model")
-        for p in (base / mod).glob("*.py")
-    ]
-    files.append(active.HERE / "active.cpp")
-    files.extend((base / "exec").glob("*.hpp"))
-    files.extend(
-        (active.REPO / "lv2_snapshot_workspace/native/t0_stage0").glob("*.hpp")
-    )
-    return run.digest(
-        {
-            p.relative_to(active.REPO).as_posix(): hashlib.sha256(
-                p.read_bytes()
-            ).hexdigest()
-            for p in files
-        }
-    )
+    files = {
+        active.HERE / "active.cpp",
+        repo / "scripts/verify_guard_efficiency.py",
+        repo / "requirements/server-py314.lock",
+    }
+    for mod in ("join", "ledger", "capacity", "factor", "model", "exec"):
+        files.update((base / mod).glob("*.py"))
+    for folder in (base / "exec", repo / "lv2_snapshot_workspace/native/t0_stage0"):
+        files.update(folder.glob("*.hpp"))
+    for mod in (
+        "t0_eval_fixture",
+        "t0_relay_ledger",
+        "t0_wave4_joint_oof",
+        "t0_wave3_joint_oof",
+        "t0_wave3_synth",
+        "t0_wave2",
+        "t0_wave1_xshg",
+        "t0_track_b",
+        "t0_modular",
+    ):
+        files.update((repo / "research" / mod).glob("*.py"))
+    folder = repo / "因子/algobench/src/algobench"
+    files.update(folder.glob("*.py"))
+    for child in ("formal", "ml"):
+        files.update((folder / child).glob("*.py"))
+    for parent in (repo / "research", base, repo / "scripts"):
+        if (parent / "__init__.py").is_file():
+            files.add(parent / "__init__.py")
+    for fun in (
+        events.legal_close_quantity,
+        account.relay.infer_board,
+        account.validate_iso_date,
+    ):
+        if Path(fun.__code__.co_filename).resolve() not in files:
+            raise ValueError("unbound ledger implementation")
+    raw, canonical = {}, {}
+    for p in sorted(files):
+        if p.is_symlink() or not p.resolve().is_relative_to(repo):
+            raise ValueError("indirect source")
+        key = p.relative_to(repo).as_posix()
+        data = p.read_bytes()
+        raw[key] = hashlib.sha256(data).hexdigest()
+        canonical[key] = hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
+    return {
+        "files": raw,
+        "canonical": canonical,
+        "canonical_sha256": run.digest(canonical),
+        "flags": list(active.FLAGS),
+    }
+
+
+def revision():
+    return run.digest(manifest())
 
 
 def check(account):

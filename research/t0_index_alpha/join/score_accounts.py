@@ -85,10 +85,7 @@ def decide(states, native):
 
 
 def observe(api, d, ns, parent, usable, stream):
-    raw = feed.batch(stream, d.isoformat(), ns, parent)
-    bounded = api.roster.bind_batch(d, parent, ns, raw)
-    # Bind the actual returned order independently of the parent reader.
-    return feed.snapshot(feed.batch(iter(bounded), d.isoformat(), ns, usable))
+    return feed.snapshot(scores.bound_batch(api, d, ns, parent, usable, stream))
 
 
 def settle(
@@ -139,7 +136,9 @@ def settle(
         if post is None:
             post = iter(api.pair.read_post(src.feed_root, day, pins["post"]))
         wanted = {i.code for tickets in pending.values() for i in tickets}
-        outcomes, frames = feed.candidates(feed.batch(post, day, ns, parent), wanted)
+        outcomes, frames = feed.candidates(
+            scores.bound_batch(api, d, ns, parent, usable, post), wanted
+        )
         cut["post"] = outcomes
         cuts.append(cut)
         factory = engine.day(day, lambda dt, m, c, frames=frames: frames.get(c, ()))
@@ -147,7 +146,7 @@ def settle(
             executor = factory()
             for i in tickets:
                 queues[name].schedule(i, executor.research(i), outcomes[i.code])
-    if am.has_extra(pre) or am.has_extra(post):
+    if any((am.has_extra(pre), am.has_extra(post))):
         raise ValueError("extra feed keys")
     for name in pools:
         trace[name].extend(queues[name].advance(events.relay.DAY))
