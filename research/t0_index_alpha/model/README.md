@@ -635,3 +635,75 @@ denominators.json 的 fields 对应逐日分母。missing_date 表示缺紧邻�
 missing_prior 表示有前日档案但缺同股代理的申请数。无前日的日期不参加排序差额均值。
 配平在两板合计层完成，板间可重新分配。仅作窗口成本诊断，真实就绪与账户净额未知。
 下游用 `lag_host.read_orders(Path(R), F, day)` 在原机读取申请。
+
+### W33 延后决策与配对毛净标签
+
+`delay_trial.json` 锁定 W19 原 425 日轴、14 折边界、来源与实验。按换行分隔日期并保留末尾换行，
+SHA256 与 W19 日历签收值一致。读取 W32 仅限匿名复核，窗口中价不进入新实验。
+W19 的 344 列解锁时刻为 09:35:05，原窗口已在 09:35:00 开始。若预测需 1 ns，
+原决策已过。旧版成交量、停牌或当日标签的缺失状态都不能确定开盘时的股票池。
+
+#### 配对和单位
+
+固定深市买先 100 股，假设 09:35:06 决策、11:20:00 退出。两腿均用决定前独立限价。
+各腿只接收签收完整的单日事件 [D,D+6s)，要求 D<E<R 且 D+3s≤R≤D+6s。
+按实收首批取十档，首批冲突或缺证留空，不向后择优。时间为日内纳秒，盘口价格为分，数量为股。
+费用单位为千万分之一元。深市两板独立拟合，预测全市场后才接底仓。
+
+以申请股数乘买入上限为共同分母。毛标签为首帧卖一买、退出首帧买一卖的价差。
+净标签为实际扫档卖款减买款及买卖费（0.9、5.9 bp），冲击已含在扫档货款内。
+明确限价零成交、且有完整时钟和成熟凭证时两标签均为零。部分开仓不足一手、未平、
+缺退出及缺终值保留敞口和原因，两标签均缺。该配对识别毛到净的合并影响。
+分开研究延迟本身须另备同域、原时点决策后真实双端基准。原 W19、W32 窗口不满足这一条件。
+
+#### 接口与取证
+
+- `delay_targets.fit_pair(rp, fold, stop, features, read_inputs, read_labels, source_sha256, collection=...)`
+  接签收后的单日读者，stop 为日历右开下标。先用原 344 collection 原始字节经
+  `feature_names` 锁定列序。无 collection 仅接受内建合成列名。来源摘要须绑定输入清单与标签版本。
+  调用方在解码前验证清单、物理单日边界、哈希与全市场事前名册，禁止混期文件。
+- `read_inputs(day)` 按事前名册提供 date、code、board、sigma_bp 与 344 列，
+  source_received_ns 需覆盖所有来源最晚实收，feature_available_ns 不早于解锁；
+  prediction_completed_ns 和 rank_ns 单独核查，须对应同一模型同一次计算。
+  缺证不添时。不能用历史成交、当期是否有退出或预测是否成功回填名册。
+- `read_labels(day)` 只读折内历史。按代码提供 entry、exit、mature_date、mature_ns。
+  腿字段见 `delay_probe.receipt`，包括独立限价生效、原事件和实收。complete 与
+  independent_receive 必须来自独立签收的完整性和双钟证明。合成夹具中的布尔值无业务证明力。
+  原始逐源时钟和序列仍应留在上游。成熟日期必须在相应校准或测试边界前。
+- 复用 `prior_limits.leg`、固定 exec 的 `relay_probe.match` 与 `sealed_import.response`，
+  再由 `comparison.compare_fold` 同键同掩码共享标准化、岭回归和分箱。
+  absolute_bp 和 relative_bp 仅作内部两个计算槽，输出明确改名 gross_top_bp 和 net_depth_bp。
+  两者均以事前 sigma_bp 归一并还原。高分箱、额外特征、训练窗口变更和策略评价均独立另记。
+- 下游只可读取 diagnostic_score_bp。新预测完成及排序时间保持空，usable=false，
+  score_bp 为空。input_clock_status 仅核随输入提供的时钟，不能为新预测签发资格。
+  空股票池保留日期及零计数。历史 20 与 471 两套试验基数独立继承，本次登记两种目标，各 R/T/TR 三臂。
+
+#### 复现
+
+本机使用独立树的既有 Python 环境。将 exec 固定提交
+`d00a8e71ed164a7014342a51d74aae0c9651d2bf` 的 research/t0_index_alpha 放在 PYTHONPATH 首位，
+或按 delay_trial.json 的 exec_files 在本机模块 .local/w33/deps/exec 下原样提取固定 Git 文件，
+并将 .local/w33/deps 放在首位。其余依赖按 W31。下列命令中的 P 和 G 分别使用本次
+预检与合成门输出的已核 SHA256。跨环境单独签收，禁止覆盖旧目录。
+
+```bash
+A=research.t0_index_alpha.model.delay_probe
+python -B -m "$A" preflight --root "$R"
+python -B -m "$A" synthetic --root "$R" --pin "$P"
+python -B -m "$A" synthetic --root "$R" --pin "$G"
+python -B -m "$A" verify --root "$R" --pin "$G"
+python -B -m pytest research/t0_index_alpha/model/test_delay_targets.py -q -p no:cacheprovider
+python -B -m research.t0_index_alpha.model.delay_joint --task "$TASK" --local research/t0_index_alpha/model/.local
+```
+
+原机取得独立机位授权后，可在同版本独立检出、项目环境和单重锁 guard 内运行
+`python -B -m "$A" preflight --root "$R" --collection "$SIGNED_W19_COLLECTION"`。
+只校验本地清单，不打开任何日片。其他三种调用仅执行合成门或复验。
+实际首折至少需前 117 日合规历史名册、因子实收、事前波动率、双腿证据和成熟标签，
+以及后 4 日事前输入。要验证这 4 日成交还需独立留存其推理、排序、库存与两端回放。
+全期须另核全部日期、guard 和同版本盲审。1×16 核，resident_linear，无行数截断，
+单折最大 139 日。109 日代理、99 日前档、四日退出档及投毒夹具均不能替代实测容量门。
+
+联合回执中 rankhead 为覆盖变化加纯排序。若等权两股结果 +10 与 −10，只有前者有前档，
+按相同较小本金缩放后原名单为 0，覆盖后的毛排名和净排名均为 +10。此时 rankhead 为 +10，
+纯排序为 0。复核入口分别列出 elig_head 与 pure_head。
