@@ -5,6 +5,7 @@ from heapq import heappop, heappush
 
 from research.t0_wave4_joint_oof.continuous_sizing import legal_close_quantity
 
+from . import im
 from .account import EPS, begin, finish, positive, relay
 
 PRIORITY = {"repair": 0, "close": 1, "base": 2, "open": 3}
@@ -313,7 +314,7 @@ def settle_day(state, day, intents, execute, *, enabled=True):
             raise ValueError("duplicate order or decision")
         keys.add(key)
         ids.add(i.order_id)
-        advance(i.decision_ns)
+        advance(min(i.decision_ns, im.CUT) if day.im is not None else i.decision_ns)
         row = dict(
             **asdict(i),
             free_before=b.free_cash_rmb,
@@ -337,6 +338,10 @@ def settle_day(state, day, intents, execute, *, enabled=True):
         r, ev, release = execution(b, i, report)
         for ns, phase in ((r.fill_ns, 0), (release, 1)):
             heappush(queue, (ns, phase, i.sequence, i.order_id, i, r, ev, row))
+    prepared = None
+    if day.im is not None:
+        advance(im.CUT)
+        prepared = im.prepare(state, b, day.im, getattr(execute, "im", None))
     advance(relay.DAY)
-    state, metrics = finish(state, day, b, basis, rows, opening_marks)
+    state, metrics = finish(state, day, b, basis, rows, opening_marks, prepared)
     return state, metrics, rows

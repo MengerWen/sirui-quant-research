@@ -6,6 +6,8 @@ from dataclasses import asdict, dataclass, field
 from research.t0_eval_fixture.dev_catalog import DEV_MAX_DATE, validate_iso_date
 from research.t0_relay_ledger import dynamic_t1_ledger as relay
 
+from . import im as im_ledger
+
 CAPITAL = relay.INITIAL_EQUITY_RMB
 EPS = 1e-6
 
@@ -40,6 +42,7 @@ class Day:
     futures_close: dict[str, float] = field(default_factory=dict)
     futures_fee: float = 0.0
     external_open_flow: float = 0.0
+    im: im_ledger.Session | None = None
 
 
 def initial(seed):
@@ -71,6 +74,8 @@ def initial(seed):
 
 def begin(s, day):
     check_day(day.date)
+    if s.get("expired_unrepaired"):
+        raise ValueError("expired IM requires delivery evidence before continuation")
     if s["date"] and s["date"] >= day.date:
         raise ValueError("date order")
     if not s["date"] and day.actions:
@@ -129,7 +134,7 @@ def begin(s, day):
     return book
 
 
-def finish(s, day, b, basis, rows, opening_marks):
+def finish(s, day, b, basis, rows, opening_marks, prepared=None):
     ts = relay._offset(day.date) + relay.DAY - 1
     shares = {
         c: b.settled_live_shares.get(c, 0) + b.intraday_bought_shares.get(c, 0)
@@ -144,13 +149,19 @@ def finish(s, day, b, basis, rows, opening_marks):
     for c in sorted(needed):
         b.mark_stock_price(c, day.close[c], ts)
     if (
-        day.futures_close.keys() != b.futures_positions.keys()
+        (day.im is None and day.futures_close.keys() != b.futures_positions.keys())
+        or (day.im is not None and (day.futures_close or day.futures_fee))
         or not all(map(positive, day.futures_close.values()))
         or not math.isfinite(day.futures_fee)
         or day.futures_fee < 0
     ):
         raise ValueError("futures settlement")
-    b.mark_futures_and_settle_variation(day.futures_close, ts)
+    detail = None
+    if day.im is not None:
+        detail = im_ledger.settle(b, day.im, prepared)
+    else:
+        b.mark_futures_and_settle_variation(day.futures_close, ts)
+    futures_fee = day.futures_fee if detail is None else detail["fees"]
     if day.futures_fee:
         b._add_free_cash(-day.futures_fee)
         b._cum_fees_cs.add(day.futures_fee)
@@ -197,7 +208,7 @@ def finish(s, day, b, basis, rows, opening_marks):
         for r in rows
         if r["gross"]
     )
-    error = abs(pnl - (hold + flow - fees + b.cum_futures_mtm_pnl_rmb - day.futures_fee))
+    error = abs(pnl - (hold + flow - fees + b.cum_futures_mtm_pnl_rmb - futures_fee))
     if error > EPS:
         raise ValueError("opening inventory and executions do not bridge NAV")
     t = [r for r in rows if r["kind"] != "base"]
@@ -216,7 +227,7 @@ def finish(s, day, b, basis, rows, opening_marks):
         "stock_fees": fees,
         "base_turnover": math.fsum(r["gross"] for r in rows if r["kind"] == "base"),
         "futures_gross": b.cum_futures_mtm_pnl_rmb,
-        "futures_fee": day.futures_fee,
+        "futures_fee": futures_fee,
         "free": b.free_cash_rmb,
         "reserve": b.reserved_buyback_cash_rmb,
         "deficit": b.total_reserve_deficit_rmb,
@@ -236,5 +247,12 @@ def finish(s, day, b, basis, rows, opening_marks):
         bound = day.down if side == "buy" else day.up
         metrics["D_plus" if side == "buy" else "D_minus"] = math.fsum(
             l["remaining_shares"] * max(0.0, sign * (l["entry_avg_px"] - bound[l["code"]])) for l in pos
+        )
+    if detail is not None:
+        state["expired_unrepaired"] = detail["expired_unrepaired"]
+        metrics["im"] = detail
+        basis_net = detail["basis_net"]
+        metrics["prev_nav_ex_basis_bp"] = (
+            None if basis_net is None else (pnl - basis_net) * 1e4 / s["nav"]
         )
     return state, metrics
