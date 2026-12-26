@@ -90,6 +90,11 @@ def usable(doc, kind, day, previous):
 
 def check_day(day, parent_codes, binding, packets, pins):
     """Check one independently pinned day in memory. Never grant trading eligibility."""
+    return day_sets(day, parent_codes, binding, packets, pins)[0]
+
+
+def day_sets(day, parent_codes, binding, packets, pins):
+    """Return the public counts and day-local sets from one verified pass."""
     previous = prior.previous(day)
     d = date.fromisoformat(day)
     parent_pin = binding.get("parent_sha256")
@@ -153,7 +158,7 @@ def check_day(day, parent_codes, binding, packets, pins):
         if c in valid and isinstance(v, str) and v.strip()
     }
     core = known & st & vol
-    return {
+    summary = {
         "date": day,
         "prior_date": previous,
         "prior_count": len(parent_codes),
@@ -170,6 +175,13 @@ def check_day(day, parent_codes, binding, packets, pins):
         "core": len(core),
         "with_industry": len(core & industry),
         "trading_eligible": False,
+    }
+
+    return summary, {
+        "listed": valid if master else None,
+        "suspended": suspended if "halt" in tables and master else None,
+        "core": core,
+        "with_industry": core & industry,
     }
 
 
