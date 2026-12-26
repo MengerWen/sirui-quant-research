@@ -327,3 +327,22 @@ python -B -m research.t0_index_alpha.model.exposure --full
 原机 /tmp/wangly-t0ia-model-w22 下 gate、full 各自保存 masks、lock.json、cells 和 summary.json。明细不出机。data.daily 的 cells 按 parts、fields 顺序储存，needs 给出差异名单中正权重且缺同版探针的键集指纹。data.needs 为去重股日数，缺前日凭证另列。正权重只是下一步需核可卖股数的候选，名义金额为每个有凭证日原权重乘本金，跨日相加不可当作账户规模。
 
 W20 的逐股板内相对中价加回该日板原池中价均值，按 W21 同键合计验证。W21 仅有日板、池、分段和方向内的窗口金额合计与 no_long 数量，不能把组均值赋给个股。在每一格内按原中价和缺档数计算可能的最小、最大贡献，允许缺档与缺标签重合。无卖一的整格、混合格、未见整窗缺卖一的格分别给出原分母下的净窗口差贡献。混合格整体不能归因于缺档股，局部代填及退出单侧缺档无法识别。positive_net_bp 只在全部已观察正权重子组能精确分离时赋值。不得将窗口假设、候选金额或未覆盖股日解释为实际成交、净收益或容量。
+## 等额替换的窗口成本核对
+
+| 复用入口 | 用法 |
+| --- | --- |
+| exposure.preflight、selections、evidence.locked | 按 W20 锁定的交易轴和名单逐日核 W22 掩码。沿用两板原始分区，汇总到同日同池同段后才配平。 |
+| frozen_rank.seal、oof._load | 按日保存换入与挤出的原金额和缩小系数。名单和金额全锁后才打开报价。日断点绑定前件、版本及日对象，重入不覆盖。 |
+| evidence.parents、quote_object、frozen_rank.SignedReader、shards._day_table | 只复用 W21 同一日键，先核日期、版本锁、页尾和整件摘要。四日门缓存留原机，整段仅补读缺片。 |
+| evidence.windows、window_stats、frozen_rank.strata | 原价差与费率逐项回核 W21 两板三个集合。按原六体制、两年九月及剔除急涨段分报。新增按正权重名义元拆分的计算，复用 W22 股日数及中价额校核。 |
+
+单进程 16 线程、无行上限、streaming_bounded，同一守护配置。四日门取 2024-07-01、08-08、09-12、2025-09-04，覆盖种子、区间和字典来源。重入复验和工程准入后再验有前日凭证的 109 日。
+
+```bash
+python -B -m research.t0_index_alpha.model.attribution --gate
+python -B -m research.t0_index_alpha.model.attribution --full
+```
+
+每日逐股使用前日原始小数权重乘 9700 万元。raw 保留原两侧金额，matched 仅将较大侧同比缩小至较小侧，unused 是各侧未分配的名义金额。金额差为换入减挤出，窗口净差等于中价差扣入场、退出价差和双端费用各自的差额。每万元折算一亿元本金 1 bp。逐日双边可比要求两侧均有正金额且报价完整，缺项留空，另报覆盖。未获前日凭证的日期不自动填零。
+
+原机 /tmp/wangly-t0ia-model-w23 的 gate、full 下保存日计划、金额锁、日结果和匿名 summary.json。逐股标记只留原机。no_long 表示入场整窗缺卖一。mixed 按 W21 原日板方向组含部分 no_long 定义，包含其中已识别的缺档股，与 no_long 不能相加。其他个股仍可能在部分时段发生涨跌停代填。首窗早于决策五秒，权重不证明可卖库存，窗口均价不证明成交。
