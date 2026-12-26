@@ -4,6 +4,7 @@ import hashlib
 import os
 import subprocess
 import tempfile
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
@@ -29,6 +30,10 @@ WSL = ("wsl.exe", "-d", "sirui-dev-debian12", "--exec") if os.name == "nt" else 
 Levels = tuple[tuple[int, int], ...]
 
 
+class InvalidClock(ValueError):
+    """Unplaceable snapshot. Never synthesize a replacement receipt."""
+
+
 class InvalidDepth(ValueError):
     """The selected frame cannot support a price/quantity claim."""
 
@@ -38,8 +43,8 @@ class Book:
     date: str
     exchange: str
     code: str
-    event_ns: int
-    received_ns: int
+    event_ns: int | None
+    received_ns: int | None
     official: bool
     asks: Levels
     bids: Levels
@@ -47,14 +52,21 @@ class Book:
     bid_total: int
 
     def wire(self, key):
-        if (
-            (self.date, self.exchange, self.code) != key
-            or type(self.official) is not bool
-            or not all(
-                events.clock(x) and x > 0 for x in (self.event_ns, self.received_ns)
-            )
+        if (self.date, self.exchange, self.code) != key or type(
+            self.official
+        ) is not bool:
+            raise ValueError("book partition or source")
+        e, r = self.event_ns, self.received_ns
+        if e in (0, None) or r in (0, None):
+            raise InvalidClock("missing_clock")
+        if not (
+            events.clock(e)
+            and events.clock(r)
+            and 0 < e < r
+            and events.window(e)
+            and events.window(e) == events.window(r)
         ):
-            raise ValueError("book partition or clock")
+            raise InvalidClock("invalid_clock")
         fields = [self.event_ns, self.received_ns, int(self.official), 1]
         maximum = (2**63 - 1) // 1_000_000
         for levels, total in ((self.asks, self.ask_total), (self.bids, self.bid_total)):
@@ -176,6 +188,7 @@ class Worker:
         self.requests = 0
         self.loads = 0
         self.generation = 0
+        self.excluded_clocks = Counter()
         if self._read() != "active-v1":
             raise ValueError("native worker version")
 
@@ -222,6 +235,35 @@ class Active:
             raise ValueError("inactive date partition")
         if i.passive is not False or events.validate(i, self.day) or i.qty > 10000000:
             raise ValueError("active admitted child required")
+        return self._match(
+            i, "active", f"{i.source_received_ns} {i.feature_available_ns}"
+        )
+
+    def research(self, i):
+        from .agreement import Ticket
+        from .agreement_feed import CUTS, DAYS
+
+        if (
+            type(i) is not Ticket
+            or i.date not in DAYS
+            or not events.clock(i.decision_ns)
+            or i.decision_ns not in CUTS
+            or i.trading_eligible is not False
+            or i.research_only is not True
+            or i.passive
+            or i.side not in ("buy", "sell")
+            or type(i.qty) is not int
+            or not 0 < i.qty <= 1_000_000
+            or not events.clock(i.source_received_ns)
+            or not 0 < i.source_received_ns <= i.decision_ns - events.relay.SECOND
+        ):
+            raise ValueError("research ticket")
+        return self._match(i, "research", str(i.source_received_ns))
+
+    def _match(self, i, command, clocks):
+        w = self.worker
+        if self.generation != w.generation or i.date != self.day:
+            raise ValueError("inactive date partition")
         cap._exchange_stock((i.exchange, i.code), date.fromisoformat(i.date))
         limit = exact_units(i.limit, 100)
         if not 0 < limit <= 10000000 or i.limit != limit / 100:
@@ -229,7 +271,12 @@ class Active:
         stock = i.exchange + i.code
         if stock not in self.loaded:
             key = (i.date, i.exchange, i.code)
-            rows = [b.stream_row(key) for b in self.load(*key)]
+            rows = []
+            for b in self.load(*key):
+                try:
+                    rows.append(b.stream_row(key))
+                except InvalidClock as exc:
+                    w.excluded_clocks[str(exc)] += 1
             if w._send("\n".join([f"load {stock} {len(rows)}", *rows])) != "ready":
                 raise RuntimeError("tape load")
             self.loaded.add(stock)
@@ -238,8 +285,7 @@ class Active:
         oid = i.order_id.encode("utf8").hex()
         prefix = f"{self.day},{self.slot},{stock},{oid},{side}"
         reply = w._send(
-            f"active {self.slot} {stock} {oid} {i.decision_ns} {i.qty} {side} "
-            f"{i.source_received_ns} {i.feature_available_ns} {limit}"
+            f"{command} {self.slot} {stock} {oid} {i.decision_ns} {i.qty} {side} {clocks} {limit}"
         )
         w.requests += 1
         return decode(reply, i, prefix, limit)

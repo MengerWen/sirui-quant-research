@@ -140,3 +140,31 @@ $v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
 
 - `AccountDay.close` 只申报合法股数。不能申报的部分在 `intents` 单列 `residual_shares` 和 `reject`，不计入已申报撤余，也不解除该部分备款。实际留仓以结算后 `state.legs` 为准。
 - 扫单在交易对手侧的首个空档停止。非空档必须同时有正整数价量。载入时保留坏量价帧的原时钟，原生选中该帧才报 `InvalidDepth`，禁止跳到下一帧成交。分区、时钟和来源状态仍在入口校验。
+
+### agreement_flow_account_am_v1 四日方向账户诊断
+
+本入口只用 2024 年 9 月 25、26、27、30 日。前日名册和当日参考价假设已知，计算窗口截至决策前一秒。没有发布时间、就绪、停牌、实际可售、交割和公司行动证明。原价连续持仓，无分红、对冲或调仓。所有结果仅研究用，禁止推断交易资格。
+
+| 函数 | 复用边界 |
+| --- | --- |
+| prior_session_reference.universe、valuation.load_initial/load_reference/load_end | 独立核对盘前名册、首日股数、各日参考和收盘。关 T 与固定股数估值逐分复核。 |
+| selector.split、Slot、capacity._lot、events.legal_close_quantity | 按市场和方向对全名册非零有效信号分组，绝对值降序，代码破同分。分母在持仓和报价过滤前锁定。两个分位向上取整，先补前 2%，再把剩余预算补至前 5%。缺历史容量，仅按模拟可用老股和可见深度裁剪。 |
+| SettlementQueue.advance/view/finish、events.submit、events._schedule | 研究单无模型折和就绪时钟，独立冻结申报、接收逐笔回报，沿用账簿资金、T+1、确认及撤余规则。正式 send 的凭证校验保持独立。 |
+| active.worker、Tape.first、LimitMask、sweep_levels、emit | 研究单由独立命令使用共享深度和扫单算术，不给 Account.execute 传入假凭证。两时点的成交窗口互不重叠，各自在冻结后加载。同一时点同账户共用余量。 |
+
+固定申报规则为对手最优价再让一分，买价不超过涨停，卖价不低于跌停。只统计到首个空档前限价内的对手量。开仓资金上限取前收净值的 3% 和当时自由现金的较小值，卖先按含买费涨停回购额减去限价净卖款占用预算。买费 0.9 bp，卖费 5.9 bp。09:35:05 先修复隔夜腿并排除这些股票，11:20 仅对当日开仓腿退出一次，余股进入下一日。收盘只用于估值。
+
+#### 复现实验与签收
+
+在上文 Python 和 WSL 环境运行以下指令。合成入口生成四日只读样本，信号强度是注入的测试值，未验证真实快照或因子窗口。输入盘口和估值价格均为分，账簿委托价和资金为元，数量为股，时刻为北京日内纳秒。估值源保留原有 schema 头，样本另标 synthetic。
+
+```powershell
+$v="$PWD/research/t0_index_alpha/join/outputs/$([guid]::NewGuid())"
+& $py -B -X utf8 scripts/run_windows_pytest.py --log "$v/test.log" --timeout 180 -- research/t0_index_alpha/join/test_agreement.py -p no:cacheprovider -q --basetemp "$v/tmp"
+& $py -B -X utf8 -m research.t0_index_alpha.join.agreement_gate --root "$v/diagnostic"
+```
+
+- `agreement_feed.Inputs(valuation_root, roster_root, feed_root, initial_sha256, days, synthetic)` 的三个根目录均为 Path。roster_root 直接包含日期命名的盘前 JSON。days 用 ISO 日期作键，每日独立提供 roster、reference、end、pre、post 的外部 SHA-256。pre 和 post 必须由读取器分别验签，禁止由当日文件自行生成期望值。名册用 prior_session_reference 的日期、前日、来源摘要、范围和有序代码验签。两个时点都逐行匹配完整名册。
+- 在 `with active.worker() as engine` 内调用 `agreement.diagnose(src, output, engine, read_pre=..., read_post=...)`。默认对接 exec.account_feed，两个迭代器参数依次为根路径、ISO 日期和独立签收摘要。每批严格按名册长度消费。申报完成冻结才打开事后源，第二批前不预取 11:20 的行。上游负责按 assumed.signal 生成有符号强度和窗口摘要，验证同一实收时刻的唯一性，以及截点前的最后一帧。这里不从单帧推算 15 秒因子。
+- 返回四日汇总和本次重算日期。每日文件含冻结申请、各证券选择或拒绝原因、事后覆盖、逐笔回报、关 T 和开 T 的状态及对账。increment_bp 以当日开 T 净损益减关 T 净损益再除以一万元，cumulative_increment_bp 以两账户收盘净值差除以一万元。未平市值按方向单列。首日以后不读取任何新库存。签收、代码或断点变化时拒绝复用。
+- `Worker.excluded_clocks` 分别计数缺失与异常时钟，按实际加载的帧累计。错日、错市场和错股仍中止。研究入口在两批输入上另记每个时点的隔离数。独立研究单不提供正式模型证据，依赖账簿内部的逐笔调度接口，账簿升级后需复跑纵向测试。

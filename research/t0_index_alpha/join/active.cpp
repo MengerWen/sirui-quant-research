@@ -71,6 +71,26 @@ Snapshot read_book(Rejected& rejected) {
     return b;
 }
 
+// Research uses only raw clocked books. No feature-ready timestamp exists.
+Leg research_sweep(Account& account, const Request& q, LimitMask& mask) {
+    require(q.decision >= account.last_decision, "research priority");
+    account.last_decision = q.decision;
+    Leg out{q.shares, q.decision + latency};
+    out.final_ns = out.arrival + latency + ack_delay;
+    out.reason = "no_fresh_book";
+    if (!mask.left) return out;
+    const auto& b = account.tape.books.at(account.tape.first(q.decision));
+    out.e = b.e;
+    out.r = b.r;
+    out.final_ns = b.r + ack_delay;
+    const auto& original = b.levels[q.side];
+    if (!valid(original.front())) { out.reason = "no_quote"; return out; }
+    out.price = original.front().price / 10000;
+    out.reason = "depth_exhausted";
+    sweep_levels(out, q.side, original, *mask.left);
+    return out;
+}
+
 void serve() {
     using std::cin;
     using std::cout;
@@ -102,20 +122,27 @@ void serve() {
             cout << "ready" << std::endl;
             continue;
         }
-        require(cmd == "active", "only active requests accepted");
+        const bool research = cmd == "research";
+        require(research || cmd == "active", "only active requests accepted");
         Request q{};
         I slot{}, limit{};
-        cin >> slot >> stock >> id >> q.decision >> q.shares >> q.side >> q.received
-            >> q.available >> limit;
+        cin >> slot >> stock >> id >> q.decision >> q.shares >> q.side >> q.received;
+        if (!research) cin >> q.available;
+        cin >> limit;
+        const bool evidence = research ?
+            ((day == "2024-09-25" || day == "2024-09-26" ||
+              day == "2024-09-27" || day == "2024-09-30") &&
+             (q.decision == 34505 * sec || q.decision == 40800 * sec) &&
+             q.received > 0 && q.received <= q.decision - sec) : q.proven();
         require(bool(cin) && slot > 0 && ids.emplace(slot, id).second &&
                 (q.side == 0 || q.side == 1) && limit > 0 && limit <= 10000000 &&
-                q.proven() && q.decision < 86400 * sec &&
+                evidence && q.shares > 0 && q.shares <= 10000000 && q.decision < 86400 * sec &&
                 q.decision + latency < end_of_session(q.decision), "invalid child");
         auto& symbol = symbols.at(stock);
         auto& account = symbol.accounts.try_emplace(slot, symbol.tape).first->second;
         q.id = static_cast<I>(ids.size());
         LimitMask mask(account, q, limit);
-        auto result = account.execute(q, false);
+        auto result = research ? research_sweep(account, q, mask) : account.execute(q, false);
         if (symbol.rejected.contains({result.e, result.r})) {
             require(result.fills.empty(), "invalid depth consumed");
             result.reason = "invalid_depth";
