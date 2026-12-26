@@ -366,3 +366,23 @@ python -B -m research.t0_index_alpha.model.cash_windows --full
 ```
 
 head 与 top5 分别对整个前 2% 和前 5% 计价。increment 为后者减前者，等于新增段在新比例下的贡献加头部因比例变化的贡献。对照 W23 时先还原独有部分的差额，再加入共有部分按不同资金比例计价的差额。top5 对照基点为 W23 两段配平差之和，跨段共有股按完整名单重新划分。闲置现金不计利息。向量顺序见 fields，单位元，每万元折合一亿本金 1 bp。no_long 为其中入场整窗缺卖一的贡献，局部或退出缺档代填无法逐股识别。报价窗早于决策五秒，指数及整户结果均未知。
+
+## 首个实收十档的固定量核证
+
+| 函数 | 复用与约束 |
+| --- | --- |
+| cash_windows.book、frozen_rank.seal、evidence.locked | 只以 W24 原机前日正权重、共同池头部 own 计划计算三方金额。验 109 个逐日代码摘要与 5034 个并集股日。按 T 是否压缩及七种事前重合关系分层。 |
+| exec@b70d39664 relay_page.cpp、doris::ResearchGateway、execution::Tape::arrival | 保留固定版本的网关、账户共享限流、43 列、单股范围和 4 MiB 内及 5 万行的单次读取上限。原程序只有 9 月一日下午，构建时验证源摘要，单独生成四个指定交易日两个整秒的窄入口，原树只读。D < E < R ≤ D+6 秒，R ≥ D+3 秒，因此事件页 [D,D+6 秒) 覆盖末端实收批次。 |
+| exec.relay_probe.once、match、close_audit.sweep | 每页发起前持久标记，异常或摘要不符不重取。对可见十档逐层消耗，订单方向最远可见价只用作场景边界，缺独立限价、实际就绪和可卖旧股证据。按 W8 股数规则，不足一手的买入股数留存。 |
+| cash_windows.cache、evidence.windows | 锁定样本后才接同键 W23 报价窗。窗价与固定量探针分开，未见有效入口或出口留未知。金额为分，费和扣费额为千万分之一元，额外每腿一跳按成交股数每股一分，费率沿用原成交。 |
+
+2024-12-16、17、20、25 各日仅 TDB 和 T 独有两层，各取 T 分配最高者，平分按原代码升序。原机临时目录 /tmp/wangly-t0ia-model-w25，独立依赖 exec-src 固定 b70d3966419b0d2cc2e10767ee3c52f6fbd443b8。按 W24 运行环境将 exec-src/research/t0_index_alpha 放在 PYTHONPATH 首位。单重锁 16 核、100G、零 swap，单进程串行有界页。先运行构建和不查询的四日门，验计划和重入后方可传已签摘要；verify 仅离线。
+
+```bash
+bash research/t0_index_alpha/model/build_depth.sh
+python -B -m research.t0_index_alpha.model.depth_probe gate
+python -B -m research.t0_index_alpha.model.depth_probe run --admit-sha "$GATE_SHA"
+python -B -m research.t0_index_alpha.model.depth_probe verify --admit-sha "$GATE_SHA"
+```
+
+plans、pages、details 及编译产物只留原机。只交付层级汇总、日期计数、摘要和守护回执。诊断用买先 100 股，09:35:05 和 11:20:00 各一页。16 页上限不因失败或缺帧增加。
