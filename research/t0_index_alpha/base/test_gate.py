@@ -1,0 +1,94 @@
+import os
+
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from .gate import adapt, publish, select
+from .ledger import DAYS, book, decode, packet, reconcile
+from .sources import dev_groups, pool
+
+
+def test_date_fence_precedes_payload():
+    sink = pa.BufferOutputStream()
+    pq.write_table(pa.table({"date": [DAYS[0], "2025-10-09"]}), sink)
+    meta = pq.read_metadata(pa.BufferReader(sink.getvalue()))
+    with pytest.raises(ValueError, match="mixed"):
+        dev_groups(meta, [DAYS[0]])
+    with pytest.raises(ValueError, match="outside"):
+        dev_groups(meta, ["2025-10-09"])
+
+
+def test_prediction_to_slots_and_future_poison(monkeypatch):
+    frame = pd.DataFrame(
+        [
+            (day, code, value)
+            for day in DAYS
+            for code, value in [("000001", 1.0), ("000002", 2.0), ("000003", None)]
+        ],
+        columns=["date", "code", "score"],
+    )
+    members = frame[["date", "code"]]
+    basket = pool(members.assign(de_listed_date="", prev_close=100), members)
+    monkeypatch.setattr("subprocess.check_output", lambda *args, **kwargs: "2 1 1")
+
+    def check(f):
+        inputs = adapt(f, "D4b", "pin")
+        assert not inputs.tradable.any()
+        result = select(inputs, basket, DAYS[0], "rank")
+        assert result["excluded"] == 1
+        with pytest.raises(ValueError, match="slot"):
+            select(inputs.assign(decision_ns=0), basket, DAYS[0], "rank")
+        return result
+
+    initial = check(frame)
+    frame.loc[frame.date > DAYS[0], "score"] = 500.0
+    assert initial == check(frame)
+    with pytest.raises(ValueError):
+        check(pd.concat([frame, frame]))
+    with pytest.raises(ValueError):
+        check(frame.assign(date="2025-10-09"))
+
+
+def test_vertical_daily_accounts():
+    root = os.environ.get("T0IA_DAILY")
+    if not root:
+        pytest.skip("signed anonymous export is required")
+    from pathlib import Path
+
+    data = packet(Path(root))
+    tables = decode(data)
+    slots = dict.fromkeys(DAYS, 64)
+    assert len(reconcile(tables, slots)) == 4
+    with pytest.raises(ValueError):
+        reconcile(tables, dict.fromkeys(DAYS, 63))
+    for key in (
+        "c3_on_cost",
+        "c3_on_entry_buy",
+        "c3_on_exit_sell",
+        "c3_on_basis_bp",
+        "c3_on_nav",
+    ):
+        row = tables["cashbridge"][2]
+        with pytest.raises(ValueError):
+            book({**row, key: float(row[key]) + 1}, "c3_on", None)
+    with pytest.raises(ValueError):
+        decode({**data, "headfirst": data["cashbridge"]})
+
+
+def test_atomic_restart(tmp_path, monkeypatch):
+    dest = tmp_path / "receipt.json"
+    with monkeypatch.context() as m:
+
+        def fail(*args):
+            raise OSError("interrupted")
+
+        m.setattr(os, "link", fail)
+        with pytest.raises(OSError):
+            publish(dest, {"a": 1})
+    assert not dest.exists()
+    publish(dest, {"a": 1})
+    publish(dest, {"a": 1})
+    with pytest.raises(ValueError):
+        publish(dest, {"a": 2})
