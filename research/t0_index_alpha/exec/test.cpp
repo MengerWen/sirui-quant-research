@@ -58,6 +58,97 @@ void windows() {
     require(event_group(d,1)=="anchor" && event_group(d+1,1)=="dynamic","trigger separation");
 }
 
+void source_cases() {
+    const auto a=counter(d-16*sec,1), b=counter(d-9*sec,2), c=counter(d-sec,3);
+    Capture src{"2025-09-30","XSHE","000001",
+                {{a.r,{a,61,a.r+7}}, {b.r,{b,62,b.r+7}}, {c.r,{c,63,c.r+7}}},
+                {{d,{d,d,61,63,d}}}};
+    auto evidence = [](std::vector<Snapshot> data,const Capture* source) {
+        Tape tape(data,{},false);
+        return raw_window(tape,witness(tape,d),"anchor",d,source);
+    };
+    const auto ok=evidence({c,a,b},&src);
+    require(ok.reason=="ok" && ok.sequences=="61|62|63|" && ok.through==d,"capture");
+    auto prefix=book(a.e-1,a.r-1);
+    prefix.official=false;
+    const auto audit=evidence({a,b,prefix,c},nullptr);
+    require(audit.sequences.empty() && audit.available.empty() && !audit.through &&
+            audit.counts=="1|1|1|" && audit.offsets=="2|3|4|","pre-filter counts");
+    auto older=b;
+    --older.e;
+    const auto bundle=evidence({a,b,older,c},&src);
+    require(bundle.reason=="same_r" && bundle.counts=="1|2|1|" && !bundle.through,"fold");
+    require(evidence({a,b,b,c},&src).reason=="same_r","duplicate book");
+    require(evidence({a,c},&src).reason=="sequence_gap","lost frame");
+    require(evidence({b,c},&src).reason=="path_unproved","no baseline");
+    require(evidence({a,b},&src).reason=="coverage_clock","missing suffix");
+    auto earlier=counter(d-20*sec,0);
+    auto alt=src;
+    alt.arrivals.emplace(earlier.r,Arrival{earlier,60,earlier.r+1});
+    require(evidence({earlier,b,c},&alt).reason=="sequence_gap","lost predecessor");
+    auto bad=src;
+    bad.arrivals.at(b.r).sequence=60;
+    require(evidence({a,b,c},&bad).reason=="sequence_gap","sequence reversal");
+    bad=src;
+    bad.arrivals.at(b.r).available=d+1;
+    require(evidence({a,b,c},&bad).reason=="input_clock","late input");
+    bad=src;
+    bad.barriers.at(d).received=d+1;
+    require(!evidence({a,b,c},&bad).through,"late barrier");
+    bad=src;
+    bad.barriers.at(d).completed=d+1;
+    require(evidence({a,b,c},&bad).reason=="factor_clock","late completion");
+    bad.barriers.clear();
+    require(evidence({a,b,c,counter(d+1,0)},&bad).reason=="no_watermark","no future watermark");
+    auto changed=c;
+    changed.turnover+=100*scale;
+    require(evidence({a,b,changed},&src).reason=="unbound_input","frame binding");
+    changed.volume+=5000*scale;
+    require(evidence({a,b,changed},&src).reason=="units","volume units");
+    auto poison=evidence({a,b,c,counter(d+1,0)},&src);
+    require(poison.reason=="ok" && poison.offsets==ok.offsets && poison.available==ok.available &&
+            poison.through==ok.through && poison.counts==ok.counts,"prefix protection");
+}
+
+// Synthetic source supplies clocks independently of the execution projection.
+void samples(const std::string& day,const std::string& market,View mode) {
+    validate_day(day);
+    require(market=="XSHE" || market=="XSHG","sample exchange");
+    const bool sh=market=="XSHG";
+    write_header(std::cout,true);
+    for (std::string code : {sh ? "600001" : "000001",sh ? "688001" : "300001"}) {
+        Inputs inputs;
+        std::set<I> receipts;
+        for (I t : decision_cutoffs) {
+            inputs.times.emplace(t,std::array<I,3>{0,t-sec,t-sec});
+            for (I delta : {16,11,7,1}) receipts.insert(t-delta*sec);
+        }
+        receipts.insert(d-sec);
+        Capture source{day,market,code,{},{}};
+        std::vector<Snapshot> rows;
+        I seq=100;
+        for (I r:receipts) {
+            auto frame=counter(r,seq);
+            source.arrivals.emplace(r,Arrival{frame,seq,r+30*ms});
+            rows.push_back(frame);
+            ++seq;
+        }
+        auto barrier=[&](I t) {
+            auto lo=std::prev(source.arrivals.upper_bound(t-15*sec));
+            auto hi=std::prev(source.arrivals.upper_bound(t));
+            source.barriers.emplace(t,Barrier{t,t,lo->second.sequence,hi->second.sequence,t});
+        };
+        for (I t : decision_cutoffs) barrier(t);
+        barrier(d);
+        if (mode=="--late-sample") source.barriers.at(d).completed+=ms;
+        if (mode=="--bundle-sample") rows.push_back(source.arrivals.at(d-sec).frame);
+        Counts counts;
+        Tape tape(rows,{},sh);
+        process(std::cout,Stock{code,code.substr(0,2)},inputs,tape,counts,day,market,true,true,
+                mode=="--projection-sample" ? nullptr : &source);
+    }
+}
+
 void regressions() {
     int failures = 0;
     auto check = [&](bool ok, const char* name) {
@@ -92,6 +183,30 @@ void regressions() {
     b.total_qty[0] = 201*scale;
     Tape invalid({b},{},false);
     check(!Account(invalid).execute(q).shares,"known total");
+    auto queue_case = [&](I shown, I later_shown, I n, std::vector<Event> prints,
+                          I want_front, I want_back, const char* label) {
+        auto early = book(d+1,d+latency);
+        auto late = book(d+2*sec+1,d+latency+2*sec);
+        early.levels[1][0].qty = shown*scale;
+        late.levels[1][0].qty = later_shown*scale;
+        Tape t({early,late},prints,false);
+        Account account(t);
+        auto x = account.execute({d,n,0,1,d,d},true);
+        auto y = account.execute({d+2*sec,500,0,2,d,d},true);
+        if (x.shares!=want_front || y.shares!=want_back)
+            std::cerr << label << " actual " << x.shares << ' ' << y.shares << '\n';
+        check(x.shares==want_front && y.shares==want_back,label);
+    };
+    auto hit = tick(2*sec+1,600,1);
+    auto clash = tick(2*sec+1,100,1);
+    queue_case(100,500,100,{hit},100,0,"display rise");
+    queue_case(100,500,100,{tick(2*sec+1,200,1),tick(2*sec+3,450,2)},100,50,"multi print");
+    queue_case(500,100,100,{hit},100,0,"display fall");
+    queue_case(100,100,500,{tick(2*sec+1,200,1),tick(4*sec,200,2)},100,200,"expiry");
+    queue_case(100,100,100,{hit,clash},0,0,"conflicting quantities");
+    queue_case(100,100,100,{clash,hit},0,0,"conflict reversal");
+    queue_case(100,100,100,{hit,hit},100,400,"identical copies");
+    queue_case(100,100,100,{hit,tick(2*sec+2,100,1)},100,400,"later reuse");
     require(!failures,"regressions");
 }
 
@@ -221,6 +336,12 @@ void verify() {
 int main(int argc, char** argv) {
     const bool emit_sample = argc == 2 && View(argv[1]) == "--sample";
     windows();
+    source_cases();
+    if (argc==4 && (View(argv[1])=="--raw-sample" || View(argv[1])=="--projection-sample" ||
+                    View(argv[1])=="--late-sample" || View(argv[1])=="--bundle-sample")) {
+        samples(argv[2],argv[3],argv[1]);
+        return 0;
+    }
     if (argc == 2 && View(argv[1]) == "--fixture-sample") {
         const auto c = exit_time(d);
         Tape tape({counter(d-16*sec,1),counter(d,3),book(d+1,d+latency),

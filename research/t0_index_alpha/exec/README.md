@@ -2,6 +2,9 @@
 
 ## 函数级评核与资源计划
 
+- 逐帧凭证复用 reader.hpp 的 load、parse 与 read_snapshot，按证券、开发日和 E 时间范围得到快照。Tape 在同 R 折叠与有效性筛选之前记录原计数。查询投影没有源端连续号、逐输入就绪、独立覆盖或特征完成回执。docs/agents/data-contracts.md 所记 capture_received_utc_us 存在异日回填。查询页次、排序下标与收包时刻都不能替代这些字段。对接因子 09facd605 的 window_signal.verify 和 run_window.main，验算同 R、前序、连续性、时钟、量纲和分片重入。
+- 复用 Account.execute 的同价共享状态，逐成交分别记录公共队列消耗和本账户已用数量，按收包批次消歧通道序号。verify.audit 的网格唯一性适用于工程请求，冻结流另验完整申请和子单键。原始证据仅随单股驻留，合成联测单线程，不预估服务器吞吐，后续工程仍受原资源上限约束。
+
 - 复用 Tape 的同 R 最新 E 归并、十档量纲和区间，保留冲突与被拒帧的时刻。panel.cpp 的 last_causal_le、pref_st、pref_ut、signed_flow 和 compute_top_k_notional 为公式依据。其历史缺报价回退依赖 last_price，独立快照投影不含此字段，因此本信号遇缺报价不补方向。逐窗口对相邻帧差分，保留左边界前序，避免累计前缀差分舍入。因子 adapter.py 的 _concordance 只用于方向一致度。旧面板触发和其他特征不继承新证据。
 - 单次三日工程批使用同一分段快照与 trade 查询。每个事件新增短窗口输入、末帧档位、计算量和摘要，预计三日约 2 GiB。保留量上限 4 GiB，启动检查只查对象身份与原生合成测试。
 
@@ -51,6 +54,41 @@ date exchange code decision_ns event_id model_id side shares order_id source_rec
 window_path 按收包顺序保存左边界及以前最后一个有效前序和随后至决策刻的所有有效帧。每帧按冒号分隔 E、R、累计金额和股数（均放大一百万倍）、买一和卖一（分），帧以竖线结束。window_levels 是末帧买卖两侧，斜杠分侧，价分和股数用冒号分隔。window_sha256 取 path、井号、levels 拼接的 ASCII 摘要。可定位的排除帧在依赖段内使窗口失效。缺 R 的原始记录仅做分板计数，不推算时钟。max_spacing_ns 报告最大实收间距，无额外插值，不能由此保证上游未丢包。window_source_received_ns 为最后真实输入 R，window_asof_ns 是窗口截点，未测算生产计算时延。
 
 每个增量的均价与前一帧中价之差除以半价差，截到正负一，乘以增量成交额再求和。方向流分母为窗口成交额加末帧双侧五档金额的一半及一万元。十档偏向为买卖金额差除以金额和。同向时取绝对值较小者，反向为零。缺证时查看 proof_reason，空值不能当零。verify.py 独立流式复核摘要、量价、时序、各次费用和子单守恒。工程申请保持固定方向规则与股数，缺证不改变撮合测试覆盖。
+
+## raw-r-v1 的证据边界
+
+`gate.py WORK --raw-r-v1` 使用独立目录 `engineering-raw-r-v1`，调用 `replay --fixture-raw-r-v1`。后续获准上机时由 `launch.sh engineering-raw-r-v1` 在 guard 内执行。签收的 sequence_version 表示列契约。因子 run_window 需传同版 `--sequence-version raw-r-v1`。旧 fixture、frozen 和 engineering-v4 入口保留。
+
+- window_proven 只沿用窗口可复算标记，window_asof_ns 是截点。严禁把二者用于证明真实可申报。历史快照分片的 capture_source 为 snapshot_projection。window_query_offsets 是单股、本次投影内按 R 排序的各批首行位置，从 1 开始，缺 R 单计。window_r_counts 是各输入 R 在同一投影内折叠前的全部行数，包含重复行与无效行。缺窗口时查看 proof_reason、excluded_frames 和 same_r_conflicts。投影已受单日、代码、E 时段与上游落库范围限制，无法证明源端无漏帧。
+- window_sequences 要求采集端在任何过滤或折叠前产生的单股连续序号。window_available_ns 要求对应输入解码可用的实际时刻。window_through_ns 要求独立屏障证明覆盖至 D，并绑定左边界前序和末端序号。屏障自身收包与因子完成时刻分别由 window_watermark_received_ns、window_factor_completed_ns 表达。缺任一证明都不签发 through。当前投影无法提供这些凭据，字段留空，window_raw_reason 解释原因。该路径严格可申报数应为零。
+- 合成正例由测试程序单独注入 Capture，标记 synthetic。测试设定屏障、接收和完成同刻，迟到一毫秒即拒绝。消费端只读取四列标准证据，故生产者在缺完成证明时也须关闭水位。没有测量历史或生产延迟。真实接入需采集端分区身份与序号、原帧绑定、就绪和屏障日志、因子完成回报，独立签收后才可开放。
+- 队列以同一笔反侧成交的公共消耗和本账户已占数量分别记账。相同实收批次、通道和序号的完全重复只计一次，冲突整组拒绝，迟后重用不得回改历史。冻结回执用 `verify.audit_frozen(csv_path, request_path, day, market)` 逐项核原申请、四个子单及成交，不套用 fixture 的单股同刻唯一键。
+
+### 本机联测
+
+按上文编译并生成 sample.csv。以下 Bash 只使用 C++ 合成数据。
+
+```bash
+for mode in raw projection late bundle; do
+  for day in 2024-10-08 2025-05-19 2025-09-30; do
+    for market in XSHE XSHG; do
+      .exec-test/test --$mode-sample "$day" "$market" > ".exec-test/$mode-$day-$market.csv"
+    done
+  done
+done
+```
+
+Windows 在项目测试环境中执行。因子树只读取指定提交的 Git 对象，联测临时文件均落在执行树专属目录。consumer.json 仅统计合成结果。
+
+```powershell
+$env:EXEC_FACTOR_TREE=(Resolve-Path ../t0ia-factor).Path
+$env:EXEC_NATIVE_SAMPLES=(Resolve-Path .exec-test).Path
+$env:PYTHONPATH="$PWD;$PWD/因子/algobench/src;$PWD/scripts;$PWD/.exec-test/deps"
+$env:OMP_NUM_THREADS=$env:OPENBLAS_NUM_THREADS=$env:MKL_NUM_THREADS='1'
+$env:PYTHONDONTWRITEBYTECODE='1'
+$d=".exec-test/$([guid]::NewGuid())"
+python -B scripts/run_windows_pytest.py --log "$d/log" --timeout 120 -- research/t0_index_alpha/exec/test_gate.py research/t0_index_alpha/exec/test_raw.py -p no:cacheprovider --basetemp "$d/tmp" -q --tb=short
+```
 
 ## 分片与恢复
 

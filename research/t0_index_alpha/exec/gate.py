@@ -80,10 +80,11 @@ def load(day, market, s3, catalog, compare):
 
 
 def retained(work):
-    return sum(p.stat().st_size for p in work.glob("*-v4/*") if p.is_file())
+    return sum(p.stat().st_size for pattern in ("*-v4/*", "engineering-raw-r-v1/*")
+               for p in work.glob(pattern) if p.is_file())
 
 
-def invoke(binary, day, market, stage, lines):
+def invoke(binary, day, market, stage, lines, raw=False):
     import resource
 
     # Reserve space for checkpoint metadata even if the producer is interrupted.
@@ -95,14 +96,15 @@ def invoke(binary, day, market, stage, lines):
         remaining = min(previous[0], remaining)
     try:
         resource.setrlimit(resource.RLIMIT_FSIZE, (remaining, previous[1]))
-        result = subprocess.run([binary, "--fixture", day, market, stage], input=lines,
+        result = subprocess.run([binary, "--fixture-raw-r-v1" if raw else "--fixture",
+                                 day, market, stage], input=lines,
                                 stdout=subprocess.PIPE, check=True)
         return json.loads(result.stdout)
     finally:
         resource.setrlimit(resource.RLIMIT_FSIZE, previous)
 
 
-def run(work, smoke):
+def run(work, smoke, raw=False):
     import pyarrow
     from research.t0_eval_fixture.dev_catalog import DevSealedCatalog
     from research.t0_wave3_joint_oof.data_loader import LargeObjectNativeS3
@@ -113,6 +115,10 @@ def run(work, smoke):
     binary = work / "replay"
     baseline = dict(spec=SPEC, scope="engineering", git=revision, binary=digest(binary),
                     python=sys.version, pyarrow=pyarrow.__version__, proof_version=1)
+    if raw:
+        baseline.update(sequence_version="raw-r-v1", capture_source="snapshot_projection",
+                        unavailable=["source_sequence", "input_available", "coverage_watermark",
+                                     "factor_completion"])
     if smoke:
         for day in DAYS:
             for market in ("XSHE","XSHG"):
@@ -122,7 +128,7 @@ def run(work, smoke):
                         raise ValueError("absent input")
         print("12 partitions present")
         return
-    root = work / "engineering-v4"
+    root = work / ("engineering-raw-r-v1" if raw else "engineering-v4")
     root.mkdir(exist_ok=True)
     index = root / "summary.json"
     signed = json.loads(index.read_bytes()) if index.exists() else None
@@ -157,7 +163,7 @@ def run(work, smoke):
                 raise ValueError("summary mismatch")
             if doc is None:
                 stage = out.with_suffix(f".{time.time_ns()}.csv.part")
-                report = invoke(binary, day, market, stage, lines)
+                report = invoke(binary, day, market, stage, lines, raw)
                 report["input_and_execution_s"] = time.monotonic() - started
                 doc = commit(out, stage, identity, report)
             summary.append(doc)
@@ -175,5 +181,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("work", type=Path)
     parser.add_argument("--transport-only", action="store_true")
+    parser.add_argument("--raw-r-v1", action="store_true")
     args = parser.parse_args()
-    run(args.work, args.transport_only)
+    run(args.work, args.transport_only, args.raw_r_v1)

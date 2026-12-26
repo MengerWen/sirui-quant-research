@@ -43,7 +43,8 @@ def coverage(identity, report):
                 and b["unproved"] <= b["intents"] and b["tail"] <= b["intents"], "book counts")
         require(b["independent_trades"] + b["trade_invalid"] == b["trade_rows"]
                 and b["trade_equal_clock"] <= b["trade_invalid"]
-                and b["directed_trades"] + b["trade_duplicate"] <= b["independent_trades"]
+                and b["directed_trades"] + b["trade_duplicate"] + b.get("trade_ambiguous", 0)
+                   + b.get("trade_repeated", 0) <= b["independent_trades"]
                 and b["usable_trades"] == (b["directed_trades"] if market == "XSHE" else 0),
                 "trade clock evidence")
         if identity.get("proof_version") == 1:
@@ -57,6 +58,15 @@ def coverage(identity, report):
             for arm in ("active_", "passive_"):
                 require(sum(b.get(arm+k,0) for k in ("odd","no_frame","no_quote",
                         "zero_depth","partial_depth"))==b[arm+"carry_shares"],"residual breakdown")
+        if identity.get("sequence_version") == "raw-r-v1":
+            require(b["raw_observed_rows"] + b["missing_receipts"] == b["book_rows"]
+                    and 2*b["bundled_receipts"] <= b["bundled_rows"] <= b["raw_observed_rows"]
+                    and sum(v for k,v in b.items() if k.startswith("raw_reason_")) == b["intents"]
+                    and sum(v for k,v in b.items() if k.endswith("_raw_proven")) ==
+                    b.get("raw_reason_ok",0), "raw window counts")
+            require(identity.get("capture_source") in ("synthetic", "snapshot_projection")
+                    and (identity["capture_source"] == "synthetic" or not b.get("raw_reason_ok")),
+                    "unverified raw source")
         active = bool(b["usable_books"] and b["anchor_received"] and b["tail"])
         passive = active and bool(b["usable_trades"])
         require(identity["scope"] == "transport" or active, "missing active evidence")

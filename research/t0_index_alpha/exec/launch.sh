@@ -19,15 +19,20 @@ case "${1:-}" in
             python "$1/gate.py" "$2" --transport-only
         ' _ "$src" "$work"
         ;;
-    engineering)
+    engineering|engineering-raw-r-v1)
         test -s "$work/transport.guard.json"
         python -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["exit_code"])' "$work/transport.guard.json"
         tag=$(date +%Y%m%dT%H%M%S)
         receipt="$work/$tag.guard.json"
         "${guard[@]}" --manifest-out "$receipt" -- bash -ec '
-            python "$1/gate.py" "$2"
-            python "$1/verify.py" "$2/engineering-v4" > "$2/checks.json"
-        ' _ "$src" "$work"
+            if [[ "$3" == engineering-raw-r-v1 ]]; then
+                python "$1/gate.py" "$2" --raw-r-v1
+                python "$1/verify.py" "$2/$3" > "$2/checks-raw-r-v1.json"
+            else
+                python "$1/gate.py" "$2"
+                python "$1/verify.py" "$2/engineering-v4" > "$2/checks.json"
+            fi
+        ' _ "$src" "$work" "$1"
         python scripts/verify_guard_efficiency.py --guard-json "$receipt" --mode doris_io \
             --workers 2 --threads-per-worker 4 --memory-scaling streaming_bounded \
             --gate-memory-units 3 --full-memory-units 3 --has-stage-checkpoint \

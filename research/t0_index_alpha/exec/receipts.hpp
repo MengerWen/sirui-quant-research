@@ -1,6 +1,6 @@
 #pragma once
 #include "requests.hpp"
-#include "evidence.hpp"
+#include "raw_window.hpp"
 #include <iomanip>
 
 namespace execution {
@@ -17,7 +17,10 @@ inline void emit(std::ostream& os, const Leg& l, int side) {
 }
 
 inline void process(std::ostream& os, const Stock& stock, Inputs& inputs, const Tape& tape, Counts& audit,
-             const std::string& day, const std::string& market, bool fixture) {
+             const std::string& day, const std::string& market, bool fixture, bool raw = false,
+             const Capture* capture = nullptr) {
+    require(!capture || (raw && capture->day==day && capture->market==market &&
+            capture->code==stock.code),"capture identity");
     const bool star = stock.code.starts_with("688");
     ++audit["stocks"];
     audit["book_rows"] += tape.raw_books;
@@ -26,12 +29,19 @@ inline void process(std::ostream& os, const Stock& stock, Inputs& inputs, const 
     audit["trade_rows"] += tape.raw_ticks;
     audit["trade_equal_clock"] += tape.equal_r;
     audit["trade_invalid"] += tape.invalid_ticks;
+    audit["trade_ambiguous"] += tape.ambiguous_ticks;
+    audit["trade_repeated"] += tape.repeated_keys;
     audit["trade_duplicate"] += tape.duplicates;
     audit["usable_trades"] += tape.trades.size();
     audit["independent_trades"] += tape.independent;
     audit["directed_trades"] += tape.directed;
     audit["missing_receipts"] += tape.missing_receipts;
     audit["excess_depth"] += tape.excess_depth;
+    if (raw) {
+        audit["bundled_receipts"] += tape.bundled_receipts;
+        audit["bundled_rows"] += tape.bundled_rows;
+        audit["raw_observed_rows"] += tape.raw_books-tape.missing_receipts;
+    }
     auto rows = fixture ? fixture_orders(stock,inputs,tape) : std::move(inputs.frozen);
     replay(rows,tape,star);
     for (const auto& row : rows) {
@@ -115,11 +125,17 @@ inline void process(std::ostream& os, const Stock& stock, Inputs& inputs, const 
         audit[stem+"legacy_values_match"] += matches;
         os << ',' << candidate << ',' << matches;
         emit_proof(os,w,group,q.decision);
+        if (raw) {
+            const auto evidence=raw_window(tape,w,group,q.decision,capture);
+            ++audit["raw_reason_"+std::string(evidence.reason)];
+            audit[stem+"raw_proven"] += evidence.reason=="ok";
+            emit_raw(os,evidence,capture!=nullptr);
+        }
         os << '\n';
     }
 }
 
-inline void write_header(std::ostream& os) {
+inline void write_header(std::ostream& os,bool raw = false) {
     os << std::setprecision(16) << "code,decision_ns,trigger,side,source_received_ns,feature_available_ns,"
         "exit_ns,pre_event_ns,pre_ask_cents,pre_bid_cents";
     for (auto arm : {"active","passive"}) for (auto leg : {"open","close"})
@@ -131,6 +147,8 @@ inline void write_header(std::ostream& os) {
     for (auto arm : {"active","passive"})
         for (auto name : {"open_id","close_id","pending","mark_status","signed_mark_cents"})
             os << ',' << arm << '_' << name;
-    os << ",legacy_candidate,legacy_values_match" << proof_header << '\n';
+    os << ",legacy_candidate,legacy_values_match" << proof_header;
+    if (raw) os << raw_header;
+    os << '\n';
 }
 } // namespace execution

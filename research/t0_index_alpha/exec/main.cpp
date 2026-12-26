@@ -21,7 +21,7 @@ struct Source : Digest {
 
 };
 
-void run(const std::string& day, const std::string& market, const std::string& path, bool fixture) {
+void run(const std::string& day, const std::string& market, const std::string& path, bool fixture, bool raw) {
     std::vector<Stock> stocks;
     std::vector<Inputs> requests;
     read_requests(std::cin,day,market,fixture,stocks,requests);
@@ -31,7 +31,7 @@ void run(const std::string& day, const std::string& market, const std::string& p
     __gnu_cxx::stdio_filebuf<char> file(fd,std::ios::out);
     std::ostream os(&file);
     os.exceptions(std::ios::badbit | std::ios::failbit);
-    write_header(os);
+    write_header(os,raw);
     const doris::ResearchGateway gateway("lv2_snapshot_workspace/src/trading_holidays.json",2);
     Source snapshots(gateway), prints(gateway);
     Metrics snap, tick;
@@ -52,7 +52,7 @@ void run(const std::string& day, const std::string& market, const std::string& p
         auto t = Time::now();
         for (size_t j = 0; j < n; ++j) {
             Tape tape(std::move(books[j]),std::move(trades[j]),sh);
-            process(os,pool[j],requests[base+j],tape,audit[pool[j].group],day,market,fixture);
+            process(os,pool[j],requests[base+j],tape,audit[pool[j].group],day,market,fixture,raw);
         }
         compute += elapsed(t);
         base += n;
@@ -79,9 +79,11 @@ void run(const std::string& day, const std::string& market, const std::string& p
 }
 
 int main(int argc, char** argv) try {
-    t0::require(argc == 5 && (t0::View(argv[1]) == "--fixture" || t0::View(argv[1]) == "--frozen"),
-                "usage: replay --fixture|--frozen DAY MARKET OUTPUT");
-    execution::run(argv[2],argv[3],argv[4],t0::View(argv[1]) == "--fixture");
+    t0::require(argc == 5 && (t0::View(argv[1]) == "--fixture" ||
+                t0::View(argv[1]) == "--fixture-raw-r-v1" || t0::View(argv[1]) == "--frozen"),
+                "usage: replay --fixture|--fixture-raw-r-v1|--frozen DAY MARKET OUTPUT");
+    execution::run(argv[2],argv[3],argv[4],t0::View(argv[1]) != "--frozen",
+                   t0::View(argv[1]) == "--fixture-raw-r-v1");
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;
