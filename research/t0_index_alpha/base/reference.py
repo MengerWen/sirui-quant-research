@@ -65,7 +65,10 @@ def members(codes, board):
 
 def reference(day, source):
     prior = PRIOR[day]
-    raw = read(source)
+    return derive_parent(day, prior, read(source), digest(source))
+
+
+def derive_parent(day, prior, raw, source_sha256):
     require(
         raw["date"] == prior
         and raw["provider"] == "DorisL1"
@@ -109,7 +112,7 @@ def reference(day, source):
         "date": day,
         "prior_date": prior,
         "scope": SCOPE,
-        "source_sha256": digest(source),
+        "source_sha256": source_sha256,
         "codes": codes,
     }
     counts = {
