@@ -7,6 +7,7 @@
 - 复用 Tape、assumed.signal 和 candidate。先检验每行时钟，再按同一实收时刻归批。首个合格时钟批次优先于盘口可用性检查。
 - 对照 join 的 active.Book.wire 和 active.cpp，传原始整分与整股十档，由账户端执行限价、共享余量和结算。
 - 复用 seal.digest、fingerprint 和 assumed.sign。分表绑定事前、事后输入，异常与取数统计单列。
+- 双表联验复用 _signed、prior_session_reference.universe 和 _audit。主控锁定生成端版本、二进制和源码清单，读者版本由 reader_revision 单独核算。申报前只校验签收和名单，行情内容在 read_pre、read_post 各自消费时验签。
 
 ## 契约与时钟
 
@@ -22,18 +23,26 @@
 
 每个 ROOT/YYYY-MM-DD 下保存原名单副本、request.json、pre 和 post 各自的 jsonl.gz 与清单、audit.json 及 summary.json。主控在导出时独立保存输出的 pre_sha256、post_sha256、audit_sha256 和 summary_sha256。消费者仅使用外部核准的清单 SHA。清单分别绑定版本、二进制、源码、名单、行数、原生流和压缩字节。每日两表都是按 decision_ns、code 升序的完整名册，唯一键为 date、exchange、code、decision_ns。完整重入逐表校验，不再取数。签收中断只允许同版本同输入接续，已有表字节漂移即停止。
 
+联合账户从主控外部签收件读取 expected，解析 JSON 时用 prior_session_reference.unique 拒绝重复字段。八个必填字段为 summary、pre、post、roster、git、binary、sources、mode。前四项分别为总清单、事前清单、事后清单、整份原名册的 SHA256。binary 为生成程序摘要，sources 为生成时的十二文件名到摘要的映射。snapshot 的 git 为完整生成提交，synthetic 的 git 为 null。历史四日快照生成提交为 98100f04a04cf82f8f4f01ae9d3cea4c501a68d9。
+
+初次进入和复用账户断点前都调用 verify_pair。将返回的 reader_sha256 及外部 expected 绑定到账户断点。生成端和读取端版本分别核算。核验只读签收元数据、名册及压缩文件长度，内容摘要在各自迭代器首次消费时核对。单独调用读表函数无法证明账户模式或外部来源。证券日期合法性及持仓覆盖由账户端在排名前另验。
+
 ```python
 from itertools import islice
-from research.t0_index_alpha.exec.account_feed import read_pre, read_post, DECISIONS
+from research.t0_index_alpha.exec.account_feed import DECISIONS, read_pre, read_post, verify_pair
 
-pre = read_pre(root, day, approved["pre_sha256"])
+expected = approved_days[day]
+if expected["mode"] != ("synthetic" if synthetic else "snapshot") or expected["roster"] != account_roster_sha:
+    raise ValueError("账户输入身份不一致")
+receipt = verify_pair(root, day, expected)
+pre = read_pre(root, day, expected["pre"])
 post = None
 for d in DECISIONS:
     block = list(islice(pre, roster_count))
     assert len(block) == roster_count and all(x["decision_ns"] == d for x in block)
     frozen = freeze(d, block)
     if post is None:
-        post = read_post(root, day, approved["post_sha256"])
+        post = read_post(root, day, expected["post"])
     replies = list(islice(post, roster_count))
     assert len(replies) == roster_count and all(x["decision_ns"] == d for x in replies)
     execute(frozen, replies)
@@ -49,6 +58,7 @@ Linux 合成验证在独立树根目录运行。TMPDIR 指向该树专属空目�
 ```bash
 src=research/t0_index_alpha/exec
 bash "$src/build_feed.sh" "$TMPDIR"
+python3 -B "$src/test_pair.py"
 python3 -B "$src/test_account_feed.py"
 python3 -B "$src/test_account_feed.py" --capacity
 ```

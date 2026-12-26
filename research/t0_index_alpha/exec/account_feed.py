@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import math
+import re
 from pathlib import Path
 import subprocess
 
@@ -42,10 +43,11 @@ def _bytes(path, limit):
 
 
 def _signed(path, pin):
+    require(_sha(pin), "signature format")
     data = _bytes(path, 65536)
     require(hashlib.sha256(data).hexdigest() == pin, "external digest")
     doc = json.loads(data, object_pairs_hook=prior.unique)
-    require(doc.pop("seal") == sim.fingerprint(doc), "seal")
+    require(type(doc) is dict and doc.pop("seal", None) == sim.fingerprint(doc), "seal")
     return doc
 
 
@@ -108,9 +110,11 @@ def _rows(stream, day, codes, kind):
             yield row, line
 
 
-def _read(root, day, pin, kind):
+def _read(root, day, pin, kind, identity=None):
     folder = _folder(root, day)
     doc = _signed(folder/(kind+".json"), pin)
+    if identity is not None:
+        _table_metadata(doc, kind, identity)
     i = doc["identity"]
     require(doc["kind"] == kind and i["day"] == day and i["experiment"] == NAME
             and i["prior_date"] == prior.PRIOR[day] and i["research_only"] is True
@@ -145,8 +149,9 @@ def read_post(root, day, expected_sha256):
 def _published(root, day, pin, kind):
     summary = _folder(root, day)/"summary.json"
     require(summary.is_file() and not summary.is_symlink(), "incomplete day")
-    require(_signed(summary, digest(summary))[kind] == pin, "unpublished table")
-    yield from _read(root, day, pin, kind)
+    record = _signed(summary, digest(summary))
+    require(record.get(kind) == pin and type(record.get("identity")) is dict, "unpublished table")
+    yield from _read(root, day, pin, kind, record["identity"])
 
 
 def _table(proc, folder, identity, codes, kind):
@@ -200,6 +205,98 @@ def _audit(report, day, codes, mode):
                 and 0 <= c["two_sided"] <= c["books"] <= c["causal"], "raw clock counts")
 
 
+def reader_revision():
+    """账户断点应独立绑定正在使用的读者，生成端源码由外部版本清单锁定。"""
+    files = ("account_feed.py", "prior_session_reference.py", "assumed.py", "seal.py")
+    return sim.fingerprint({name: digest(HERE/name) for name in files})
+
+
+def _sha(value):
+    return type(value) is str and sim.HEX.fullmatch(value) is not None
+
+
+def _identity(day, stocks, *, mode, roster, git, binary, sources):
+    return dict(experiment=NAME, day=day, prior_date=prior.PRIOR[day], mode=mode,
+                research_only=True, trading_eligible=False, preopen_verified=False,
+                factor_completion_proven=False, coverage_proven=False, suspension_verified=False,
+                roster_assumption="previous_session_known", roster_scope=prior.SCOPE,
+                cutoff_lag_ns=SEC, stocks=stocks, roster_sha256=roster,
+                binary=binary, sources=sources, git=git)
+
+
+def _expected(day, expected, stocks):
+    fields = {"summary", "pre", "post", "roster", "git", "binary", "sources", "mode"}
+    require(type(expected) is dict and set(expected) == fields, "external fields")
+    require(all(_sha(expected[k]) for k in ("summary", "pre", "post", "roster", "binary"))
+            and expected["pre"] != expected["post"], "external digests")
+    mode, git, sources = expected["mode"], expected["git"], expected["sources"]
+    require((mode == "snapshot" and type(git) is str and re.fullmatch("[0-9a-f]{40}", git))
+            or (mode == "synthetic" and git is None), "producer mode and revision")
+    require(type(sources) is dict and set(sources) == set(SOURCES)
+            and all(_sha(v) for v in sources.values()), "producer sources")
+    return _identity(day, stocks, mode=mode, roster=expected["roster"], git=git,
+                     binary=expected["binary"], sources=sources)
+
+
+def _table_metadata(doc, kind, identity):
+    require(set(doc) == {"identity", "kind", "rows", "bytes", "reasons", "sha256", "stream_sha256"}
+            and doc["kind"] == kind and sim.fingerprint(doc["identity"]) == sim.fingerprint(identity),
+            "table identity")
+    rows = 2 * identity["stocks"]
+    counts = doc["reasons"]
+    require(type(doc["rows"]) is int and doc["rows"] == rows and
+            type(doc["bytes"]) is int and 0 < doc["bytes"] <= 40*1024**2
+            and all(_sha(doc[k]) for k in ("sha256", "stream_sha256"))
+            and type(counts) is dict and all(k and type(v) is int and v > 0 for k,v in counts.items())
+            and sum(counts.values()) == rows, "table metadata")
+
+
+def _audit_metadata(report, day, codes, mode):
+    numeric = {"start_ns", "end_exclusive_ns", "rows", "max_stock_rows", "queries",
+               "max_bytes", "max_rows"}
+    special = "source_sha256" if mode == "snapshot" else "prefix_comparisons"
+    require(type(report) is dict and
+            set(report) == numeric | {"day", "mode", "clock_by_board", "source", special}
+            and all(type(report[k]) is int and report[k] >= 0 for k in numeric)
+            and type(report["clock_by_board"]) is dict, "audit fields")
+    require(_sha(report[special]) if mode == "snapshot" else type(report[special]) is int,
+            "audit source")
+    fields = {"stocks", "empty", "rows", "missing_r", "zero_r", "outside", "nonpositive",
+              "causal", "bundled", "conflicts", "books", "two_sided", "no_depth"}
+    for c in report["clock_by_board"].values():
+        require(type(c) is dict and set(c) == fields and
+                all(type(v) is int and v >= 0 for v in c.values()), "clock fields")
+    _audit(report, day, codes, mode)
+
+
+def verify_pair(root, day, expected):
+    """核对外部签收，只返回版本凭证。行情压缩字节由各自的迭代器在消费时验证。"""
+    folder = _folder(root, day)
+    require(type(expected) is dict and _sha(expected.get("roster")), "roster pin")
+    codes, _ = prior.universe(day, folder/(day+".json"), expected["roster"])
+    identity = _expected(day, expected, len(codes))
+    summary = _signed(folder/"summary.json", expected["summary"])
+    require(set(summary) == {"identity","pre","post","request_sha256","audit_sha256","audit"}
+            and sim.fingerprint(summary["identity"]) == sim.fingerprint(identity)
+            and all(summary[k] == expected[k] for k in ("pre","post")), "summary binding")
+    # JSON 指纹区分 false 与 0，避免 Python 字典相等比较混淆类型。
+    request = _signed(folder/"request.json", summary["request_sha256"])
+    audit = _signed(folder/"audit.json", summary["audit_sha256"])
+    require(sim.fingerprint(request) == sim.fingerprint(dict(identity=identity, mode=identity["mode"])),
+            "request binding")
+    require(sim.fingerprint(audit) == sim.fingerprint(dict(identity=identity, audit=summary["audit"])),
+            "audit binding")
+    _audit_metadata(summary["audit"], day, codes, identity["mode"])
+    for kind in ("pre", "post"):
+        doc = _signed(folder/(kind+".json"), expected[kind])
+        _table_metadata(doc, kind, identity)
+        data = folder/(kind+".jsonl.gz")
+        require(not data.is_symlink() and data.is_file() and data.stat().st_size == doc["bytes"],
+                "payload size")
+    return dict(day=day, summary=expected["summary"], mode=identity["mode"],
+                producer_git=identity["git"], reader_sha256=reader_revision())
+
+
 def export_day(root, day, roster, roster_sha256, binary, mode="snapshot"):
     """Linux 单写者。完整日片重入只读，不重复发起查询。"""
     import fcntl
@@ -208,15 +305,11 @@ def export_day(root, day, roster, roster_sha256, binary, mode="snapshot"):
     codes, request = prior.universe(day, roster, roster_sha256)
     require(mode in ("snapshot", "synthetic", "post", "pre", "poison"), "mode")
     snapshot = mode == "snapshot"
-    identity = dict(experiment=NAME, day=day, prior_date=prior.PRIOR[day],
-                    mode="snapshot" if snapshot else "synthetic",
-                    research_only=True, trading_eligible=False, preopen_verified=False,
-                    factor_completion_proven=False, coverage_proven=False, suspension_verified=False,
-                    roster_assumption="previous_session_known", roster_scope=prior.SCOPE,
-                    cutoff_lag_ns=SEC, stocks=len(codes), roster_sha256=roster_sha256,
-                    binary=digest(binary), sources={n:digest(HERE/n) for n in SOURCES},
-                    git=subprocess.check_output(["git","rev-parse","HEAD"], cwd=HERE,
-                                                text=True).strip() if snapshot else None)
+    revision = subprocess.check_output(["git","rev-parse","HEAD"], cwd=HERE,
+                                       text=True).strip() if snapshot else None
+    identity = _identity(day, len(codes), mode="snapshot" if snapshot else "synthetic",
+                         roster=roster_sha256, binary=digest(binary), git=revision,
+                         sources={n:digest(HERE/n) for n in SOURCES})
     folder.mkdir(parents=True, exist_ok=True)
     require(not any(p.is_symlink() for p in folder.iterdir()), "unsafe link")
     summary = folder/"summary.json"
