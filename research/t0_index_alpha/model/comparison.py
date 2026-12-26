@@ -55,8 +55,10 @@ def _feature_rows(columns, positions):
     return selected
 
 
-def _predict(core, val, test, columns, threads):
+def _predict(core, val, test, columns, threads, meter, board):
     """共享特征、分箱与归一化目标。校准仅估计标准化预测的加性偏差。"""
+    if meter:
+        meter.mark("prepare", board=board)
     xc, xv, xt = (_feature_rows(columns, part.index.to_numpy()) for part in (core, val, test))
     med, sd = _compute_core_med_sd_f32(xc)
     for x in (xc, xv, xt):
@@ -66,8 +68,12 @@ def _predict(core, val, test, columns, threads):
         return part[TARGETS].to_numpy(dtype=float) / part.sigma_bp.to_numpy(dtype=float)[:, None]
 
     yc, yv = normalized(core), normalized(val)
+    if meter:
+        meter.mark("ridge_fit", board=board)
     ridge = fit_group_weighted_ridge_multi(xc, yc, alpha_base=40.0)
     params = _make_lgb_params(num_threads=threads, n_samples=len(core), max_bin_override=63)
+    if meter:
+        meter.mark("bin", board=board, lightgbm_threads=params["num_threads"])
     data = lgb.Dataset(xc, label=yc[:, 0], params=params, free_raw_data=False).construct()
     result, offsets = {}, {}
 
@@ -79,16 +85,35 @@ def _predict(core, val, test, columns, threads):
             raise ValueError("预测出现非有限值")
 
     for j in range(len(TARGETS)):
+        if meter:
+            meter.mark("ridge_predict", board=board, target=TARGETS[j])
         rc, rv, rt = (ridge[j].predict(x) for x in (xc, xv, xt))
         calibrated(j, "R", rv, rt)
         for arm, label in (("T", yc[:, j]), ("TR", yc[:, j] - rc)):
+            if meter:
+                meter.mark(
+                    "tree_fit",
+                    board=board,
+                    target=TARGETS[j],
+                    arm=arm,
+                    lightgbm_threads=params["num_threads"],
+                )
             data.set_label(np.ascontiguousarray(label))
             tree = lgb.train(params, data, num_boost_round=60)
+            if meter:
+                meter.mark(
+                    "tree_predict", board=board, target=TARGETS[j], arm=arm, lightgbm_threads=threads
+                )
             pv, pt = (tree.predict(x, num_threads=threads) for x in (xv, xt))
             if arm == "TR":
                 pv, pt = rv + 0.5 * pv, rt + 0.5 * pt
             calibrated(j, arm, pv, pt)
     return result, {"params": params, "offsets": offsets, "rounds": 60, "alpha": 40, "tree_weight": 0.5}
+
+
+def clock_proven(frame):
+    received, available = frame.source_received_ns, frame.feature_available_ns
+    return (received.gt(0) & received.le(available) & available.le(frame.decision_ns)).fillna(False)
 
 
 def _check_panel(frame, days, features, diagnostic):
@@ -124,8 +149,10 @@ def _check_panel(frame, days, features, diagnostic):
         not in_session.all()
         or (frame.event_id.eq("open") & t.ne(OPEN_NS)).any()
         or (frame.event_id.eq("open_093505") & t.ne(OPENING_ANCHOR_SLOT_V5_NS)).any()
-        or frame.source_received_ns.lt(0).any()
-        or (frame.source_received_ns > frame.feature_available_ns).any()
+        or (frame.source_received_ns > t).any()
+        or (
+            frame.feature_available_ns.gt(0) & (frame.source_received_ns > frame.feature_available_ns)
+        ).any()
         or (frame.feature_available_ns > t).any()
     ):
         raise ValueError("时钟越界或未来特征")
@@ -143,7 +170,7 @@ def _check_panel(frame, days, features, diagnostic):
         finite |= np.isfinite(column)
         infinite |= np.isinf(column)
     valid = (
-        (frame[CLOCK].isna().all(axis=1) if diagnostic else frame[CLOCK].notna().all(axis=1))
+        (frame[CLOCK].isna().all(axis=1) if diagnostic else clock_proven(frame))
         & np.isfinite(frame.sigma_bp)
         & frame.sigma_bp.gt(0)
         & finite
@@ -176,7 +203,7 @@ def _history(part, start, end, calendar):
     return eligible, info
 
 
-def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, diagnostic=False):
+def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, diagnostic=False, meter=None):
     """接收一折的事前行及历史已实现双目标，返回长表与分层审计。"""
     calendar = list(days)
     windows = list(folds(calendar))
@@ -209,6 +236,8 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
             test = part.loc[part.date.ge(calendar[c])]
             if test.empty:
                 continue
+            if meter:
+                meter.mark("history", board=int(board))
             core, train_meta = _history(part, calendar[a], calendar[b], calendar)
             val, val_meta = _history(part, calendar[b], calendar[c], calendar)
             live = test.loc[test.valid]
@@ -230,8 +259,10 @@ def compare_fold(days, fold_id, frame, features, *, source_sha256, threads=1, di
             }
             scores = {}
             if len(core) >= 5 and len(val) and len(live):
-                scores, model_meta = _predict(core, val, live, columns, threads)
+                scores, model_meta = _predict(core, val, live, columns, threads, meter, int(board))
                 meta.update(model_meta)
+            if meter:
+                meter.mark("predictions", board=int(board))
             audits.append(meta)
             base = test[KEY + CLOCK + ["board"]].assign(
                 test_start=calendar[c], fold=fold_id, feature_sha256=signature, source_sha256=source_sha256
@@ -288,9 +319,7 @@ def align_frozen(predictions, *, legacy=None, verified=None):
         ok = (
             np.isfinite(refs.score)
             & refs.source_sha256.astype("string").str.fullmatch("[a-f0-9]{64}")
-            & refs.source_received_ns.ge(0)
-            & refs.source_received_ns.le(refs.feature_available_ns)
-            & refs.feature_available_ns.le(refs.decision_ns)
+            & clock_proven(refs)
             & refs.mature_max.astype("string").lt(refs.test_start)
         )
         refs["status"] = np.where(ok.fillna(False), "ok", "missing_evidence")

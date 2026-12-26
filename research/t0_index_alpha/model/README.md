@@ -51,3 +51,25 @@ python -m research.t0_index_alpha.model.run_folds --mode strict --proof-dir "$pr
 `Source.panel` 按已签收的股日数预分配诊断特征，20 日波动率预热只占用代码和标签元数据。日期、时钟、成熟度及板块分组在窄表上处理，保持原始行位置作为唯一取行依据。严格模式保留事前名单左连接。
 
 `compare_fold` 沿用同一排序键、样本摘要、组加权 Ridge 和 LightGBM 分箱。按列读取原始特征，只将入选行写入各自独立的列连续 float32 矩阵。复用 `decay_curve_engine._compute_core_med_sd_f32` 与 `_standardize_matrix_inplace_f32`，统计量来自训练折。验收逐行比较事件、时钟、波动率、状态和双目标分值，另核对训练、校准样本摘要。运行身份及派生模型签名绑定所用源码。
+
+## 时钟资格与分段测量
+
+`compare_fold` 和 `align_frozen` 共用正值时钟判据。实收和可用时刻均须有整数证据，且满足 `0 < 实收 <= 可用 <= 决策`。单侧缺失或非正哨兵保留意图并标记缺证，不进入训练、校准、可用预测或冻结配对。已知未来时刻和正值倒序仍触发面板校验。签收分片的 `Source._strict` 另核对固定解锁时刻。
+
+函数复用评核：`scripts.single_day_benchmark.discover_current_cgroup` 定位当前进程的统一控制组。复用 `scripts.run_guarded` 的 `_read_optional_stat`、`_parse_cpu_stat`、`_counter_delta`，只采 CPU 计数器，缺项和回退记 null。原有 guard 与 `verify_guard_efficiency` 保留全程计量和裁决。它们没有折内调用边界，故在模型内增加可选分段记录，用 `threadpoolctl` 和 Arrow 查询实际配置，沿用本模块原子写入和摘要校验。
+
+### 同参限流对照
+
+`run_folds.main` 逐折串行运行。外层 `threadpool_limits` 覆盖折处理，内层 `compare_fold` 为独立调用设置相同预算，两层控制同一进程已有的 BLAS/OpenMP 库。Ridge 的 Gram、求解和预测可能动用 BLAS。LightGBM 分箱、训练、预测显式传入同一个线程数。二者依次调用，板块、模型和目标均无外层并行。Track A 设置 Arrow 计算池 2、I/O 池 4，日片解码和转 pandas 均用 `use_threads=False`。发布 Parquet 时可用 Arrow 池。残留工作线程自旋、不同库的池短时重叠均需实测，池上限不能直接相加推断同时活跃的线程数。
+
+调度获准后，在相同机器、提交、签收源和环境下各跑一次。沿用单重锁、16 核、100G、无交换、峰值含 tmpfs 不超过 85 GiB、`resident_linear` 及原 guard 全程计时。固定 `SIRUI_EXTRACT_WORKERS=0 SIRUI_COMPUTE_WORKERS=1 SIRUI_WORKER_INTERNAL_THREADS=16` 后加载 `scripts/server-env.sh`，设置 `OMP_WAIT_POLICY=PASSIVE`。A、B 使用全新且互异的输出目录。以下分别作为两次 guard 的子命令。
+
+```bash
+args=(--mode diagnostic --gate-days 4 --gate-end 2024-09-30 --threads 16)
+python -B -m research.t0_index_alpha.model.run_folds "${args[@]}" --output "$root/A"
+python -B -m research.t0_index_alpha.model.run_folds "${args[@]}" --output "$root/B" --phase-trace
+```
+
+- 要求无复用，核对两个 `identity.json`、事件 SHA、各板块训练和校准摘要一致。B 的 `phases/diagnostic-*.json` 以 `fingerprint(report)` 签收，`report.summary` 与该次原始摘要相同，绑定 run_id、折回执及重入状态。每次重入另写一份，仅记校验阶段。
+- `report.stages` 按调用顺序记录相邻边界的 `wall_ns`、进程 `process_cpu_ns` 和自身 cgroup v2 的 `cpu_stat` 增量，时间计数单位为微秒，周期为次数。每段开头读取已加载库上限和 Arrow 配置，LightGBM 列记录传入参数。无采样线程或等待。缺失计数、计数器回退或不可用池均以 null 表示，不能当作零。
+- 比较两次 guard 的墙钟、CPU、峰值和限流占比。门槛仍为 `cpu_throttled_seconds / max(wall_seconds, 1) <= 0.10`。按阶段汇总 B 的限流增量，与 guard 全程差额单列，进程启动、计量初始化、独立回执落盘和退出均可能落在段外。若缺计数、范围不符、对照差异大或限流仅在开启记录时出现，不作归因。若完整记录下树训练段限流为零，即否定该次限流集中于树训练的解释。即使集中，也须另有实际并发证据才可判定线程池重叠。
