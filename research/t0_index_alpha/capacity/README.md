@@ -324,3 +324,40 @@ python -B scripts/verify_guard_efficiency.py --guard-json "$OUT/guard.json" \
 ```
 
 同参重入保留 audit，另给新的 guard 和 log 路径。日摘要含来源、父摘要、缺件计数和可用时的状态摘要。summary-16.json 中 ready 必须等于 16，缺证退出码 2。工程门与同版独立审阅通过后，全期只将天数改为 308 并使用新输出目录。工作集为固定大小的签收清单、代码轴、一日材料及结转状态。按实际 guard 另核含 tmpfs 的峰值和零 swap，超过三分钟交项目守护。
+
+## 分时容量与已确认库存
+
+| 固定入口 | 实际复用和边界 |
+|---|---|
+| ledger 7127e1d0f 的 Continuous.run_day、SettlementQueue.advance、view | 由账簿在 drive 内推进至决策刻。容量只读已确认账簿与可卖证明，交叉核对 view.old，不推进时间、不接触未来回报堆。 |
+| DynamicT1RelayLedger.uncommitted_sellable_shares、_conservation_lhs_rhs | 按原股余额、待卖和买先退出预留核账。卖先备款取未平腿及待回报补差。自由现金已扣冻结，不再扣第二遍。 |
+| capacity.known_weights、compare、measure_sequence | 仅接独立签收的有效权重及完整决策批。复用同批现金竞争、整手与跨批次盘口共享。历史等权代理、模拟股数、调仓申请均不能证明可成交量。 |
+| ledger.run.digest、day_source.commit_bytes | 日终独立验签账簿订单和剩余腿，逐日按同一标价对账并原子重放。 |
+
+### 签收与调用契约
+
+`python -B -m research.t0_index_alpha.capacity.evidence --receipts "$R" --output "$OUT/evidence.json"` 只读锁定的匿名回执，R 为 t0-index-alpha-20261226 任务目录。逐项验摘要，按发布源单日请求的起止日和响应日复核，输出原机坐标、签名、原码对应检查、权重原值合计、前收差异和缺项。原机位置来自此前签收记录，未核当前可访问性。
+
+原日历含 308 个决策日。前日轴的 12 个旧事件日和 8 个 SDK 日重合 1 日。仅按日期找候选片，缺 289 日。只接受同版 SDK 单日片时缺 300 日。配额估算按八次历史计数器差额均值乘 300，含零值和延迟归集，不能用作可用额度或上限。6 月 16 日两源在共同证券上也有差异。日片无法证明日频连续覆盖。汇总中代码格式合格不能证明历史原码，前收变动也不能证明公司行动。
+
+1. 调用方逐日验签，先由 Continuous.run_day 校验开盘包和前一交易日承接。另需独立确认原码、原始单位、权重转换精确性、盘前发布实收以及持股和可卖凭证。proofs 包含 stream.PROOFS 及 opening、weight_unit、original_codes、clock、marks 的 SHA-256。opening 对应当日 opening_sha256。摘要只绑定已经验真的凭证，禁止由待测输入自签补资格。
+2. 在 drive 内，调用方处理 `queue.advance(ns)` 的全部可见回报及同刻高优先级修复、平仓和底仓订单。全市场信号冻结后、发送同刻首笔开仓前调用一次 `intraday.freeze(queue, release, (day, ns), intents, marks, proofs)`。day 为 date，ns 为北京时间午夜起纳秒。使用 capacity.Intent 和 compare 的分价标记，source_sha256 与 ledger.Intent.source_hash 一致。同账户同刻全部开仓需求合批。返回帧仅留原机。逐股 stocks 给出本批指数内申请的真实输入权重（十亿分比）、已卖、待卖、买先退出预留、双向未平、卖先备款及剩余老股。未平股数用于解释，不能再从剩余老股扣除。缺逐股可卖证明只冻结受影响的申请。
+3. 剩余股数按签收上限减累计卖出、待卖和买先预留，最低为零。停牌归零。另核期初股数等于累计卖出加仍在账老股。回补冻结包括已确认卖先腿和在途卖先补差，金额与账簿冻结总数一致。现金用可见自由余额向下取分，不计未回报卖款。申请受单笔手数和资金竞争约束，账户执行仍由 ledger 唯一负责。
+4. 收盘后按日调用 `intraday.report(day, frames, books, body, expected, output)`。frames 按决策顺序，books 为对应的逐批 Book 列表，body 为同一账户当日 Continuous 的签收正文。expected 是上游独立锁定的 ledger、frames、books 摘要，序列化口径见 pins。空交易日也提供已签收正文和空列表。单账户单场景使用独立目录，重放时逐字节比对。禁止把日终报告用于该日分配。
+5. 以开仓决策归属 11:20 前、11:20 起至午休、下午，按买先卖先分别计算需求、合规、成分、库存、资金、扫单、确认开仓、同日确认退出。各级股数乘同一决策标价计分，损失是相邻容量差额。退出缺口必须与日终同腿余股相符。缺资格或盘口证据的金额另列。全链损失加已退出金额等于需求。此前跨日腿仅在可用余额和冻结中体现，后续修复不冒充今日回转。时段峰值只描述采样时点。peak_old 只含本批有申请且签收齐全的成分，已卖、挂单、退出预留和 outstanding 未平腿覆盖整户，禁止跨时刻累加为可成交量。该报告不计算收益，也不证明全局上限。
+6. 仅支持现行主动扫单。日终的被动订单、同键替换、超额成交或账簿与盘口不一致会拒绝该日核对。退出损失衡量未退出敞口。实际成交金额、损益、费用与尾部损失由账簿独立计量。
+
+### 本机合成复验
+
+在前述 Windows 测试依赖上加入 scikit-learn。固定版账簿只作只读导入，仓库未合并时必须提供该依赖，确认 test_intraday 全部运行且无跳过。以下命令在仓库根目录运行。
+
+```powershell
+$run = "D:/DevCache/tmp/sirui/capacity-" + [guid]::NewGuid().ToString('N')
+New-Item -ItemType Directory -Path $run
+git archive --format=zip --output "$run/ledger.zip" 7127e1d0f46e95e719b8ce94ccf3b6403ef911ec -- research/t0_index_alpha/ledger
+$env:PYTHONPATH = "$PWD;$PWD/因子/algobench/src;$run/ledger.zip"
+python -B scripts/run_windows_pytest.py --log "$run/test.log" --timeout 300 -- research/t0_index_alpha/capacity -p no:cacheprovider -q --tb=short --basetemp "$run/work"
+python -B -m research.t0_index_alpha.capacity.evidence --receipts "$R" --output "$run/evidence.json"
+```
+
+预算样本为每日三个时段各 2,000 个合成申请，16 日逐日释放。仅测 freeze、report 与输出，未发送订单，不含源端生产、训练和交易回放。估算按相同批次数及行数外推，真实日内批次数、盘口量和未平腿数变化需重新实测。容量工作集随单日申请和盘口数量增长，不跨日累计。接入主控时按整条管线的实际内存模型和同版工程门验收。
