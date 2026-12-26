@@ -19,7 +19,7 @@
 
 ### Lody 派单、端到端工作树与波次唤醒
 
-1. 按本机 `~/.agents/docs/lody-workflows.md` 用 `routing.py --live` 检查时间校准配额水位（`abundant / throttle / protect`）并生成请求。修改仓库代码与上机实跑的任务一律设 `access="独立工作树"`，显式填 `worktree="D:/Staging/sirui-worktrees/<任务>"`、`compute="<wenjie|wangly>:/tmp/<任务>"` 及本项目 `projectId`，由 `gpt-6.2-sol (xhigh)` **端到端完成「编码 $\to$ 本地单测 $\to$ 服务器 3 日速度门 $\to$ 全开发期实证落盘」闭环**，严禁只交未上机验证的离线补丁。
+1. 按本机 `~/.agents/docs/lody-workflows.md` 用 `routing.py --live` 检查时间校准配额水位（`abundant / throttle / protect`）并生成请求。修改仓库代码与上机实跑的任务一律设 `access="独立工作树"`，显式填 `worktree="D:/Staging/sirui-worktrees/<任务>"`、`compute="<wenjie|wangly>:/tmp/<任务>"` 及本项目 `projectId`，由 `gpt-6.2-sol (xhigh)` **端到端完成「编码 $\to$ 本地单测 $\to$ 服务器 3 日速度门 $\to$ 全开发期实证落盘」闭环**，严禁只交未上机验证的离线补丁。工兵会话与工作树解耦，按独立验收波次闭环轮换（挂载同一 `D:/Staging/sirui-worktrees/<任务>`，通过 Git HEAD、扁平状态卡与死路清单接力）；仅同闭环热修在有效软水位内续派原会话，并使用薄红线头与 `wave_spec.json@sha256` 指针代替跨轮重复粘贴长规约。工具输出默认安静紧凑摘要（全量落盘按需读行窗）；压缩后先重读规格与 `git status`，超范围或连修 2 次未果写 `checkpoint.json`（含实测探针、复现命令与 diff）主动停机交棒。
 2. 只读探针使用核实过的原目录或独立聊天目录。修改代码并行时各分支严格隔离工作树与服务器临时目录，合入 `main` 与推送串行进行。
 3. 无人值守持续推进（`continuity.py`）一律采用**波次聚合唤醒（`wavePending`）+ 里程碑异构审计（`discovery.mode="milestone"`，`audit.model="gemini-4-carbon"`）+ 主控满 8–10 轮自动交接保鲜**，杜绝双 Astra 逐单盖章与无变化定时轮询；所有自动唤醒轮次排除出 Nowledge Mem 实时自动采集热路径。
 
