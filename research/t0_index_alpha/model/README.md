@@ -426,3 +426,52 @@ python -B -m research.t0_index_alpha.model.range_limits verify --admit-sha "$GAT
 ```
 
 summary 按日、臂和七分层列示。request_fen 按事前买限价乘申请股数，reserved_1e7 含买费。fees_1e7 仅计已回放成交股，matched_yuan 含部分平仓按实卖股数分摊的含费成本，matched_tick_yuan 对已配对股数每腿额外一分。pending_cost_yuan 只含开仓成本，未平估值、信号就绪、真实可卖库存和原始委托均保留未知。全日条件回放不代表整户收益。
+
+## 四个独立交易日的冻结回报导入
+
+`sealed_import` 只在原机用 W27 的原始签收文件做条件账。复用
+`prior_limits.parents` 核 W24 金额、W25 旧页及日键，`shards.date_bounds` 核日片页尾，
+`frozen_rank.seal` 原子落盘。W26 的事前页和 W27 范围页分别验摘要，禁止重新生成成交。
+`build` 依次调用 `entry`、`response`、`exit_plan`、`response`、`terminal`，
+用整数和分数独立检查限价、费用和部分平仓成本。四天同时驻留，工程门和导出均用
+1 个进程、1 个计算线程、resident_linear、4/4 天、全部 209 股日和 381 份申请。
+
+在已核准的独立目录和同版 guard 环境中，首次运行前以排他方式把
+`sealed_import.registration()` 的 JSON 保存为 `ROOT/registration.json`，登记代码、样本与依赖版本。
+本机单测需要仓库中已签收的 join 和 ledger 提交对象。以下是原机 guard 子命令，
+各步使用独立的守护记录。
+
+```bash
+module=research.t0_index_alpha.model.sealed_import
+python -B -m "$module" gate
+# gate.guard.json 经 scripts/verify_guard_efficiency.py 核验生成 gate.efficiency.json
+python -B -m "$module" gate
+python -B -m "$module" export --admit-sha "$gate_sha256"
+python -B -m "$module" verify --admit-sha "$gate_sha256"
+```
+
+`gate_sha256` 取首次签收的 gate.json 文件摘要。重入只补未落盘阶段，已有文件必须完全相同。
+`verify` 不补缺文件。证据清单在 daily/manifest.json，调用
+`sealed_import.read_phase(绝对路径daily, 已签清单SHA256, 日期, 臂, 阶段)` 时仅打开清单与该文件。
+臂 T、D、B 分别对应 T_relative_bp、D4b、B0，日内按交易所、代码、臂和日期绑定，阶段附前一文件摘要。
+按以下顺序消费，禁止将后续报告放进事前构造器。
+
+| 阶段 | 字段含义 |
+|---|---|
+| roster | 冻结的前日正权重、分组、名义元额。可卖老股和信号就绪未知 |
+| entry_plan | 事前卖一、整手买入股数、含费预留、Intent 参数。缺价或零手保留行 |
+| entry_report | 原决策后盘口的模拟结果，保留未开与缺证 |
+| exit_plan | 仅在开仓确认后按整手和退出决策前买一生成卖出申请 |
+| exit_report | 模拟卖出量、费用、限价及可见深度损失 |
+| terminal | 按已平股数分摊成本，余股按原因拆分，未复权收盘和清算费用各自留空 |
+
+时间为中国本地午夜起纳秒，盘口 e/r 为事件和实收，ack_ns 为实收加 50 毫秒的模拟确认。
+限价和成交金额后缀 fen 表示分，数量为股，1e7 表示千万分之一元，账簿接口价格为元。
+买卖费率为 0.00009 和 0.00059。价差正数表示不利，买侧为后减前，卖侧为前减后。
+报告的 report_fields 仅供诊断，fill_ns 无独立证据。禁止把模拟确认写成成交时间，
+或把事前报价的实收填作模型可用时间。正式账簿应拒绝缺证输入。
+
+每日每臂从独立 300 万元现金出发，已平净额减余股含费成本等于已知现金变动。
+打平所需总市值为买款含费减卖款扣费，仅适用于已知现金流。daily 下各日 missing.json
+保存去重后的待估值键，需要同日、同市场、有版本签名及计量单位的人民币未复权收盘。
+不连接非连续交易日，不构造实际账户或指数增量。
