@@ -559,3 +559,53 @@ W29 切片只含净额和本金，可还原双端费及扣价差后毛额。板�
 独立弃单只比较绝对分大于估计成本的原席位，保留原金额。相对分无绝对截距，不作弃单。
 `orders` 为逐键本金元，`equal_rank/equal_skip` 顺序为原覆盖、对照，空配对留未知。
 所有逐键输出只留原机。旧臂仅做历史对照。无真实成交、库存或账户资格。
+
+### W31 前一交易日成本对照与配平拆解
+
+本机沿用 W30 环境。下列入口只读六份主控验签及所指脱敏回执，重复执行比对原字节。
+
+```powershell
+foreach ($p in 'register','gate','run','verify') {
+    python -B -m research.t0_index_alpha.model.lag_run $p
+    if ($LASTEXITCODE -ne 0) { break }
+}
+```
+
+模块 `.local/w31/` 下 registration.json 锁定实载版本、日历、预算、试验与读者，
+gate.json 为同参合成检查。model-w31-receipt.json 含日期可配对表、三臂逐日原名单
+向量及配平变化、单日切片可还原的双侧费用。向量依次为中价差、入场价差、退出价差、
+买费、卖费、净额，单位元。成本列正值表示扣减，差分允许负数。
+
+原机阶段须另获机位，独立检出同一提交，使用 W29 环境及项目单锁 guard。
+只需在独立目录放置本机脱敏 bundle.json，按主控验签的 bundle_sha256 传参。
+在 guard 内执行以下模块命令，环境变量 ROOT 为获准的全新绝对目录，
+PIN 为验签摘要，GATE 为两次 gate 一致的输出 SHA256。四日门与全段均为单进程单线程，
+按日读取全部行，不设抽样上限。先核资源、耗时、重入和准入条件，长任务另审并托管监听。
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 ARROW_NUM_THREADS=1
+mod=research.t0_index_alpha.model.lag_host
+python -B -m "$mod" gate --root "$ROOT" --bundle-sha "$PIN"
+python -B -m "$mod" gate --root "$ROOT" --bundle-sha "$PIN"
+python -B -m "$mod" full --root "$ROOT" --bundle-sha "$PIN" --admit-sha "$GATE"
+python -B -m "$mod" verify --root "$ROOT" --bundle-sha "$PIN" --admit-sha "$GATE"
+```
+
+- W29 的 output/lock.json、plans 和 days 依签收哈希逐日读取。原始前 2% 名单在补仓中保持原配置。
+  设原本金 P、补满本金 Q，按整日两板共用比例 P/Q。原名单变化是原向量乘 (P/Q−1)，
+  新增贡献是前后向量之差乘 P/Q。直接使用日文件的六项，逐日对账原配平净差与 W24，
+  再核 W30 两板、整段和前后期均值。仅留存总价差无法唯一还原两端分项。
+- 六个新臂沿用原生和共同池、255 万及 300 万预算。研究轨按完整日历严格取前一交易日，
+  W19 当日诊断分减前日同股 W23 窗口双端价差与双端费用之和，单位 bp。
+  剔除的是前日无效或 no_long 的成本观测，原席位缺证保留空位。局部代填仍未知。
+  W30 共用分配核按板保留已覆盖名额，毛分与净分缩至当日较小本金。
+  当日结果仅在意图落盘后核价。未配对或缺报价留空，整户盈亏未知。
+- W19 严格路径要求特征在 09:35:05 解锁，W29 消费的是实收及预测完成均为空的诊断分。
+  独立时钟检查允许实收和解锁均不晚于特征完成，随后依次预测、排序、决策，
+  成本就绪不得晚于排序。时间均为决策日午夜起纳秒，前日已就绪可记 0。
+  真正同刻符合非严格顺序，但无法证明零耗时。若需要非零余量，须另锁较晚决策并重取
+  相应后续成交证据。原标尺保持不变。
+- host/intent 保留原机逐键意图，host/day 存每日拆解与核价，host/full.json 为脱敏摘要及文件索引。
+  `lag_host.read_orders(root, full_sha256, day)` 只读校验后意图，返回配对毛分及净分名义本金元、
+  缺席、挤出与新增，未覆盖日为空。逐键材料留在原机。续跑 full 复用完成的日断点，
+  verify 仅读冻结件。摘要冲突停止，缺同日分数或前日报价只限制对应日的成本排序。

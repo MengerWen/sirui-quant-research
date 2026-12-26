@@ -94,7 +94,23 @@ def controls(plan, scope, arm, budget, method, scores, evidence):
         and scores.get("causal_pool") is True
     ):
         return {"status": "unproven", "gross": gross, "orders": None}
-    alpha = scores["values"]
+    return ranked_orders(
+        plan,
+        scope,
+        arm,
+        budget,
+        method,
+        scores["values"],
+        lambda c: proxy_bp(evidence["quotes"].get(c), day, c),
+    )
+
+
+def ranked_orders(plan, scope, arm, budget, method, alpha, cost_for):
+    """Pure allocation kernel. Callers own the separate timing and evidence checks."""
+    day = plan["date"]
+    cap = plan["cap"]
+    book = plan["arms"][scope + "/" + arm]
+    gross = book["budgets"][str(budget)][method]["money"]
     cost, selected, holes, by_board = {}, [], [], {}
     for board in inv.f.BOARDS:
         pool = book["boards"][board]["pool"]
@@ -114,7 +130,8 @@ def controls(plan, scope, arm, budget, method, scores, evidence):
             "positive prefix",
         )
         for c in live:
-            cost[c] = proxy_bp(evidence["quotes"].get(c), day, c)
+            cost[c] = cost_for(c)
+            require(cost[c] is None or math.isfinite(cost[c]), "invalid cost")
         # Reserve unproven original slots. Never replace them with the next name.
         missing = [c for c in head if cost[c] is None]
         known = [c for c in live if cost[c] is not None]
