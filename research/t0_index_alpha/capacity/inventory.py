@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
+from math import ulp
 from pathlib import Path
 
 from . import _board, _digest, _integer, _lot
@@ -39,6 +40,18 @@ def _number(value):
     return n if n.is_finite() else None
 
 
+def _tick(px):
+    # 仅容忍报价转成浮点数再转文本的尾差，不对实际的分以下报价取整。
+    if px is None or px <= 0:
+        return None
+    fen = px * 100
+    nearest = fen.to_integral_value()
+    bound = min(Decimal("1e-8"), Decimal.from_float(ulp(float(px))) * 200)
+    if nearest <= 0 or abs(fen - nearest) > bound:
+        return None
+    return int(nearest)
+
+
 def position(stock, target, bar):
     market, code = stock
     _integer(target)
@@ -53,6 +66,7 @@ def position(stock, target, bar):
         "amount_fen": 0,
         "residual_fen": target,
         "close_raw": None,
+        "tick_adjusted": False,
     }
     if bar is None:
         row["status"] = "missing_bar"
@@ -62,20 +76,18 @@ def position(stock, target, bar):
         return row
     row["close_raw"] = bar["close"]
     px, vol, turn = (_number(bar.get(k)) for k in ("close", "volume", "total_turnover"))
+    price = _tick(px)
     if vol == 0:
         row["status"] = "zero_volume"
     elif px is None or px <= 0:
         row["status"] = "missing_close"
     elif vol is None or vol < 0 or turn is None or turn <= 0:
         row["status"] = "missing_activity"
-    elif (
-        px * 100 != (px * 100).to_integral_value()
-        or not px * vol / 2 <= turn <= 2 * px * vol
-    ):
+    elif price is None or not px * vol / 2 <= turn <= 2 * px * vol:
         # 成交均价仅核对价格数量级，不能替代收盘价。
         row["status"] = "unit_ambiguous"
     else:
-        price = int(px * 100)
+        row["tick_adjusted"] = px * 100 != price
         shares = _lot(stock, target // price)
         cost = shares * price
         row.update(
@@ -146,6 +158,7 @@ def simulate_snapshot(decision, prior_root, target_digest, read_market):
             - statuses["missing_bar"],
             "priced": sum(row["price_fen"] is not None for row in rows),
             "status": dict(statuses),
+            "tick_adjusted": sum(row["tick_adjusted"] for row in rows),
             "target_fen": sum(row["target_fen"] for row in rows),
             "stock_fen": sum(row["amount_fen"] for row in rows),
             "residual_fen": sum(row["residual_fen"] for row in rows),
@@ -211,6 +224,7 @@ def load_inventory(root, decision, expected_sha256, *, initialize=False):
             or amount + _integer(row["residual_fen"]) != target
             or shares
             != (_lot(key, target // _integer(price, 1)) if price is not None else 0)
+            or (price is not None and _tick(_number(row["close_raw"])) != price)
             or amount != shares * (price or 0)
         ):
             raise ValueError("库存明细错误")

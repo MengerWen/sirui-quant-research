@@ -58,6 +58,7 @@ def test_limit_lots(symbol, shares, expected):
         (price("600001.XSHE"), "identity_mismatch"),
         (price("600001.XSHG", close=None), "missing_close"),
         (price("600001.XSHG", volume="0"), "zero_volume"),
+        (price("600001.XSHG", close="10.000000000001"), "unit_ambiguous"),
         (price("600001.XSHG", close="10.001"), "unit_ambiguous"),
         (price("600001.XSHG", close="1000"), "unit_ambiguous"),
     ],
@@ -65,6 +66,13 @@ def test_limit_lots(symbol, shares, expected):
 def test_invalid_prices_never_create_inventory(bar, reason):
     r = inv.position(("XSHG", "600001"), 100000, bar)
     assert r["status"] == reason and r["shares"] == 0 and r["residual_fen"] == 100000
+
+
+@pytest.mark.parametrize("raw", ["9.999999999999998", "10.000000000000002"])
+def test_binary64_tick_preserves_raw_and_lot(raw):
+    row = inv.position(("XSHG", "600001"), 100000, price("600001.XSHG", close=raw))
+    assert row["close_raw"] == raw and row["price_fen"] == 1000
+    assert row["shares"] == 100 and row["residual_fen"] == 0 and row["tick_adjusted"]
 
 
 def test_same_code_other_market_and_later_poison(tmp_path):
