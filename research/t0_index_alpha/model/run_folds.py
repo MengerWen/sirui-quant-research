@@ -70,10 +70,12 @@ def _events(source, fold_id, dates, threads, run_id, meter):
     )
     events["fold"] = f"f{fold_id}"
     events["mode"] = "diagnostic" if source.diagnostic else "strict"
-    if source.diagnostic:
-        events["diagnostic_score_bp"] = events.score_bp
-        events["score_bp"] = np.nan
-    events["usable"] = events.status.eq("ok") & events.score_bp.notna()
+    # 两种离线来源都没有逐模型的历史预测完成回执。保留分值供诊断。
+    events["prediction_completed_ns"] = pd.Series(pd.NA, index=events.index, dtype="Int64")
+    events.loc[events.status.eq("ok"), "status"] = "diagnostic"
+    events["diagnostic_score_bp"] = events.score_bp
+    events["score_bp"] = np.nan
+    events["usable"] = False
     summaries = []
     for item in audit:
         board = item["board"]

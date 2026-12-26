@@ -185,7 +185,11 @@ def test_signed_gate(tmp_path, monkeypatch):
     ]
     run_folds.main(strict)
     ok = pd.read_parquet(tmp_path / "run" / "strict" / "f0.parquet")
-    assert len(ok) == len(data) and ok.score_bp.notna().all()
+    assert len(ok) == len(data)
+    # 实收和特征解锁不能替代逐模型预测完成证据。
+    assert not ok.usable.any()
+    assert ok.prediction_completed_ns.isna().all() and ok.status.eq("diagnostic").all()
+    assert ok.score_bp.isna().all() and ok.diagnostic_score_bp.notna().all()
     assert ok.train_mature_date.max() == store.days[86]
     assert ok.calibration_mature_date.max() == store.days[116]
     assert ok.train_mature_ns.eq(39600 * NS + 1).all()
@@ -301,3 +305,23 @@ def test_trace_matches_uninstrumented(tmp_path, monkeypatch):
         assert run_folds.main(traced)["folds"][0]["reused"]
         (resume,) = set((measured / "phases").glob(mode + "-*.json")) - {receipt}
         assert "tree_fit" not in resume.read_text()
+
+
+def test_maturity_footer_precedes_signed_body(tmp_path, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    day = "2024-07-01"
+    path = tmp_path / "labels" / f"{day}.parquet"
+    path.parent.mkdir()
+    pd.DataFrame({"date": [day], "code": ["000001"], "mature_date": ["2025-10-01"]}).to_parquet(
+        path, index=False
+    )
+    source = SimpleNamespace(
+        days=[day],
+        proof_dir=tmp_path,
+        proof={day: {"mature_max": day, "labels_sha256": digest(path.read_bytes())}},
+    )
+    monkeypatch.setattr(Path, "read_bytes", lambda *a: pytest.fail("标签越界时不得整读"))
+    with pytest.raises(ValueError, match="越界"):
+        shards.Source._proof(source, day, "labels", ["mature_date"])

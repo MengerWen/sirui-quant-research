@@ -208,3 +208,49 @@ python -B -m "$mod" --out "$out" --verify "$result_sha"
 复核测试需要本机 Git 对象 305adb265 和 base@9e8a3b99e 的导入路径。通过 scripts/run_windows_pytest.py 运行 test_factor_check.py。合成依赖为原函数固定的 17 个清单位置提供五个月数据和 12 个空表，不访问真实表。输入无穷值拒读，缺失值按原算法处理。stock_days_positive_check 记录当日原生产端正值条件，最终资格另按有限正值过滤。
 
 run_cashfive_server.sh 钉住的 d4b.scores 整体散列不能单独证明四日有效掩码。须追加绑定旧母件的逐日 XSHE/morning 有序键、有限分数掩码、分值摘要和对照轴，另列日片外键、换码及缺分交集。不接受按位置拼接或用库存补分。
+
+## 308 日折外预测预检与按日恢复
+
+仅覆盖深市早盘买先。先验签同机材料，按日登记覆盖，保留原分数单位、日期和身份。这里不做选股、换码、收益计算或账户结算。日历独立于成交。没有有效分数的日子保留，缺一天文件即停。交易数在本模块为 null，账簿须按这份日历左接已签收的成交记录，单独确认零成交日。
+
+| 复用位置 | 决定与边界 |
+| --- | --- |
+| `comparison.folds/_history`、`shards.Source.panel/_strict` | 425 日，87 日训练、30 日校准、22 日预测，14 次滚动。训练和校准分别剔除成熟日到达下一段的标签。签收的时钟日片、标签日片先验日期行组，标签另核成熟日期行组。 |
+| `run_folds._events/_fold` | 沿用六组原预测和折断点。strict 仅表示输入按严格契约验过。两种输入均未记录逐模型历史预测完成时刻，输出统一保留 diagnostic_score_bp，prediction_completed_ns 和 score_bp 为空，usable 为假。模型内部拟合成功不产生交易资格。 |
+| `scores.cache/archive`、`cached.predictions`、`base.sources.Reader` 的历史签收 | 复用 W9 投影结构、原 B0/D4b 签名、308 日历摘要及 W6 折回执。前两个模块限固定四日。新增 `oof._legacy/_events` 只接同机签收文件，逐折核验事件、模型签名和成熟上界，不调用训练或取数。原归档的 09:35 标记不能移作 09:35:05 就绪证明。 |
+| `dev_catalog`、`shards.date_bounds`、`algobench.ml.artifacts.atomic_write_bytes` | 先查路径、行组日期再核原件 SHA，Parquet 下推请求日。先落原分数与事件，再原子发布按日回执。重入核日片 SHA 和签收身份，完整日不再解码原预测，未签收日可重建。 |
+
+### 原机复验
+
+仅在获租原机的锁定检出内执行。按项目规约确认单重锁、容量和 16 核 100G 零交换，峰值含 tmpfs 不超过 85 GiB。先独立验签 `$calendar` 所指的原 344 collection.json 和输入清单。下列 Bash 命令中 `$run` 为全新独立目录，`$source` 为同机原归档目录，含 validation.json 及两份 morning Parquet。优先使用已有全期投影时，把 `--archive "$source"` 整对替换为 `--cache "$projection" --cache-sha256 "$seal"`。两阶段使用相同来源类型。W9 projection 只有四日，不能充作全期清单。
+
+```bash
+export SIRUI_EXTRACT_WORKERS=0 SIRUI_COMPUTE_WORKERS=1 SIRUI_WORKER_INTERNAL_THREADS=16
+source scripts/server-env.sh
+export OMP_WAIT_POLICY=PASSIVE
+guard=(python scripts/run_guarded.py --cpu-quota 1600% --memory-max 100G --memory-swap-max 0)
+adapter=(python -m research.t0_index_alpha.model.oof --calendar "$calendar" --archive "$source")
+"${guard[@]}" --name model-days-gate --manifest-out "$run/days-gate.guard.json" -- "${adapter[@]}" --fold-root "$gate_folds" --summary-sha256 "$gate_sha" --gate-end 2024-09-30 --output "$run/days-gate"
+```
+
+`$gate_folds` 指向含 identity.json、summary.json 和折文件的模式目录，`$gate_sha` 为独立签收的 summary.json SHA256。允许完整 308 日或恰好覆盖工程门的原折。若只验 B0、D4b，去掉两个折输入参数，回执明确 has_new_predictions=false。全期须先过同参工程门和独立审阅。以下全期命令重入时复用同一输出目录，guard 回执用不同的 `$attempt`。
+
+```bash
+"${guard[@]}" --name model-days-full --manifest-out "$run/days-$attempt.guard.json" -- "${adapter[@]}" --fold-root "$full_folds" --summary-sha256 "$full_sha" --full --output "$run/days-full"
+```
+
+输出中 `legacy/YYYY-MM-DD.json` 和可选的 `events/YYYY-MM-DD.parquet` 为机内原始分数和事件。根目录的同日 JSON 仅有计数、缺证标记和摘要，summary.json 登记全体日回执。只保留原始键，旧分数缺失不填零，按日身份和事前资格仍需下游独立名册证明。
+
+### 缺少完整新预测时的计算预算
+
+仅经主控确认原预测无法复用并另行调度时，按下列命令做计算门。完整预测将两个 gate 参数换成 `--full`，更换 guard 名称、回执和输出根目录。重入沿用原折目录。不得拼接四日预测代替完整折。
+
+```bash
+"${guard[@]}" --name model-fit-gate --manifest-out "$run/fit-gate.guard.json" -- python -m research.t0_index_alpha.model.run_folds --mode diagnostic --gate-days 4 --gate-end 2024-09-30 --threads 16 --output "$run/fit-gate"
+python scripts/verify_guard_efficiency.py --guard-json "$run/fit-gate.guard.json" --workers 1 --threads-per-worker 16 --memory-scaling resident_linear --gate-memory-units 389683 --full-memory-units 398555 --projected-full-wall-seconds "$fit_seconds" --has-stage-checkpoint --watch-max-hours "$watch_hours" --out-json "$run/fit-efficiency.json"
+python scripts/verify_guard_efficiency.py --guard-json "$run/days-gate.guard.json" --workers 1 --threads-per-worker 16 --memory-scaling resident_linear --gate-memory-units 4 --full-memory-units 308 --projected-full-wall-seconds "$days_seconds" --has-stage-checkpoint --watch-max-hours "$watch_hours" --out-json "$run/days-efficiency.json"
+```
+
+两个入口分别测量。拟合门使用锁定 344 列、单折不限行、历史 117 日。W6 脱敏回执记录门内 389683 行，最大折 398555 行，须先复核行数。拟合墙钟按一次启动、加载乘 (139+13×159)/157、逐折拟合乘面板与训练行数比的较大值后累加、发布按 879254/11339 比例计算。W6 两次旧版外推 321.68 和 318.32 秒，仅供排期。按日入口独立计时，保守按 308/4 倍外推墙钟和常驻内存，另核最大折行数及落盘空间。用当次实测填入 fit_seconds、days_seconds。超过三分钟交项目监听，watch_hours 至少为外推小时的两倍。合成测试和旧版结果均不能签发新版本准入。
+
+目前还需独立的逐源实收与特征可用证据、逐模型预测完成时间、原 B0/D4b 训练及校准成熟上界、完整历史有效掩码和同日股票身份，以及严格目标的决策后成交与成熟凭证。已知 344 的解锁时点等于决策时点，不能据此假定推断耗时为零。

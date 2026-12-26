@@ -8,11 +8,13 @@ from pathlib import Path, PurePosixPath
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 from research.t0_eval_fixture.dev_catalog import (
     DEV_MAX_DATE,
     DEV_MIN_DATE,
     DevSealedCatalog,
+    assert_path_within_cutoff,
     validate_iso_date,
 )
 from research.t0_modular.contracts import OPENING_ANCHOR_SLOT_V5_NS as DECISION
@@ -44,6 +46,24 @@ def require(ok, message):
 def checked(raw, pin):
     require(sha256(raw).hexdigest() == pin, "签收摘要不符")
     return raw
+
+
+def date_bounds(pf, name, low, high, *, nullable=False):
+    """签收文件在读取正文前逐行组验证交易日或标签成熟区间。"""
+    pos = pf.schema_arrow.get_field_index(name)
+    require(pos >= 0, "日期列缺失或重复")
+    for i in range(pf.num_row_groups):
+        group = pf.metadata.row_group(i)
+        stats = group.column(pos).statistics
+        require(
+            stats is not None
+            and (nullable or stats.null_count == 0)
+            and (
+                stats.null_count == group.num_rows
+                or (stats.has_min_max and low <= stats.min <= stats.max <= high)
+            ),
+            "日期或标签成熟日越界",
+        )
 
 
 def _day_table(data, day, fields):
@@ -164,6 +184,11 @@ class Source:
             require(day <= validate_iso_date(rec["mature_max"]) <= DEV_MAX_DATE, "标签分片越界")
         path = self.proof_dir / kind / (day + ".parquet")
         require(path.resolve() == self.proof_dir.resolve() / kind / (day + ".parquet"), "凭证路径越界")
+        assert_path_within_cutoff(path)
+        with pq.ParquetFile(path) as pf:
+            date_bounds(pf, "date", day, day)
+            if kind == "labels":
+                date_bounds(pf, "mature_date", day, rec["mature_max"], nullable=True)
         table = _day_table(checked(path.read_bytes(), rec[kind + "_sha256"]), day, fields)
         for col in CLOCK + ["decision_ns"] if kind == "clock" else LABEL_CLOCK:
             require(pd.api.types.is_integer_dtype(table[col]), "凭证时钟须为整数")
