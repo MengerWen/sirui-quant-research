@@ -24,6 +24,7 @@ from .r6_shock import MARKETS, check
 ROOT = Path("/tmp/wenjie-t0ia-factor-w15")
 OUT = ROOT / "outputs"
 PRODUCER = "15bdae1729e7143a29bcc5bd1da2a320aa09467f"
+PUBLICATION = {"XSHE": PRODUCER, "XSHG": "4128698f0aa3bab93f0981f58d7d8c852e2762eb"}
 GATE = (0, 34, 69, 103)
 CONTROL = {
     "wave_spec": "d3d4ef5ff5d241420b4d50ca8ca1c59c0af75dc5996a1bd229aef04ff1aa441d",
@@ -153,10 +154,23 @@ def catalog(read, days, calendar):
     contract = {}
     for m in MARKETS:
         ref = meta["ledger_refs"][m]
+        archive = Path("/tmp/wenjie-t0fp-w4-p1-data/route1_full")
+        export = read(
+            archive / "export" / f"{m.lower()}_snap_v4_ledger.json", ref["reference"]
+        )
+        check(
+            str(archive) == meta["receipt_root"]
+            and export["max_date"] == "2025-09-30"
+            and export["market"] == m
+            and export["date_count"] == 425
+            and all(export[k] == v for k, v in ref.items() if k != "reference"),
+            "export",
+        )
         ledger = read(root / f"{m}_ledger.json", ref["ledger_sha256"])
         prefix = source.PREFIX[m][0]
         check(
-            ledger["git_sha"] == ref["git_revision"] == PRODUCER
+            ledger["git_sha"] == PUBLICATION[m]
+            and ref["git_revision"] == PRODUCER
             and ledger["sealed"]
             and ledger["prefix"] == ref["prefix"] == prefix
             and ledger["bucket"] == "wenjie"
@@ -178,6 +192,22 @@ def catalog(read, days, calendar):
             proof = daily[m][d]
             cache = read(root / "footers" / f"{m}_{d}.json", proof["cache_sha256"])
             tags = cache["tags"]
+            receipt = read(
+                archive / f"{m.lower()}_snap_v4_day_receipts" / f"{d}.json",
+                proof["receipt_sha256"],
+            )
+            check(
+                receipt["date"] == d
+                and receipt["market"] == m
+                and receipt["identity"] == ref["identity"]
+                and receipt["parquet_sha256"] == proof["parquet_sha256"]
+                and receipt["panel_rows"] == cache["rows"]
+                and receipt["input_sha256"] == tags["t0fp_input_sha256"]
+                and receipt["binary_sha256"] == proof["binary"]
+                and receipt["parquet_bytes"] == cache["key"]["bytes"]
+                and receipt["column_count"] == 112,
+                "day receipt",
+            )
             check(
                 cache["day"] == tags["t0fp_date"] == d
                 and cache["market"] == tags["t0fp_market"] == m
@@ -380,6 +410,7 @@ def stage(mode, gate_sha=None, previous_sha=None):
         "prior": {d: by_day[d][0] for d in days},
         "ranges": stress.weights.RANGES,
         "producer": PRODUCER,
+        "publication": PUBLICATION,
         "sources": prev.PINS,
         "contracts": run.digest([objects[d, m] for d in days for m in MARKETS]),
     }
