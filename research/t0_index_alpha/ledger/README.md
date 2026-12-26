@@ -165,3 +165,26 @@ test_signed_stream_budget 复用 capacity.test_stream 的 16 日合成文件、5
 
 
 使用上面的本机命令可复算 `tests/test_lifecycle.py`。在同一临时目录下，`test_capped_base0/cap.json` 逐笔列出目标缺口、单笔可发量、成交确认与后续缺口。纵向测试 `test_three_rounds0/rounds.json` 记录三轮同股双向交叉、午休、隔夜回补及重入摘要。数量为股，金额为元，时间为当日纳秒。确认前挂单的股数和资金已冻结，下一笔还须满足手数、价格、方向占用和资金约束。
+
+### 期末估值与跨日修复
+
+复算范围和函数级复用
+
+- `terminal_gate` 只读 successor21 的 ledger 前检和三份签收件指向的固定原件。模型 38373969e 的 prior_limits 按成交股数分摊买费。复核 2024-12-16、17、20、25 的 8/209 键，三臂交叠，按日和七个分组分别加总。未平成本沿用签收值，缺逐股原件时只核聚合恒等式。日期之间不递推。
+- 复用 join d2d45dc43 的 2024-07-01 至 03 三户合成日结、ledger 605595283 与 capacity 55b8ce273。`Continuous.run_day` 和 `SettlementQueue` 负责结算，`account.finish` 已计实际成交费用、外流、冻结与持仓，读回时禁止重记。按 `run.digest` 核断点，`run.publish` 落脱敏回执。
+- `terminal.mark_day` 以原始开仓剩余含费成本（卖先取负的净回款）为带符号成本。已实现净额等于当日 T 现金净变动加成本变化。期末净浮盈等于买先市值减卖先回补负债再减带符号成本。当日 T 损益等于已实现加净浮盈变化。独立列示涨停含费备款，持股估值已经反映卖出，禁止再扣负债。
+- `terminal.compare_accounts` 复用 reference._returns 和 _difference，在同日同指数、同口径账户计算新减关、新减 D4b、新减 B0。固定本金 1 亿，按各户前收收益率另列产品相对指数。缺账户、日期、公司行动证据或估值时保留空值，不用样本收益选优。
+
+在上面的 PowerShell 环境运行以下命令，输出使用新文件名。
+
+```powershell
+$a='E:/MG/_TaskRuntime/sirui/active/t0-index-alpha-20261226'
+& $py -X utf8 -m research.t0_index_alpha.ledger.terminal_gate --task $a --output "$o/w8.json"
+```
+
+
+联调入口 `terminal.mark_day(date, checkpoint, pin, evidence, previous=previous)` 接收 ISO 交易日、原始 Continuous 日结 JSON、独立签收的日结 body 摘要和时点一致的证据。证据包含 date、arm、scope、predecessor、close、actions 和 limit_up。scope 由调用方绑定同一底仓、指数、证据层级及执行版本。predecessor 首日为 null，后续为前交易日和该户前日摘要的二元列表。previous 用上一日已核签的返回值。价格、公司行动、涨停价均按证券代码映射，收盘价需覆盖当日交易和未平证券。
+
+本版仅对有明确 none 证据的公司行动日做归因。缺价或行动未核实返回 null，补证后从缺口日起按原日历依次重放。若账簿本身缺价，须先生成完整日结。错日、验签不符或守恒冲突报错。已实现和未平变化之和只反映 T 交易归因，整户差额含调仓挤占等影响。
+
+`terminal.compare_accounts(date, accounts, index=index)` 接收按 T、C、D、B 分开的当日返回值和可选的同日指数记录（date、name 为 CSI2000、bp）。缺哪个账户只影响关联项。联调合成 baseline 单列，不充当 D4b 或 B0。W26 的四日汇总缺逐股映射和可验证的连续账户，不可直接作为此入口的日结。
