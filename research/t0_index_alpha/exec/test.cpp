@@ -177,7 +177,7 @@ void regressions() {
     check(!front.shares && !back.shares, "cross-frame FIFO");
     auto fresh = book(d+2,d+latency,1010);
     Tape bundled({fresh,b},{},false);
-    check(Account(bundled).execute(q).price==1010, "latest event");
+    check(bundled.books[0].e==fresh.e && Account(bundled).execute(q).reason=="same_r", "latest event and strict arrival");
     Tape conflict({fresh,b,book(d+2,d+latency,1020)},{},false);
     check(!Account(conflict).execute(q).shares, "ambiguous frame");
     b.total_qty[0] = 201*scale;

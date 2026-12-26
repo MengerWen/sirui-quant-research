@@ -8,13 +8,13 @@ inline constexpr View experiment = "receipt_flow_assumed_1s_v1";
 
 inline Witness signal(const Tape& tape,I d) {
     const I cutoff=d-sec;
-    auto w=witness(tape,cutoff);
+    auto w=witness(tape,cutoff,true);
     if (!end_of_session(d) || end_of_session(d)!=end_of_session(cutoff)) w.reason="session";
     if (!w.valid_window()) return w;
     const auto end=after_receipt(tape,cutoff);
     const auto first=end-w.frames;
     for (auto it=first;it!=end;++it) {
-        if (tape.raw.at(it-tape.books.begin()).count!=1) { w.reason="same_r"; break; }
+        if (tape.raw.at(it-tape.books.begin()).causal!=1) { w.reason="same_r"; break; }
         if (it->volume%scale || it->turnover%10000 || (!it->volume)!=(!it->turnover)) {
             w.reason="counter_units";
             break;
@@ -38,9 +38,10 @@ struct Book {
 };
 
 inline Book candidate(const Tape& tape,I d) {
-    const auto k=tape.first(d);
-    if (k==tape.books.size()) return {};
-    return {tape.books[k],tape.raw[k].count!=1};
+    const auto* batch=tape.arrival(d);
+    if (!batch) return {};
+    if (batch->status(d)!="ok") return {{},batch->status(d)=="same_r"};
+    return {tape.books[batch->index],false};
 }
 
 inline Leg probe(const Book& book,I d,I side,I size,I roster_r,I roster_available) {

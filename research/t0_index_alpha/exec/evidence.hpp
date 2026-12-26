@@ -37,7 +37,7 @@ inline bool notional(const Ladder& ladder, bool ask, double& total, double& five
 
 // Inputs are exactly the last receipt at or before d-15s and its successors through d.
 // No lookup of a completed-day feature or later quote can affect this window.
-inline Witness witness(const Tape& tape,I d) {
+inline Witness witness(const Tape& tape,I d,bool causal_only=false) {
     Witness w;
     auto reject = [&](View why) { w.reason = why; return w; };
     const I boundary = d-15*sec;
@@ -51,6 +51,7 @@ inline Witness witness(const Tape& tape,I d) {
                                 [](I t,const Tape::Exclusion& x){ return t<x.r; });
     View problem{};
     for (; issue!=tape.excluded.end() && issue->r<=d; ++issue) {
+        if (causal_only && issue->reason=="invalid_clock") continue;
         ++w.gaps;
         w.collisions += issue->reason=="conflict";
         if (problem.empty()) problem = issue->reason;
