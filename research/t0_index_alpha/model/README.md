@@ -346,3 +346,23 @@ python -B -m research.t0_index_alpha.model.attribution --full
 每日逐股使用前日原始小数权重乘 9700 万元。raw 保留原两侧金额，matched 仅将较大侧同比缩小至较小侧，unused 是各侧未分配的名义金额。金额差为换入减挤出，窗口净差等于中价差扣入场、退出价差和双端费用各自的差额。每万元折算一亿元本金 1 bp。逐日双边可比要求两侧均有正金额且报价完整，缺项留空，另报覆盖。未获前日凭证的日期不自动填零。
 
 原机 /tmp/wangly-t0ia-model-w23 的 gate、full 下保存日计划、金额锁、日结果和匿名 summary.json。逐股标记只留原机。no_long 表示入场整窗缺卖一。mixed 按 W21 原日板方向组含部分 no_long 定义，包含其中已识别的缺档股，与 no_long 不能相加。其他个股仍可能在部分时段发生涨跌停代填。首窗早于决策五秒，权重不证明可卖库存，窗口均价不证明成交。
+
+## 三套完整名单与闲置现金
+
+| 入口 | 复用决定 |
+| --- | --- |
+| exposure.preflight、evidence.locked、attribution.prepare | 先按 W20 的日期和两板完整排名验 W22 前日掩码，再逐项对照 W23 已锁的日计划。按三方七个不相交集合保留正、零、空和无行，禁止从差异名单推断共有权重。 |
+| frozen_rank.seal、oof._load | 把每日原名义金额、两种分配比例、期初闲置现金先写入独立计划，锁全批摘要后才核价。日断点绑定计划与缓存版本。 |
+| evidence.parents、quote_object、shards.date_bounds、_day_table | 只用签收清单及 W23 原机 cache 的日文件。校验日期行组、长度、摘要和代码轴，不调用带联网回退的 get_frame。 |
+| evidence.windows、attribution.amounts、distribution、frozen_rank.strata | 沿用窗口公式、整窗缺档标签、日统计和预定义体制。增加三方完整资金对照和对 W23 的差额核算。 |
+
+每个交易日独立，97,000,000 元乘前日小数权重，买费率 0.00009。own 对各名单分别取名义额和 3,000,000 / 1.00009 的较小值，equal 取三者中最小值。均只同比缩小，关 T 留存 300 万元，窗口增量为零。无前日凭证的日期留空。仅比较正权重部分，其他状态另列。连续金额不能证明可卖股数、整手申报或实际成交。
+
+同 W23 依赖与四日门，单进程、16 线程、无行上限，逐日读写，内存模型 streaming_bounded。原机 /tmp/wangly-t0ia-model-w24 下 gate、full 分别运行同命令复验重入。
+
+```bash
+python -B -m research.t0_index_alpha.model.cash_windows --gate
+python -B -m research.t0_index_alpha.model.cash_windows --full
+```
+
+head 与 top5 分别对整个前 2% 和前 5% 计价。increment 为后者减前者，等于新增段在新比例下的贡献加头部因比例变化的贡献。对照 W23 时先还原独有部分的差额，再加入共有部分按不同资金比例计价的差额。top5 对照基点为 W23 两段配平差之和，跨段共有股按完整名单重新划分。闲置现金不计利息。向量顺序见 fields，单位元，每万元折合一亿本金 1 bp。no_long 为其中入场整窗缺卖一的贡献，局部或退出缺档代填无法逐股识别。报价窗早于决策五秒，指数及整户结果均未知。
