@@ -42,3 +42,36 @@ if (!(Test-Path -LiteralPath "$o/locked/pytest")) {
 ```
 
 `probe/receipt.json` 含整组代码摘要、日文件哈希、覆盖、配对差额、T 账簿分项和最大守恒误差。合成回放仅用于校验接口。接真实执行器时需另核首档选择、状态覆盖与逐笔实收来源。单日内同股同方向活跃腿重叠时按账簿拒单，原有开仓保留。
+
+## 历史选单规则的函数级评核
+
+源码以 305adb265 的 因子/algobench/native 为准。按 2026-12-21 账户报告的补足对照，固定 3% 上限、前 2% 与前 5%，不作参数搜索。
+
+| 来源 | 接入取舍 |
+| --- | --- |
+| d5_twoway_ledger/sim.cpp 的 ranks、w1_three_engine/panel.hpp 的 tail | 沿用降序、同分按原代码表序号、百分位向上取整。历史分母含成分过滤。此处按全域先排的约束延后成分检查，不能声称逐单复刻历史账户。 |
+| w5_three_engine/sim.cpp 的 slot_budget、d5_twoway_ledger/prefund_plan.hpp 的 reserve_orders | 使用头部保额的原等分计划，按 headfirst_grid.py 及 headfirst_audit.hpp 的先头后尾对照逐手补齐。保留原计划和新增股数。旧 freeze_opening 以等权配仓并引用可执行标志，不能用于当前底仓与可见性契约。 |
+| capacity.known_weights、_weights_at、_fund、_lot、_cash_terms、compare | 直接核权重、板块、卖先涨停差额和含费限额。先按冻结名次分配，再经 compare 与逐笔 submit 二次核对。盘口和参与率上限只接受事前证据。 |
+| factor.adapter.model_view、model.comparison.compare_fold、ledger.im.prepare、factor.accounting.fingerprint | 复用双向共振输入、分折审计、14:57 期指结算准备及试验去重键。参照 test_adapter、test_im、test_shards。仅生成试验身份，不写正式试验账。 |
+
+当前为单线程批次编排，排序按同刻事件数增长，内存保留单折输入、当日审计及账户状态。逐手补足只遍历入选槽，科创板按 200 起、之后单股，正式吞吐须另测。合成核验结果在本目录 outputs 下留至主控签收。
+
+## 生产选单与回执
+
+- `paired(..., select=HeadFirst(), attempt=...)` 默认先补头部再扩股。显式 `HeadFirst(False)` 保留原 priority2 的头部预算等分，不逐手补。两者一轮只运行一种策略，所有账户使用同一规则。每行同时给出同状态下 priority2 的申请股数，不能据此推算另一条跨日收益路径。传普通 select 函数可继续运行固定申请的独立对账。
+- 同一时点按交易所与方向分别排全市场。只将有证据的分数排入分母。原 D/B 只用签收的深市买先早盘，09:35:00 和 09:35:05 分开处理。分数从高到低，同分时优先 Session.stock_ids 对应的原 joint-codes 序号，未提供则按六位代码，无法保证复现历史同分次序。同股同向同刻多事件只给最高者一个名次，其他事件保留原因。多市场竞争先头后尾，同档按相对名次、方向、交易所、事件键确定顺序。
+- 名次按 ceil(2% × 样本数)、ceil(5% × 样本数) 截断。落在指数外、缺库存和缺限额的名额不向后替补。Quote 增加 history_fen（事前历史参与率限额）、depth_fen（事前双向深度限额）。两项均为该时点可用余额，单位分，必须由同一报价凭证及其最晚时钟覆盖。不得传成交窗内所见深度。先扣同刻平仓与调仓申报占用，剩余深度和老股在双向之间共享。每批使用上一净值 3% 和实际可用现金的较小值，买先按申报上限含费，卖先按涨停含费买回缺口。容量冻结费用上取分，实际成交按原账簿费率精算。
+- `prepare_fold(..., depth_flow=frame, depth_sha256=source_hash)` 接 factor.adapter.candidates 的同折输出。按 model_view 严格时钟和事件键匹配；F 在 T 分数上优先选择与方向一致且共振为正的事件，其余保留原因，分母仍含有效的非正事件。不把共振数值当 bp，不同时加入 projection。严格的 09:35:05 分数不能拼 09:35:00 盘口。model.run_folds 的事件表用 report.boards 作 audits，折号 f0 归一为整数 0。读取和验签由上游在日分区边界完成。
+- `Session.new_executor()` 只接收通过资金冻结的真实申报，另可实现 im(plan) 接收 14:57 冻结的期指计划。每账户独立构造。盘口第一帧、逐档、同价排队和深度扣减由执行器负责。合成探针不作为成交证据。
+- attempt 传 feature、label、execution、attempt_id。代码版本、完整源哈希、日历、选单规则、费率、底仓与账户共同确定 trial。日文件保留 budgets、intents.selection、orders 和 state。daily.audit 给出每户两方向开平股数、开仓价匹配金额、成交金额、双端费用与未平股数、估值和浮盈亏。new_requests 与 displaced_requests 比较下单申请，成交依 orders.report 单独查。整户人民币损益 = hold_pnl + trade_gross − stock_fees + futures_gross − futures_fee = close_nav − prev_nav − net_external_flow。两户之差除以 10,000 得固定本金日增量 bp。trade_gross 已含冲击，未平浮盈亏不再扣加。
+
+### 选单工程复验
+
+沿用上方 Python 3.14 环境和独立目录。全模块测试另需 zstandard，本机可在 PYTHONPATH 末尾加已有模型环境。单独入口如下。
+
+```powershell
+$env:PYTHONPATH += ";D:/Staging/sirui-worktrees/t0ia-model/research/t0_index_alpha/model/.local/venv/Lib/site-packages"
+& $py -B -X utf8 -m research.t0_index_alpha.join.gate --root "$v/gate"
+```
+
+gate/receipt.json 记录 100 只合成标的的头部保额与补足反例、四日七账户及日文件摘要。相同命令核验重入。历史对照取 headfirst_audit.hpp 中 7 万元目标、第一只上限 100 股、第四只限价 50 元的样例。按该样例手算核对申请数量，不包含历史交易数据。

@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 import pandas as pd
 
 from research.t0_index_alpha import factor
+from research.t0_index_alpha.factor import adapter
 from research.t0_index_alpha.factor.sources import FACTORS
 from research.t0_index_alpha.ledger.run import digest
 from research.t0_index_alpha.model import comparison as model
@@ -176,6 +177,8 @@ def prepare_fold(
     verified=None,
     legacy=None,
     projection: Projection | None = None,
+    depth_flow=None,
+    depth_sha256=None,
 ):
     """Use exactly one compare_fold result, one score target and one factor per run."""
     windows = list(model.folds(days))
@@ -188,6 +191,19 @@ def prepare_fold(
     a, b, c, d = windows[fold]
     dates = [days[i] for i in (a, b, c, d - 1)]
     result = {day: [] for day in days[c:d]}
+    if predictions.fold.isna().any() or (
+        verified is not None and verified.fold.isna().any()
+    ):
+        raise ValueError("missing fold")
+    if predictions.fold.eq(f"f{fold}").all():
+        predictions = predictions.assign(fold=fold)
+    if verified is not None and verified.fold.eq(f"f{fold}").all():
+        verified = verified.assign(fold=fold)
+    if "mode" in predictions and (
+        not predictions["mode"].isin(["strict", "diagnostic"]).all()
+        or (predictions.status.eq("ok") & ~predictions["mode"].eq("strict")).any()
+    ):
+        raise ValueError("diagnostic scores cannot trade")
     if not (
         predictions.date.isin(result).all()
         and predictions.fold.eq(fold).all()
@@ -197,7 +213,7 @@ def prepare_fold(
     refs, _ = model.align_frozen(predictions, verified=verified, legacy=legacy)
     metadata = {}
     for item in audits:
-        key = tuple(item[k] for k in ("exchange", "board", "side", "morning"))
+        key = tuple(item[k] for k in ("exchange", "board", "side", "anchor"))
         if key in metadata or item["fold"] != fold or item["dates"] != dates:
             raise ValueError("audit fold")
         for group, stop in (("core", days[b]), ("val", days[c])):
@@ -209,7 +225,21 @@ def prepare_fold(
     for x in predictions.loc[predictions.model_id.str.endswith("_" + target)].to_dict(
         "records"
     ):
-        meta = metadata[(x["exchange"], x["board"], x["side"], x["event_id"] == "open")]
+        anchor = (
+            x["event_id"] if x["event_id"] in ("open", "open_093505") else "intraday"
+        )
+        if (anchor == "open" and x["decision_ns"] != model.OPEN_NS) or (
+            anchor == "open_093505"
+            and x["decision_ns"] != model.OPENING_ANCHOR_SLOT_V5_NS
+        ):
+            raise ValueError("wrong anchor time")
+        meta = metadata[(x["exchange"], x["board"], x["side"], anchor)]
+        if x["status"] == "ok" and (
+            meta.get("diagnostic") or not x.get("usable", True)
+        ):
+            raise ValueError("unverified prediction")
+        if x["status"] == "diagnostic" and "diagnostic_score_bp" in x:
+            x["score_bp"] = x["diagnostic_score_bp"]
         if any(sha(x[k]) != meta[k] for k in ("source_sha256", "feature_sha256")):
             raise ValueError("audit hash")
         mature = meta["val"].get("mature_max")
@@ -235,7 +265,64 @@ def prepare_fold(
         or model.validate_iso_date(projection.mature_max) >= days[c]
     ):
         raise ValueError("projection maturity or base target")
-    _augment(groups, projection, days[c:d], dates)
+    if depth_flow is not None:
+        if projection is not None:
+            raise ValueError("one factor per run")
+        _flow(groups, depth_flow, sha(depth_sha256))
+    else:
+        _augment(groups, projection, days[c:d], dates)
     for k in sorted(groups):
         result[k[0]].extend(groups[k][arm] for arm in ARMS[1:])
     return result
+
+
+def _flow(groups, frame, source):
+    """Sign the adapter's raw signal once per side. Never use a supplied request or forward outcome."""
+    for group in groups.values():
+        t = group["T"]
+        group["F"] = replace(
+            t,
+            arm="F",
+            model_id="F_depth_flow_" + t.model_id,
+            status="missing_factor",
+            source_received_ns=None,
+            feature_available_ns=None,
+            source_sha256=None,
+            score=None,
+        )
+    if (
+        frame.duplicated(model.KEY).any()
+        or not frame.model_id.eq("depth_flow_v1").all()
+    ):
+        raise ValueError("depth flow identity")
+    if any(
+        not pd.api.types.is_integer_dtype(frame[c])
+        for c in [*model.CLOCK, "decision_ns", "pre_event_ns"]
+    ):
+        raise ValueError("depth flow requires integer clocks")
+    view = adapter.model_view(frame)
+    for row, event in zip(
+        view.to_dict("records"), frame.pre_event_ns.tolist(), strict=True
+    ):
+        key = tuple(row[c] for c in model.KEY)
+        if key not in groups or row["board"] != groups[key]["T"].board:
+            raise ValueError("depth flow slot")
+        t = groups[key]["T"]
+        x = _value(row, "x_depth_flow")
+        if x is None or pd.isna(event) or t.status != "ok":
+            continue
+        r, a = (row[k] for k in model.CLOCK)
+        if not (
+            0 < event < r <= a <= t.decision_ns and math.isfinite(x) and abs(x) <= 1
+        ):
+            raise ValueError("depth flow clock or value")
+        groups[key]["F"] = replace(
+            groups[key]["F"],
+            status="ok",
+            score=t.score,
+            residual=x if t.side == "buy" else -x,
+            source_received_ns=max(r, t.source_received_ns),
+            feature_available_ns=max(a, t.feature_available_ns),
+            source_sha256=digest([source, t.source_sha256]),
+            feature_sha256=digest([t.feature_sha256, "depth_flow_v1"]),
+        )

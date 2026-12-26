@@ -7,9 +7,10 @@ from datetime import date
 from heapq import heappop, heappush
 
 from research.t0_index_alpha import capacity as cap
-from research.t0_index_alpha.ledger import account, events
+from research.t0_index_alpha.ledger import account, events, im
 from research.t0_index_alpha.ledger.run import digest
 
+from .selector import HeadFirst, Ranking, allocate, rank
 from .signals import ARMS, Signal, sha
 
 
@@ -22,6 +23,8 @@ class Quote:
     source_sha256: str
     buy_limit_fen: int
     sell_limit_fen: int
+    history_fen: int | None = None
+    depth_fen: int | None = None
 
     def limit(self, side):
         return self.buy_limit_fen if side == "buy" else self.sell_limit_fen
@@ -36,6 +39,7 @@ class Session:
     new_executor: Callable[[], Callable[[events.Intent], events.Report | None]]
     flatten: tuple[int, ...] = ()  # observation times for closing acknowledged legs
     base: tuple[events.Intent, ...] = ()
+    stock_ids: Mapping[cap.Stock, int] | None = None
 
 
 def exact_units(x, scale):
@@ -83,6 +87,9 @@ def freeze(session, select):
         raise ValueError("mixed folds or incomplete arms")
     requests = {}
     for (ns, arm), group in sorted(frozen.items()):
+        if isinstance(select, HeadFirst):
+            requests.setdefault(arm, {})[ns] = rank(select, group, session.stock_ids)
+            continue
         visible = {s.key: s for s in group if s.status == "ok"}
         ranked = list(select(tuple(visible.values()))) if visible else []
         rows = []
@@ -119,6 +126,8 @@ class AccountDay:
         self.audit = []
         self.rows = []
         self.batches = []
+        self.budgets = []
+        self.preempted = {}
 
     def advance(self, until):
         b = self.book
@@ -184,6 +193,11 @@ class AccountDay:
         row.update(reject=reason, free_after_send=b.free_cash_rmb)
         if reason:
             return reason
+        if i.kind != "open":
+            stock = (i.exchange, i.code)
+            self.preempted[stock] = self.preempted.get(stock, 0) + i.qty * exact_units(
+                i.limit, 100
+            )
         self.pending.add(i.leg_id)
         report = self.execute(i)
         row["observed_report"] = report is not None
@@ -252,6 +266,30 @@ class AccountDay:
     def open(self, ns, quotes, requests):
         b = self.book
         at = (date.fromisoformat(self.day.date), ns)
+        plans = {}
+        if isinstance(requests, Ranking):
+            stocks = {(s.exchange, s.code) for s in requests.signals}
+            requests, plans, limits = allocate(
+                requests,
+                self.day,
+                ns,
+                quotes,
+                self.index,
+                self.session.releases,
+                {k: b.uncommitted_sellable_shares(k[1]) for k in stocks},
+                max(0, math.floor((b.free_cash_rmb + account.EPS) * 100)),
+                round(self.state["nav"] * 100),
+                exact_units(b.buy_fee_rate, cap.PPM),
+                exact_units(b.sell_fee_rate, cap.PPM),
+                b._active_locks,
+                {
+                    leg["code"]
+                    for key, leg in self.state["legs"].items()
+                    if key in self.proofs
+                },
+                self.preempted,
+            )
+            self.budgets.append({"decision_ns": ns, **limits})
         orders = []
         audit = []
         for seq, (s, qty) in enumerate(requests):
@@ -261,6 +299,9 @@ class AccountDay:
                 "requested": qty,
                 "reject": s.status if s.status != "ok" else "",
             }
+            if plans:
+                row["selection"] = plans[s.key]
+                row["reject"] = row["selection"]["reason"]
             self.audit.append(row)
             if not qty:
                 row["reject"] = row["reject"] or "not_selected"
@@ -343,6 +384,11 @@ class AccountDay:
             if allocation["key"] != o.key:
                 raise ValueError("capacity slot")
             row["capacity"] = {k: v for k, v in allocation.items() if k != "key"}
+            if plans and (
+                allocation["cash"] != o.shares
+                or allocation["cash_used_fen"] != row["selection"]["frozen_fen"]
+            ):
+                raise ArithmeticError("selection differs from live capacity")
             if not allocation["cash"]:
                 row["reject"] = allocation["reason"]
                 continue
@@ -393,6 +439,7 @@ class AccountDay:
                 raise ValueError("base orders only")
             base.setdefault(i.decision_ns, []).append(i)
         for ns in sorted(requests.keys() | base.keys() | set(self.session.flatten)):
+            self.preempted.clear()
             self.advance(ns)
             quotes = self.session.quotes.get(ns, {})
             for q in quotes.values():
@@ -418,9 +465,15 @@ class AccountDay:
                 self.send(i)
             if ns in requests:
                 self.open(ns, quotes, requests[ns])
+        prepared = None
+        if self.day.im is not None:
+            self.advance(im.CUT)
+            prepared = im.prepare(
+                self.state, self.book, self.day.im, getattr(self.execute, "im", None)
+            )
         self.advance(events.relay.DAY)
         state, metrics = account.finish(
-            self.state, self.day, self.book, self.basis, self.rows, self.marks
+            self.state, self.day, self.book, self.basis, self.rows, self.marks, prepared
         )
         if (
             state["shares"] != {c: q for c, q in self.held.items() if q}
@@ -434,4 +487,5 @@ class AccountDay:
             "orders": self.rows,
             "intents": self.audit,
             "batches": self.batches,
+            "budgets": self.budgets,
         }
