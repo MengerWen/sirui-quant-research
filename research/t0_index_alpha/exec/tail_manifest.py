@@ -41,7 +41,9 @@ def planner(path):
     require(sha(raw) == PLAN, "factor revision")
     tree = ast.parse(raw)
     tree.body = [
-        x for x in tree.body if isinstance(x, ast.FunctionDef) and x.name in ("phase", "pages")
+        x
+        for x in tree.body
+        if isinstance(x, ast.FunctionDef) and x.name in ("phase", "pages")
     ]
     env = {
         "S": S,
@@ -57,7 +59,7 @@ def planner(path):
     return env["pages"]
 
 
-def pilot(day, z, plan):
+def pilot(day, z, plan, *, primary=False):
     require(
         z["day"] == day
         and z["eligible"] is False
@@ -65,16 +67,22 @@ def pilot(day, z, plan):
         "day",
     )
     orders = z["orders"]
-    refs = z["plans"]["pilot"]
+    refs = z["plans"]["primary" if primary else "pilot"]
     first = {}
     for i, o in enumerate(orders):
         p = o["pre"]
         if p["side"] == "sell" and o["arms"][0][0]:
             first.setdefault((p["market"], p["board"], p["ns"] < 46800 * S), i)
-    indices = sorted(first.values())
+    indices = (
+        [i for i, x in enumerate(orders) if x["arms"][0][0]]
+        if primary
+        else sorted(first.values())
+    )
     pages, budget = plan(day, orders, indices)
     require(
-        refs == {"pages": pages, "budget": budget} and len(pages) == budget[4] and budget[12] == 0,
+        refs == {"pages": pages, "budget": budget}
+        and len(pages) == budget[5] == budget[4]
+        and budget[12] == 0,
         "page union",
     )
     frozen = []
@@ -87,7 +95,10 @@ def pilot(day, z, plan):
             o["open_side"] == "sell"
             and o["exit_side"] == "buy"
             and o["exit_limit_fen"] is None
-            and o["feature_ready_ns"] is o["confirmed_inventory"] is o["receipt_ns"] is None
+            and o["feature_ready_ns"]
+            is o["confirmed_inventory"]
+            is o["receipt_ns"]
+            is None
             and 0 < sell == p["bid"] < p["ask"] <= upper
             and 0 < q <= p["q"]
             and q == quantity(p["code"], q)
@@ -226,7 +237,11 @@ def register(rev, verify):
             verify,
         )
         days[day] = {"sha256": pin, "pages": len(pages), "orders": len(orders)}
-    require((stats["orders"], stats["XSHE"], stats["XSHG"]) == (25, 38, 36), "population")
+    require(
+        (stats["orders"], stats["XSHE"], stats["XSHG"]) == (25, 38, 36), "population"
+    )
     return commit(
-        OUT / "plan.json", {"registration": lock, "days": days, "counts": stats, "queries": 0}, verify
+        OUT / "plan.json",
+        {"registration": lock, "days": days, "counts": stats, "queries": 0},
+        verify,
     )

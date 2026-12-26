@@ -133,6 +133,11 @@ def run_day(day, pin, verify):
         and counts["complete"] + counts["incomplete"] == counts["attempts"],
         "account",
     )
+    return seal_day(folder, spec, start, pin, manifest, packets, counts, by_market, verify)
+
+
+def seal_day(folder, spec, start, pin, manifest, packets, counts, by_market, verify):
+    pages = spec["pages"]
     capture = commit(folder / "archive.json", {"orders": start, "pages": manifest}, verify)
 
     def save(name, body):
