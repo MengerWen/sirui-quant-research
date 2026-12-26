@@ -136,9 +136,17 @@ def replay(prior, market, original, budget):
     )
     state, metrics, rows = queue.finish()
     require(run.digest(rows) == run.digest(orders), "original order mismatch")
-    require(
-        run.digest(state) == run.digest(original["state"]), "original state mismatch"
-    )
+    # W11 checkpoints predate compensated cash carry. Preserve every signed field
+    # and bound the additional W7 compensation independently at each day boundary.
+    original_state = original["state"]
+    expected = original_state
+    if "free_residual" in state:
+        error = state["free_residual"]
+        require(abs(error) <= math.ulp(state["free"]) / 2, "cash compensation")
+        stats["compensation_rmb"] = error
+        if "free_residual" not in original_state:
+            expected = dict(original_state, free_residual=error)
+    require(run.digest(state) == run.digest(expected), "original state mismatch")
     require(
         Counter(state["shares"]) == Counter(state["base"]) + held,
         "position reconciliation",
@@ -178,7 +186,8 @@ def replay(prior, market, original, budget):
         "locked": held,
         "sold": sold,
         "order_sha": run.digest(rows),
-        "state_sha": run.digest(state),
+        "state_sha": run.digest(original_state),
+        "replayed_state_sha": run.digest(state),
     }
 
 

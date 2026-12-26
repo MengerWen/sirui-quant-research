@@ -67,6 +67,7 @@ def test_original_queue_and_partial():
                 prior["free"] - 2000.18, abs=1e-7
             )
     orig = m.agreement.finish_accounts({"a": q})["a"]
+    orig["state"].pop("free_residual", None)
     stats = m.replay(
         prior,
         market,
@@ -79,6 +80,14 @@ def test_original_queue_and_partial():
         and stats["unused_old"] == 800
     )
     assert stats["receipts"] == pytest.approx(999.41)
+    orig["state"]["free"] += 0.01
+    with pytest.raises(ValueError, match="state mismatch"):
+        m.replay(
+            prior,
+            market,
+            orig,
+            {"used_fen": 200018, "budget_fen": 300000000, "free_fen": 9999000000},
+        )
 
 
 def test_conditional_relay():

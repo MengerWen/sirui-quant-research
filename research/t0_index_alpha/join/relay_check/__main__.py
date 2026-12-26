@@ -86,6 +86,7 @@ def evaluate(days):
                 "morning": st,
                 "order_sha": account["order_sha"],
                 "state_sha": account["state_sha"],
+                "replayed_state_sha": account["replayed_state_sha"],
                 "static": static,
                 "tests": {
                     test: compare(
