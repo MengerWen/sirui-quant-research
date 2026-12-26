@@ -209,3 +209,15 @@ def test_all_inventory_rows_and_signed_restart(source, tmp_path, engine, monkeyp
     source.pair_pins[DAYS[0]]["binary"] = "a" * 64
     with pytest.raises(ValueError, match="checkpoint"):
         am.diagnose(source, root, engine, injected=sg.READERS)
+
+
+def test_external_hash_and_mutation(tmp_path):
+    assert len(bytes.fromhex(reconcile.HANDOFF)) == 32
+    obj = {"original": "signed"}
+    p = tmp_path / "source.json"
+    p.write_bytes(run.encode(obj))
+    pin = run.digest(obj)
+    assert reconcile.read(p, pin) == obj
+    p.write_bytes(run.encode({"original": "changed"}))
+    with pytest.raises(ValueError, match="external digest"):
+        reconcile.read(p, pin)

@@ -15,7 +15,7 @@ from . import agreement as am
 from . import agreement_feed as feed
 from . import score_feed as sf
 
-HANDOFF = "0967ca7a90efe886ca4b45517f53212392bbe4af4a59beeb6917ba9c8ec68329d"
+HANDOFF = "967ca7a90efe886ca4b45517f53212392bbe4af4a59beeb6917ba9c8ec68329d"
 LABEL = {"research_only": True, "trading_eligible": False, "formal_days": 0}
 
 
