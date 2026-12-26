@@ -61,7 +61,7 @@ if (!(Test-Path -LiteralPath "$o/locked/pytest")) {
 - `paired(..., select=HeadFirst(), attempt=...)` 默认先补头部再扩股。显式 `HeadFirst(False)` 保留原 priority2 的头部预算等分，不逐手补。两者一轮只运行一种策略，所有账户使用同一规则。每行同时给出同状态下 priority2 的申请股数，不能据此推算另一条跨日收益路径。传普通 select 函数可继续运行固定申请的独立对账。
 - 同一时点按交易所与方向分别排全市场。只将有证据的分数排入分母。原 D/B 只用签收的深市买先早盘，09:35:00 和 09:35:05 分开处理。分数从高到低，同分时优先 Session.stock_ids 对应的原 joint-codes 序号，未提供则按六位代码，无法保证复现历史同分次序。同股同向同刻多事件只给最高者一个名次，其他事件保留原因。多市场竞争先头后尾，同档按相对名次、方向、交易所、事件键确定顺序。
 - 名次按 ceil(2% × 样本数)、ceil(5% × 样本数) 截断。落在指数外、缺库存和缺限额的名额不向后替补。Quote 增加 history_fen（事前历史参与率限额）、depth_fen（事前双向深度限额）。两项均为该时点可用余额，单位分，必须由同一报价凭证及其最晚时钟覆盖。不得传成交窗内所见深度。先扣同刻平仓与调仓申报占用，剩余深度和老股在双向之间共享。每批使用上一净值 3% 和实际可用现金的较小值，买先按申报上限含费，卖先按涨停含费买回缺口。容量冻结费用上取分，实际成交按原账簿费率精算。
-- `prepare_fold(..., depth_flow=frame, depth_sha256=source_hash)` 接 factor.adapter.candidates 的同折输出。按 model_view 严格时钟和事件键匹配；F 在 T 分数上优先选择与方向一致且共振为正的事件，其余保留原因，分母仍含有效的非正事件。不把共振数值当 bp，不同时加入 projection。严格的 09:35:05 分数不能拼 09:35:00 盘口。model.run_folds 的事件表用 report.boards 作 audits，折号 f0 归一为整数 0。读取和验签由上游在日分区边界完成。
+- `prepare_fold(..., depth_flow=frame, depth_sha256=source_hash)` 接 `window.depth_frame(windows)` 生成的同折双向事件表。单帧 `factor.adapter.candidates` 只能提供诊断。按 model_view 严格时钟和事件键匹配。F 在 T 分数上优先选择与方向一致且共振为正的事件，其余保留原因，分母仍含有效的非正事件。不把共振数值当 bp，不同时加入 projection。严格的 09:35:05 分数不能拼 09:35:00 盘口。model.run_folds 的事件表用 report.boards 作 audits，折号 f0 归一为整数 0。读取和验签由上游在日分区边界完成。
 - `Session.new_executor()` 只接收通过资金冻结的真实申报，另可实现 im(plan) 接收 14:57 冻结的期指计划。每账户独立构造。盘口第一帧、逐档、同价排队和深度扣减由执行器负责。合成探针不作为成交证据。
 - attempt 传 feature、label、execution、attempt_id。代码版本、完整源哈希、日历、选单规则、费率、底仓与账户共同确定 trial。日文件保留 budgets、intents.selection、orders 和 state。daily.audit 给出每户两方向开平股数、开仓价匹配金额、成交金额、双端费用与未平股数、估值和浮盈亏。new_requests 与 displaced_requests 比较下单申请，成交依 orders.report 单独查。整户人民币损益 = hold_pnl + trade_gross − stock_fees + futures_gross − futures_fee = close_nav − prev_nav − net_external_flow。两户之差除以 10,000 得固定本金日增量 bp。trade_gross 已含冲击，未平浮盈亏不再扣加。
 
@@ -75,3 +75,16 @@ $env:PYTHONPATH += ";D:/Staging/sirui-worktrees/t0ia-model/research/t0_index_alp
 ```
 
 gate/receipt.json 记录 100 只合成标的的头部保额与补足反例、四日七账户及日文件摘要。相同命令核验重入。历史对照取 headfirst_audit.hpp 中 7 万元目标、第一只上限 100 股、第四只限价 50 元的样例。按该样例手算核对申请数量，不包含历史交易数据。
+
+### 逐帧证据与复用范围
+
+| 函数或实现 | 接口选择与验证 |
+| --- | --- |
+| `factor.adapter.candidates` | 保留单帧签收作反例。末帧价格、时钟匹配仍不足以证明整窗。 |
+| `native/t0_stage0/panel.cpp` 的 `signed_flow` | 原面板只保留聚合量。窄窗校验按相同的上帧价差、累计量额差和末帧五档金额重算，仅接收有效双边十档。用逐笔金额手算、同刻冲突与缺帧复核。 |
+| `factor.adapter._concordance`、`model.comparison.clock_proven`、`factor.adapter.model_view` | 复用共振和可见性筛选。在 join 核对原始窗口和派生量，按买卖方向只签一次。 |
+| `factor.screen._visible`、`ledger.events.validate`、`capacity.known_weights` | 保留投影、委托和权重原校验。合并多个来源的时钟前逐个检查，避免较晚的证据掩盖零时钟。 |
+
+`join.window.Window` 按日期、交易所、代码、决策时点、事件和板块接收单股完整输入。上游须独立提供截至决策时点的水位 `through_ns` 和筛选前的 `receipts`（连续源序号、实收纳秒）。从决策前 15 秒处或之前的最后一帧开始，保留至决策时点的每帧 `Snapshot`。成交额累计值与价格用分，数量用股。每帧必须满足 0 < 事件时刻 < 实收时刻 ≤ 可用时刻 ≤ 决策时刻。源序号、实收清单与快照须一一对应，同股同一实收时刻多帧时整窗无资格。上游未证明覆盖或缺独立实收的窗口不得补造清单。
+
+`verified_view` 复算原始输入，与派生值、时钟和资格字段逐行比对。通过后，F 信号携带窗口 SHA256 和合并 T 后的最晚时钟。合成器 `gate.synthetic_window` 每股模拟六帧，`gate.single_frame` 单独验证单帧全拒。见 `gate/receipt.json` 的 `depth_proof`。真实源逐帧接入、来源验签和一单多报尚未验证。

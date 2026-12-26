@@ -10,8 +10,8 @@ from research.t0_index_alpha import capacity as cap
 from research.t0_index_alpha.ledger import account, events, im
 from research.t0_index_alpha.ledger.run import digest
 
-from .selector import HeadFirst, Ranking, allocate, rank
-from .signals import ARMS, Signal, sha
+from .selector import HeadFirst, Ranking, allocate, checked_release, rank
+from .signals import ARMS, Signal, sha, visible
 
 
 @dataclass(frozen=True)
@@ -71,11 +71,9 @@ def freeze(session, select):
         group.add(s.arm)
         if s.status == "ok":
             sha(s.source_sha256)
+            s.require_visible(s.decision_ns)
             if not (
-                events.clock(s.source_received_ns)
-                and events.clock(s.feature_available_ns)
-                and 0 < s.source_received_ns <= s.feature_available_ns <= s.decision_ns
-                and date.fromisoformat(s.mature_max)
+                date.fromisoformat(s.mature_max)
                 < date.fromisoformat(s.test_start)
                 <= date.fromisoformat(s.date)
                 and math.isfinite(s.score)
@@ -171,6 +169,10 @@ class AccountDay:
     def send(self, i):
         b = self.book
         reason = events.validate(i, self.day.date)
+        if not reason and not visible(
+            i.source_received_ns, i.feature_available_ns, i.decision_ns
+        ):
+            reason = "missing_evidence"
         key = (i.exchange, i.code, i.decision_ns, i.event_id, i.model_id, i.side)
         if key in self.keys or i.order_id in self.ids:
             raise ValueError("duplicate order")
@@ -306,11 +308,14 @@ class AccountDay:
             if not qty:
                 row["reject"] = row["reject"] or "not_selected"
                 continue
+            s.require_visible(ns)
             stock = (s.exchange, s.code)
             q = quotes.get(stock)
             if q is None or s.code not in self.day.up:
                 row["reject"] = "missing_quote_or_limits"
                 continue
+            if not visible(q.received_ns, q.available_ns, ns):
+                raise ValueError("invalid quote clock")
             if (
                 not self.day.down[s.code]
                 <= q.limit(s.side) / 100
@@ -359,6 +364,8 @@ class AccountDay:
             held,
             sellable,
         )
+        if not plans:
+            checked_release(self.index, at, self.session.releases)
         batch = cap.compare(
             at,
             orders,
@@ -439,24 +446,23 @@ class AccountDay:
                 raise ValueError("base orders only")
             base.setdefault(i.decision_ns, []).append(i)
         for ns in sorted(requests.keys() | base.keys() | set(self.session.flatten)):
+            if not events.clock(ns) or ns == 0:
+                raise ValueError("invalid decision clock")
             self.preempted.clear()
             self.advance(ns)
             quotes = self.session.quotes.get(ns, {})
             for q in quotes.values():
                 sha(q.source_sha256)
                 if not (
-                    all(
+                    visible(q.received_ns, q.available_ns, ns)
+                    and all(
                         type(x) is int and x > 0
                         for x in (
-                            ns,
-                            q.received_ns,
-                            q.available_ns,
                             q.mark_fen,
                             q.buy_limit_fen,
                             q.sell_limit_fen,
                         )
                     )
-                    and q.received_ns <= q.available_ns <= ns
                 ):
                     raise ValueError("invalid quote units or future quote")
             if ns in self.session.flatten:

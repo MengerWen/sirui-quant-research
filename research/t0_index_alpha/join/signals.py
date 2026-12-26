@@ -6,10 +6,11 @@ from dataclasses import dataclass, replace
 import pandas as pd
 
 from research.t0_index_alpha import factor
-from research.t0_index_alpha.factor import adapter
 from research.t0_index_alpha.factor.sources import FACTORS
 from research.t0_index_alpha.ledger.run import digest
 from research.t0_index_alpha.model import comparison as model
+
+from .window import proof_flags, verified_view
 
 ARMS = ("C", "D", "B", "R", "T", "TR", "F")
 SIDES = {1: "buy", -1: "sell"}
@@ -37,6 +38,17 @@ class Signal:
     source_sha256: str | None
     feature_sha256: str | None
     residual: float | None = None
+    window_sha256: str | None = None
+
+    def require_visible(self, ns):
+        if (
+            self.status != "ok"
+            or self.decision_ns != ns
+            or not visible(self.source_received_ns, self.feature_available_ns, ns)
+        ):
+            raise ValueError("invalid score or timing")
+        if self.arm == "F" and self.model_id.startswith("F_depth_flow_"):
+            sha(self.window_sha256)
 
     @property
     def key(self):
@@ -63,6 +75,13 @@ def sha(value):
     return value
 
 
+def visible(received, available, decision):
+    return (
+        all(type(v) is int for v in (received, available, decision))
+        and 0 < received <= available <= decision
+    )
+
+
 def _value(row, key):
     v = row.get(key)
     return None if pd.isna(v) else v
@@ -75,9 +94,7 @@ def _signal(row, arm, mature, feature):
     if status == "ok":
         sha(row["source_sha256"])
         if not (
-            type(r) is int
-            and type(a) is int
-            and 0 < r <= a <= row["decision_ns"]
+            visible(r, a, row["decision_ns"])
             and model.validate_iso_date(mature) < row["test_start"]
             and math.isfinite(score)
         ):
@@ -126,6 +143,8 @@ def _augment(groups, projection, window, dates):
     p = projection.panel.reset_index(drop=True).copy()
     if not p.model_id.eq("F").all():
         raise ValueError("factor model")
+    if "timely_proven" in p:
+        p.loc[~proof_flags(p), name] = pd.NA
     keys = []
     bases = []
     for x in p.to_dict("records"):
@@ -210,6 +229,14 @@ def prepare_fold(
         and predictions.test_start.eq(days[c]).all()
     ):
         raise ValueError("prediction fold")
+    if "timely_proven" in predictions:
+        predictions = predictions.copy()
+        predictions.loc[
+            predictions.status.eq("ok") & ~proof_flags(predictions), "status"
+        ] = "missing_evidence"
+    if verified is not None and "timely_proven" in verified:
+        verified = verified.copy()
+        verified["source_sha256"] = verified.source_sha256.where(proof_flags(verified))
     refs, _ = model.align_frozen(predictions, verified=verified, legacy=legacy)
     metadata = {}
     for item in audits:
@@ -295,15 +322,10 @@ def _flow(groups, frame, source):
         or not frame.model_id.eq("depth_flow_v1").all()
     ):
         raise ValueError("depth flow identity")
-    if any(
-        not pd.api.types.is_integer_dtype(frame[c])
-        for c in [*model.CLOCK, "decision_ns", "pre_event_ns"]
-    ):
+    if not pd.api.types.is_integer_dtype(frame.decision_ns):
         raise ValueError("depth flow requires integer clocks")
-    view = adapter.model_view(frame)
-    for row, event in zip(
-        view.to_dict("records"), frame.pre_event_ns.tolist(), strict=True
-    ):
+    for row in verified_view(frame).to_dict("records"):
+        event = row["pre_event_ns"]
         key = tuple(row[c] for c in model.KEY)
         if key not in groups or row["board"] != groups[key]["T"].board:
             raise ValueError("depth flow slot")
@@ -321,6 +343,7 @@ def _flow(groups, frame, source):
             status="ok",
             score=t.score,
             residual=x if t.side == "buy" else -x,
+            window_sha256=sha(row["window_sha256"]),
             source_received_ns=max(r, t.source_received_ns),
             feature_available_ns=max(a, t.feature_available_ns),
             source_sha256=digest([source, t.source_sha256]),

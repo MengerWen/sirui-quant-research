@@ -7,7 +7,7 @@ from fractions import Fraction
 
 from research.t0_index_alpha import capacity as cap
 
-from .signals import Signal
+from .signals import Signal, visible
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,7 @@ def rank(policy, group, ids):
         elif s.status != "ok":
             row["reason"] = s.status
         else:
+            s.require_visible(s.decision_ns)
             if ids is not None and (
                 stock not in ids or type(ids[stock]) is not int or ids[stock] < 0
             ):
@@ -165,6 +166,13 @@ def split(slots, budget, refill, old, limits):
     return initial, final, spent
 
 
+def checked_release(index, at, releases):
+    release = cap.known_weights(index, at, releases)
+    if release and (release.published[1] <= 0 or release.received[1] <= 0):
+        raise ValueError("missing release clock")
+    return release
+
+
 def allocate(
     ranking,
     day,
@@ -183,7 +191,7 @@ def allocate(
 ):
     """Return (signal, shares) and audit. No quote, depth, result or order is fetched by this function."""
     at = (date.fromisoformat(day.date), ns)
-    release = cap.known_weights(index, at, releases)
+    release = checked_release(index, at, releases)
     weights = cap._weights_at(release, at[0]) if release else {}
     audit = {k: dict(v) for k, v in ranking.audit.items()}
     slots = {"head": [], "tail": []}
@@ -193,6 +201,7 @@ def allocate(
         row = audit[s.key]
         if row["reason"]:
             continue
+        s.require_visible(ns)
         stock = (s.exchange, s.code)
         q = quotes.get(stock)
         reason = ""
@@ -204,6 +213,8 @@ def allocate(
             reason = "outside_index"
         elif not q or upper is None:
             reason = "missing_quote_or_limits"
+        elif not visible(q.received_ns, q.available_ns, ns):
+            raise ValueError("invalid quote clock")
         elif q.tradable is not True:
             reason = "not_tradable"
         elif not day.down[s.code] <= q.limit(s.side) / 100 <= day.up[s.code]:

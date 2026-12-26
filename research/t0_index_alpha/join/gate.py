@@ -20,6 +20,8 @@ from research.t0_index_alpha.model.smoke import _hash, sample
 from . import ARMS, Quote, Session, paired, prepare_fold
 from .__main__ import DAYS, EXIT, OPEN, SyntheticTape
 from .selector import HeadFirst, allocate, rank
+from .session import AccountDay, freeze
+from .window import Snapshot, Window, depth_frame
 
 CODES = tuple(f"{i:06}" for i in range(1, 101))
 STOCKS = tuple(("XSHE", c) for c in CODES)
@@ -58,7 +60,49 @@ def panel():
     return days, pred, meta, verified
 
 
+def synthetic_window(code, positive):
+    # The simulated feed publishes every three seconds, with variable transport
+    # and processing delays. Its sequence bounds are independent of row filtering.
+    scale = price(code) // 10
+    bid_size, ask_size = (707, 297) if positive else (303, 495)
+    bids = tuple(((999 - 2 * i) * scale, bid_size) for i in range(10))
+    asks = tuple(((1001 + 2 * i) * scale, ask_size) for i in range(10))
+    frames = []
+    receipts = []
+    volume = 100000
+    turnover = volume * 1000 * scale
+    for seq, delay_ms in enumerate((40, 70, 30, 55, 25, 60)):
+        event = OPEN - 15_100_000_000 + seq * 3_000_000_000
+        received = event + delay_ms * 1_000_000
+        receipts.append((seq, received))
+        available = received + (seq + 1) * 1_000_000
+        if seq:
+            quantity = 10000 + 100 * seq
+            volume += quantity
+            turnover += quantity * (asks if positive else bids)[0][0]
+        frames.append(
+            Snapshot(
+                seq,
+                event,
+                received,
+                available,
+                turnover,
+                volume,
+                bids,
+                asks,
+                adapter.abi.FLAG_BOOK_VALID,
+            )
+        )
+    return Window(
+        DAYS[0], "XSHE", code, OPEN, "open", 2, tuple(receipts), OPEN, tuple(frames)
+    )
+
+
 def flow():
+    return depth_frame(synthetic_window(c, j % 2 == 0) for j, c in enumerate(CODES))
+
+
+def single_frame():
     plus = np.arange(100) % 2 == 0
     df = pd.DataFrame(
         {
@@ -194,6 +238,18 @@ def reference(items, refill=True, free=7000000):
 def probe(root):
     root = Path(root)
     parts = panel()
+    single = single_frame()
+    session = load(DAYS[0], prepare(parts, single)[DAYS[0]])
+    negative = AccountDay(
+        account.initial(seed()), session, session.new_executor(), "CSI2000"
+    ).run(freeze(session, HeadFirst())["F"])
+    if (
+        not single.clock_match.all()
+        or len(negative["intents"]) != len(single)
+        or any(i["reject"] != "missing_factor" for i in negative["intents"])
+        or negative["orders"]
+    ):
+        raise ValueError("single snapshot eligibility")
     frame = flow()
     data = prepare(parts, frame)
     original, _, _ = reference(data[DAYS[0]], False)
@@ -215,7 +271,7 @@ def probe(root):
         "feature": "flow_depth_v1+synthetic",
         "label": "absolute_bp",
         "execution": "synthetic_tape",
-        "attempt_id": "join.w2.engineering",
+        "attempt_id": "join.w3.engineering",
     }
 
     def execute(loader):
@@ -237,6 +293,18 @@ def probe(root):
     summary = {
         "synthetic": True,
         "revision": rev,
+        "depth_proof": {
+            "synthetic_only": True,
+            "single_frame_matches": int(single.clock_match.sum()),
+            "single_frame_missing_factor": len(negative["intents"]),
+            "single_frame_orders": len(negative["orders"]),
+            "windows": frame.code.nunique(),
+            "input_snapshots": sum(
+                len(w.frames) for w in frame.loc[frame.side == "buy", "window"]
+            ),
+            "eligible_sides": results[0]["coverage"]["F"]["eligible"],
+            "source_sha256": _hash(frame),
+        },
         "reentry": True,
         "attempt": attempt,
         "priority2": original,
