@@ -521,3 +521,41 @@ python -B -m "$module" verify --admit-sha "$gate_sha256"
 `read_allocation(output绝对路径, lock文件SHA256, 日期, 池, 臂, 预算, 方法)`
 仅读取 output/lock.json 与其签收的 plans 日片。逐股金额留原机，核价另存 days，
 独立汇总在 full.json。严格净额使用 net_per_day，缺测部分不填零。所有金额均为人民币元。
+
+### W30 补仓成本与决策前净分
+
+仅在原 model 工作树用已签脱敏回执复算。沿用 W29 的本机 Python 环境，仓库根目录执行。
+登记文件、合成门和结果分别在模块 `.local/w30/` 的 `registration.json`、`gate.json` 和
+`model-w30-receipt.json`。同版本重入校验字节一致性，禁止覆盖。
+
+```powershell
+$module = 'research.t0_index_alpha.model.cost_bridge'
+foreach ($phase in 'register','gate','run','verify') {
+    python -B -m $module $phase
+    if ($LASTEXITCODE -ne 0) { break }
+}
+```
+
+`per_observed_day_yuan` 按池、预算、预测臂分组。金额均为有证日均元，count 和 no_long
+是日均股数目，utilization 含买费。before 为全板前 2% 与前日正权重交集，
+after 为原序按余额补齐。added 是相减结果。两个板块共用一笔钱，配平系数按整日两板合计计算。
+equal.net 是逐日配平差，scale_net 是未配平差减配平差。缺日及未知分项不填零。
+W24 可还原三臂逐日原持资金。若该日原买入本金为 P，补满本金为 F，
+配平后的原名单变化为 (P/F−1) 乘原向量。新增配平净额由 equal.net 扣去此项。
+等本金下买费差为零，卖费差为净差乘 0.00059/0.99941。
+要拆配平中价与两端价差，还需逐日新增三分项或其与 P/F 的乘积和。
+W29 切片只含净额和本金，可还原双端费及扣价差后毛额。板块与分期没有交叉表。
+
+`shards.Source.panel` 的诊断路径缺逐源实收，标签早 5 秒，历史 sigma 还需成熟凭证。
+`comparison._predict` 对归一化预测加内折偏置再乘事前波动率，单位 bp。
+344 列的列序签名无法证明各列实收。特征在决策时刻才解锁，留给推断和排序的保证时长为零。
+同刻完成仅用于合成边界测试。不得从窗口标签、当天成交量、停牌或事后缺失推断资格。
+
+`net_rank.signed_day` 接收原机 W29 已锁目录、日期、池、六臂之一、预算、方法、
+同日毛分包、事前证据包及两份独立验签摘要。字段和单位见 `cost_bridge.synthetic`，
+时间均为沪深当地午夜起纳秒，权重早于当日可用记 0。原生与共同池分别保留原席位，
+同板按还原毛分减静态买卖一价差及双端费排序，平分按代码升序。
+原席位缺证则留空，不能回收对应金额。净排序缩至原覆盖本金与新可投本金较小者。
+独立弃单只比较绝对分大于估计成本的原席位，保留原金额。相对分无绝对截距，不作弃单。
+`orders` 为逐键本金元，`equal_rank/equal_skip` 顺序为原覆盖、对照，空配对留未知。
+所有逐键输出只留原机。旧臂仅做历史对照。无真实成交、库存或账户资格。
