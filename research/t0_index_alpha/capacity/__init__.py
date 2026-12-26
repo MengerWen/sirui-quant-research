@@ -568,3 +568,30 @@ def measure_sequence(batches):
             remaining[index] = pool
             result[index] = _measure(account, first, available)
         yield result
+
+
+def usable_codes(day: date, codes: list[str] | tuple[str, ...]) -> tuple[str, ...]:
+    """交易所代码空间。只接收原始严格递增的六位代码，不转换证券身份。"""
+    if type(day) is not date or not START <= day <= END or day.weekday() >= 5:
+        raise ValueError("名单日期越界")
+    if type(codes) not in (list, tuple) or not 0 < len(codes) <= 8192:
+        raise ValueError("名单类型或长度错误")
+    active, stale = (_OLD, _NEW) if day < _CHANGE else (_NEW, _OLD)
+    previous = ""
+    kept = []
+    for code in codes:
+        if (
+            type(code) is not str
+            or code <= previous
+            or not re.fullmatch(r"(?:00[0-3]|30[0-2]|60[0135]|688)[0-9]{3}", code)
+        ):
+            raise ValueError("未知、重复或乱序代码")
+        previous = code
+        stock = ("XSHG" if code.startswith("6") else "XSHE", code)
+        if stock == stale:
+            if active[1] not in codes:
+                raise ValueError("缺少当日有效码")
+            continue
+        _exchange_stock(stock, day)
+        kept.append(code)
+    return tuple(kept)

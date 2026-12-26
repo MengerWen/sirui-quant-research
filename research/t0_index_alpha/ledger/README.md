@@ -72,3 +72,42 @@ PYTHONPATH=".:因子/algobench/src:scripts" python -B -m research.t0_index_alpha
 ```powershell
 & $py -X utf8 -m research.t0_index_alpha.ledger.w3 D:/Staging/sirui-worktrees/t0ia-exec/.local-output/t0ia-exec/w3/sample.csv
 ```
+
+## 四日指数参照与账户复核
+
+### 函数级复用评核
+
+- 复用 be15b33bd 的 base.ledger.FILES 首组摘要、base.history.SIZES 和 rates 的前收分母。base.ledger.packet 的日期不同，history.load 解析整段账户，均不调用。对已签收的纯开发期匿名日报先流式核签，只取目标日期的 index2000_bp，按三表逐值相等验收。历史 305adb265 的 cashbridge_report、cashfive_report 和 headfirst_report 复用同源指数。三表一致只能确认历史参照，不能充当独立指数源。
+- 消费 account.finish 现有 metrics，与 95dca38ee 的 join._summary 和 agreement.diagnose 同口径。只做日终算术，不初始化、推进或重跑账户。用 account.CAPITAL、EPS 和 run.digest、publish 复用金额尺度、摘要与原子发布。历史三表、主控签收和上游程序只读。本机单进程，常量规模输出，按一行缓冲。
+- 沿用 im_gate.MANIFEST、SLICE 与 im.prepare、settle 的证据要求。旧 im_gate.panel 会读完整开发期封存片，本次只核清单和签收摘要。未读日线、分钟行情或跨期原表。
+
+### 复验和输入边界
+
+沿用本页 Windows 环境，从仓库根执行下列命令。单独指定测试文件，避免触发账户回放。输出 w5-reference.json 采用 run.publish 的 body 和 sha256 格式。再次执行只接受相同内容。
+
+```powershell
+& $py -B -X utf8 -m research.t0_index_alpha.ledger.reference_gate
+$r=(Get-Content -Raw -Encoding utf8 "$o/w5-reference.json" | ConvertFrom-Json).body
+$r.prior_pair.days | ForEach-Object {
+  [pscustomobject]@{day=$_.date; index_bp=$_.index2000_bp; off_rel=$_.off.relative_bp; on_rel=$_.on_derived.relative_bp; nav_gap=$_.on_minus_off.relative_gap_bp; fixed_gap=$_.on_minus_off.fixed_gap_bp}
+} | Format-Table
+$id=Get-Date -Format yyyyMMdd-HHmmssfff
+& $py -X utf8 scripts/run_windows_pytest.py --log "$o/$id.log" --timeout 120 -- "$d/tests/test_reference.py" -q -p no:cacheprovider --tb=short --basetemp "$o/tmp-$id"
+```
+
+- 本机固定读取任务目录的 wave_spec、base-w8-verified、ledger-w3-verified、join-w8-verified、join-w8-handoff、capacity-w10-verified 和已封存目录清单。三表在 t0-live-20261221/wangly 下的 cashbridge、cashfive、headfirst 子目录。逐日只解析四个日期的指数列。未读旧账户损益。输出仅供内部算术核对，禁止扩样或据此挑选策略。
+- prior_pair 是独立的 agreement_flow_account_am_v1 旧实验。用 capacity 逐分核过的固定股数关 T 净值和 join 已签收的每日损益差，在首日同一亿元、零外部流量假设下推算 on_derived 的净值。该假设来自 95dca38ee 的 agreement_feed.reference 使用 Day 默认外部流量。该实验无分红、调仓或对冲，保留原价估值。仅可据此验证公式，不能填入新三户。
+- target 保留三户待签收空值。实际使用时向 reference.compare_score(index2000_bp, receipt) 传入上述 body 的指数映射和 join@3319e65f5 的 score_accounts.paired 已验摘要本体。外部文件签名和同一版本、期初股数、执行器身份由调用方先核对。off 映射到 C，D 和 T 直接沿用，核对 bridge 的 new_off、old_off、new_old。缺臂留空，停掉的路径不能重启，native_unpaired 单独标记。无需载入订单。若只核单日，调用 reference.compare_day(date, index2000_bp, metrics)，各户传 account.finish 原指标。
+- 现金净流入为正、净流出为负。损益 P = 期末净值 − 前收净值 V − 净流入 F。相对收益为 P/V × 10000 − 同日指数 bp，两个账户相减后指数抵消。固定本金差为 (P左 − P右)/10000 bp。写 r=P/V，则损益差等于 V左 × (r左 − r右) + (V左 − V右) × r右。期末净值差另加前收净值差和净流入差。未知流量不补零，非零流量沿用前收分母，未推断日内资金时点或时间加权收益。缺 CSI1000 及逐日基差时不提供剔基差收益。
+
+### 期指与调仓的最短补证路径
+
+| 项目 | 本机可复核的边界 | 获准后在同机核对 |
+|---|---|---|
+| IM 结算 | ledger-w3 的 9 月 30 日以 27 日为前日。25、26 日只有开发期封存目录范围。回执没有各合约的结算原值。 | 先在 wangly 核原目录 d2d954d7 和 futures_daily 7b438163。用源端按日过滤的只读切片核合约、结算、收盘、前持仓及首日昨结凭证。首日所需前日证据若未获准则留空。 |
+| 到期表 | 305adb265 的 sz_native/prepare_sz.futures_data 指向 TRANSFER_MANIFEST 121199cd 下的 contract_information.json。现有目录未签收该表。 | 仅验事前发布的 listed_date、last_trading_date 与版本日期，传 im.Session.last_trade 和 schedule_asof。无证仅能按前持仓诊断。 |
+| IM 成交 | im.prepare 接受独立 im.Fill。w3 无成交，分钟分区统计不含回报。 | 核 14:57 后、15:00 前的实际成交、数量、合约、方向、回报时刻及来源。缺证不成交。日线结算只做盯市，收盘价不补成交。 |
+| CSI1000 | 旧 prepare_sz.index_close 指向 indices/日.parquet 的 000852.XSHG 15:00 收盘，目录仅有 CSI300 基准。 | 核四日收盘和昨收凭证后按小数日收益传 csi1000_return，仅供 im.settle 分离基差。CSI2000 另需独立签收指数序列才能升级基准。 |
+| 调仓与公司行动 | capacity-w10 的四日申报前收有差异，w11 名册只证代码覆盖。价格差和复权因子都不能证明分红、送转或调仓成交。 | 在 wenjie 原库存机核事前生效权重、调仓申请和回执、除权日及到账凭证。用 Intent(kind="base") 和 Day.actions 接原账簿。缺证保留无调仓无分红假设。 |
+
+两机证据分别就地核对。先拿到同机同版本的四日匿名摘要再做配对。未签收前不搬运明细，不重跑账户。
