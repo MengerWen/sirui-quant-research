@@ -141,7 +141,11 @@ def inputs(task, out, files):
         "memory": "resident_linear",
         "deps": sha(encode(files)),
         "revision": git("rev-parse", "HEAD").decode().strip(),
-        "scripts": {f.name: sha(f.read_bytes()) for f in HERE.iterdir() if f.is_file()},
+        "scripts": {
+            f.name: sha(f.read_bytes().replace(b"\r\n", b"\n"))
+            for f in HERE.iterdir()
+            if f.is_file()
+        },
         "binding": publish(out / "binding.json", contract),
     }
     return publish(out / "plan.json", plan), plan, audit, b, ctrl

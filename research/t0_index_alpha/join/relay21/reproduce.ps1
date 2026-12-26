@@ -2,7 +2,7 @@ param([Parameter(Mandatory)][string]$Task,[Parameter(Mandatory)][string]$Out,
       [string]$Python='D:/DevEnv/Miniconda3/python.exe')
 $ErrorActionPreference='Stop'
 $base=Join-Path (Split-Path $PSScriptRoot) 'outputs'
-$env:PYTHONPATH="$base/locked;$base/w19-libs"
+$env:PYTHONPATH=".;scripts;$base/locked;$base/w19-libs"
 $env:GIT_NO_LAZY_FETCH='1'
 $env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
 $env:OPENBLAS_NUM_THREADS=$env:MKL_NUM_THREADS=$env:OMP_NUM_THREADS='1'
