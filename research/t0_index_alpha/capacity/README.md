@@ -262,3 +262,59 @@ python -B -m research.t0_index_alpha.capacity.roster \
  --valuation /tmp/wenjie-t0ia-capacity-w10/valuation \
  --output /tmp/wenjie-t0ia-capacity-w11/usable
 ```
+
+## 开发期逐日库存输入
+
+| 入口 | 复用决定和边界 |
+|---|---|
+| 305adb265 的 sz_native/prepare_sz.py 中 stock_days、day_project | 复用深市投影单日布局和键列摘要。stock_days 整读历史名单、沿用旧价并用成员标志生成等权，不能作为实收权重和可卖证明。禁止执行旧生产器。 |
+| ed941d030907 的 model.factor_check.projected | 按同一轴和 NaN 口径验签。原入口固定四日并拼表，这里逐日只取 0、2、7、8、9 列，历史正权重仅计数。沪市必须另有独立日片。 |
+| prior.previous_day、inventory.position、roster._select | 保持九月四日锁。新日历按原 308 日摘要校验。复用 usable_codes、_exchange_stock、inventory._tick、_lot，不用当日成交或收盘筛股。 |
+| known_weights、Account、compare | 复用发布、实收、生效与独立名单校验以及整数分定仓口径。调仓差额只供账簿定单，只有签收结算能修改现金和股数。 |
+| day_source.commit_bytes、_unique | 逐日原子提交匿名摘要，按原输入确定性重放已提交前缀并比对，不重复向账簿发单。 |
+
+### 输入、缺件和交接
+
+原日历取自 `base-w11-verified.json` 的 `calendar.txt`。起始日为 2024-07-01，首个前交易日为 2024-06-28，末日为 2025-09-30。按原文件日期加 LF 重建的 SHA-256 必须等于 `projection.CALENDAR`。不与四日入口共享日期白名单。
+
+`projection.sources(root, pin)` 先验独立签收的 `manifest.json`。根字段为 `history`、`calendar_sha256`、`codes_sha256`、`days`，前三项分别锁定 `projection.HISTORY/CALENDAR/AXIS`。母轴 `codes.txt` 和 `joint-codes.txt` 必须同版。days 使用按序的 308 个 ISO 日期键，每项是原 `day_project` 的 day、rows、key_sha、column_sha 加 previous 和 opening_sha256。投影未获签收时该日写 null，只有开盘凭证缺失时 opening_sha256 写 null。不得拿待验文件自签或读取跨期表补缺。原版本入口位于 `因子/algobench/native/d5_twoway_ledger/sz_native/prepare_sz.py`，blob 为 `dc0d8b9c6013c38c5be366086bb809d7243a8159`。
+
+| 本机未核的实物 | 对接约定与缺证处理 |
+|---|---|
+| 深市 `projection/YYYY-MM-DD.bin` 与 308 份按日列摘要 | 逐日检查 52 列头、严格递增索引、交易所原码及逐列 SHA。缺日记 projection。签收内容冲突直接终止。 |
+| 两市 `opening/YYYY-MM-DD.json` | 每日独立事前包，含 day、previous、received、proofs、release、rows、ledger。received 是所有必需证据均已收到的当日时点。无包列出全套缺项。只有投影可报深市代理覆盖，不能推导正式名单。 |
+| 独立成分与权重原件 | release 含 index、published、received、effective、valid_through、members 和 weights_ppb。只接受 932000.INDX 的交易所原码，成员与权重逐一相符，正整数十亿分比恰合十亿。拒绝零、缺口、等权代填和无证归一。 |
+| 两市事前状态及价格依据 | rows 每行字段见 `stream.ROW`。上市日须早于当日，退市日为 null 或晚于当日。reference、previous_close 分别为当日前收和前交易日原收，价格均为元。因子必须为正。只接 action 为 none 且两价相符的情形，发生公司行动、未证换码结转或价差时报缺，不能猜测调整。已证停牌冻结需求。lot 为最小股数和步长，sellable 为独立实收可卖股数。 |
+| 首日持仓、后续净变动及真实可卖证明 | 首日 ledger 仅含 cash_fen 和 shares，按前收逐分核一亿元。初始持股须全部可交收。此后仅接前日已结清现货账簿的 parent_sha256、changes、cash_delta_fen。parent_sha256 是前次 `Carry.digest`，净变动须含成本。未结腿、锁款、保证金或公司行动待处理时不得签发该简化结算。断链后禁止重新初始化。 |
+
+时点为 `[ISO日期, 北京时间午夜起纳秒]`，证券为 `[XSHG或XSHE, 六位代码字符串]`，权重与股数列表均按 `[证券, 整数]` 配对。proofs 按 `stream.PROOFS` 列出各原件 SHA-256。上游须逐日独立验真并签收单日包与清单，适配器验证签收绑定、字段和跨日恒等式，不能鉴定上游凭证真伪。完整合成结构见 `test_stream.opening`。
+
+`stream.iter_inputs(root: Path, pin: str, days: int, ns: int)` 顺序返回 `(Opening, report)`。已持有签收单日材料的调用方也可逐日调用 `adapt(day, ns, packet, project, prior)`，project 由 `projection.projected` 提供，prior 只接上一日的 state。issues 非空不得交易。首日用 `ledger.account.Seed(**opening.seed())`，后续沿已有账簿结转。`price_limits()` 给出以六位代码为键的涨跌停价字典对，单位元。按日核对账簿与 state 股数、现金，不能再次入账净变动。
+
+全市场信号冻结后才向分配层交付 account、release、marks 和 delta。marks 只有持仓与目标的前收参考，盘中调用 compare 时须另传覆盖全部申请和持仓的同期估值。delta 是按净资产 97% 和原权重、整手、可卖余额及单笔上限计算的有符号股数需求，须由账簿再核现金、卖出限制和成本。禁止用它直接覆盖持仓或视作成交。
+
+### 复验和工程门
+
+本机按仓库 Windows 测试规约运行。测试环境须含 pytest、psutil、numpy、pandas、pyarrow、pyyaml、scipy。合成负载输出在测试临时目录的 `test_synthetic_stream_budget0/synthetic-budget.json`，含测试进程峰值和 16 日适配耗时。
+
+```powershell
+$env:PYTHONPATH = "$PWD;$PWD/因子/algobench/src"
+$run = "D:/DevCache/tmp/sirui/capacity-" + [guid]::NewGuid().ToString('N')
+python -B scripts/run_windows_pytest.py --log "$run/test.log" --timeout 300 -- research/t0_index_alpha/capacity -p no:cacheprovider -q --tb=short --basetemp "$run/work"
+```
+
+下列命令留给已获机位且完成环境、锁与容量核验的主控。ROOT 为只读单日材料目录，PIN 为独立清单摘要，OUT 为本轮新目录，NS 为锁定决策时点，TARGET 为预先确定的全期墙钟秒数目标。
+
+```bash
+python -B scripts/run_guarded.py --repo-root "$PWD" --name capacity-stream \
+  --cpu-quota 1600% --memory-max 100G --memory-swap-max 0 \
+  --manifest-out "$OUT/guard.json" --log "$OUT/gate.log" -- \
+  python -B -m research.t0_index_alpha.capacity.stream --root "$ROOT" \
+  --manifest-sha256 "$PIN" --output "$OUT/audit" --days 16 --decision-ns "$NS"
+python -B scripts/verify_guard_efficiency.py --guard-json "$OUT/guard.json" \
+  --mode pure_cpu --workers 1 --threads-per-worker 1 --memory-scaling streaming_bounded \
+  --gate-memory-units 16 --full-memory-units 308 --gate-train-units 16 --full-train-units 308 \
+  --target-wall-seconds "$TARGET" --has-stage-checkpoint --max-memory-gib 85 --out-json "$OUT/efficiency.json"
+```
+
+同参重入保留 audit，另给新的 guard 和 log 路径。日摘要含来源、父摘要、缺件计数和可用时的状态摘要。summary-16.json 中 ready 必须等于 16，缺证退出码 2。工程门与同版独立审阅通过后，全期只将天数改为 308 并使用新输出目录。工作集为固定大小的签收清单、代码轴、一日材料及结转状态。按实际 guard 另核含 tmpfs 的峰值和零 swap，超过三分钟交项目守护。
