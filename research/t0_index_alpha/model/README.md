@@ -73,3 +73,23 @@ python -B -m research.t0_index_alpha.model.run_folds "${args[@]}" --output "$roo
 - 要求无复用，核对两个 `identity.json`、事件 SHA、各板块训练和校准摘要一致。B 的 `phases/diagnostic-*.json` 以 `fingerprint(report)` 签收，`report.summary` 与该次原始摘要相同，绑定 run_id、折回执及重入状态。每次重入另写一份，仅记校验阶段。
 - `report.stages` 按调用顺序记录相邻边界的 `wall_ns`、进程 `process_cpu_ns` 和自身 cgroup v2 的 `cpu_stat` 增量，时间计数单位为微秒，周期为次数。每段开头读取已加载库上限和 Arrow 配置，LightGBM 列记录传入参数。无采样线程或等待。缺失计数、计数器回退或不可用池均以 null 表示，不能当作零。
 - 比较两次 guard 的墙钟、CPU、峰值和限流占比。门槛仍为 `cpu_throttled_seconds / max(wall_seconds, 1) <= 0.10`。按阶段汇总 B 的限流增量，与 guard 全程差额单列，进程启动、计量初始化、独立回执落盘和退出均可能落在段外。若缺计数、范围不符、对照差异大或限流仅在开启记录时出现，不作归因。若完整记录下树训练段限流为零，即否定该次限流集中于树训练的解释。即使集中，也须另有实际并发证据才可判定线程池重叠。
+
+## 四日历史预测与固定买先探针对账
+
+### 函数复用评核
+
+- 既有 `run_folds._fold` 可能触发拟合。只读已签收的 A 折，核对外部回执、版本、身份、日期集、模型签名和内容摘要，复用 `DevSealedCatalog.read_parquet_bytes` 的行组日期校验。固定四日恰好覆盖原始 f2 文件。没有逐事件 B0、D4b 签收，不用日历简键替换。
+- 复用 factor 提交 `fd98625d0b896101d9e04edfeefd60a1fbe23fe5` 的 `prior_probes._pinned/_inputs/_rows/_quality/_publish`。先对前日名册与分数锁定排名，再打开独立签收的成交表。两表须耗尽全键流校验；限定深市买先与对应退出两帧，沪市时钟不进入本比较。逐档整数守恒、确认延迟、未平留仓、按原因汇总复用 `probe_costs.leg/prints/reconcile/aggregate` 及其合成夹具。整户收益接口不适用于互斥探针。
+- 沿用 `track_a_factor_factory` 的向上取整规则，按日、板块、绝对或相对目标分别取前日名册和三臂有效预测交集。分数降序、代码升序。2% 头部、2% 至 5% 增量、前 5% 和全交集，另报同一目标下 T 对 R、TR 对 R、TR 对 T 的进入与挤出。分母不随成交变化。单进程顺序扫描压缩表，主要成本为解压与全键核验，内存按常驻预测与单日名册线性计。机上仅持久化匿名签收、排名摘要和分组对账，供主控验收。
+
+### 复现与读数
+
+在固定提交的独立检出下，将上述 factor 提交的 `research/t0_index_alpha` 放在 PYTHONPATH 首位供 `import factor`，随后依次放入模型仓根、`scripts` 及 `因子/algobench/src`。核对两个检出 SHA 和清洁状态，直接调用现有单锁 guard，子命令如下。重入使用完全相同的输出目录。
+
+```sh
+python -B -m research.t0_index_alpha.model.cached --output /tmp/wangly-t0ia-model-w7/output
+```
+
+`cached.predictions` 只接受 w6 A 的固定回执。四日 `frozen.json` 均落盘后才读取 w8 执行签收。重入重新验签和复算，逐日 `audit.json` 与 `summary.json` 不一致即停。只报告 09:35:05 深市历史机制。原标签为 09:35–09:36 到 11:00–11:30 报价窗，探针为决策后 3 至 6 秒的固定股数买入及 11:20 决策卖出。退出定义不同。344 列缺逐笔实收，前日名册仅假设盘前已知，沪市时钟异常隔离。禁止推导交易资格或账户收益。
+
+`zero_declaration` 是名册未进入三臂交集的数量。每组 `not_submitted` 从完整板块名册扣除该组申请，另报 `not_opened`、`pending` 和余股。费用以千万分之一元计，成交额以分计，冲击已在成交额中。仅完整平仓的净额合计除以对应开仓额合计乘 10000 得 `conditional_bp`，无完整平仓时为空。减同日同板全交集的差值为 `conditional_minus_pool_bp`。各组是互斥模拟，不跨组累加。
