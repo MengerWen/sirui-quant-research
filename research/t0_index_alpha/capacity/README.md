@@ -207,3 +207,33 @@ python -B -m research.t0_index_alpha.capacity.inventory \
 - `inventory-anonymous.json` 按决策日列出分市覆盖、现金、来源摘要和 `inventory_sha256`。机内调用 `inventory.load_inventory(output, decision, inventory_sha256, initialize=False)`，decision 为 datetime.date。只读对应决策日 `932000.INDX/<决策日>/inventory.json`，返回逐股 positions 与 cash_fen。仅 9 月 25 日可传 initialize=True，连续账户此后需从账簿承接，其他快照只供独立诊断。
 - 以权重及该日收盘于下一交易日前可得为研究假设。收盘价须落在整分价位，保留原值，仅容许报价浮点表示的 2 ULP 尾差（最多 1e-8 分），逐市记录 tick_adjusted 数量。成交均价需在收盘价的 0.5 至 2 倍内，超出仅标记单位待核。缺价、零量、代码错市、成交数据不全、单位待核时，该项目标全留现金。每项模拟金额加残差等于原目标，整户模拟金额加现金等于 1 亿元。
 - 零量不证明全天停牌，instrument_daily 的上市状态不能证明可交易。停牌、跨日公司行动、历史实收和真实可卖股数缺独立证据，分别保留未知，正式资格关闭。模拟库存不包含建仓成交、手续费或结算记录。
+
+
+### 固定股数估值的函数复用评核
+
+| 入口 | 取用范围 |
+|---|---|
+| `inventory.load_inventory`、`prior.previous_day` | 四份已锁库存各自做现金诊断，连续账户只读首份初始化。独立用整数除法核对限价单上限、起点、步长及金额。 |
+| `close_pages.read_partition/check_pages`、`l1_io.fetch_l1_day` | 复用 25、26、27 日已签收的未复权收盘，30 日单独投影 close。四日分别投影 daily_bar 的 prev_close、limit_up、limit_down 与 adjustment_factor 的 ex_cum_factor。逐页检查完整性，分用途签收与重入。 |
+| `inventory._tick`、`day_source.commit_bytes` | 元价整分校验、原子写入与原样回读。逐日保存分子金额与净值分母，避免权重取整损失。 |
+| `l1_fetch.build_adjusted_daily`、`sse_reference` | 前者需要历史累计因子，后者以当日量识别停牌，两者均不用于事前参考或交易资格。单日因子仅作日终行动线索，缺行也不证明无行动。 |
+
+
+在专属服务器目录用同一套 guard 参数运行，工程门给命令加 `--fetch` 并指定独立输出目录。后续复验只读已签收缓存。
+
+```bash
+R=/tmp/wenjie-t0ia-capacity-w10
+python -B -m research.t0_index_alpha.capacity.valuation \
+  --old /tmp/wenjie-t0ia-capacity-w9 \
+  --cache "$R/anchors/raw/reference" --output "$R/valuation"
+```
+
+从独立签收的 `valuation-anonymous.json` 取得相应 SHA。root 指向输出目录，day 为 datetime.date。各接口只读指定的一个文件，按市场与六位代码关联，禁止用日终结果过滤当日预测或订单。
+
+| 接口 | 内容 |
+|---|---|
+| `valuation.load_initial(root, initial_sha256)` | 仅 9 月 25 日启动。rows 包含 24 日模拟成本、原权重、股数与未配置项目，现金随账户继承。 |
+| `valuation.load_reference(root, day, reference_sha256)` | 假设当日前收及涨跌停可见，valid_prices 仅检查价位顺序。没有实收时点，停牌和交易资格均未知。 |
+| `valuation.load_end(root, day, end_sha256)` | 日终原价、股数、成本、收盘市值与前收差额。每股权重按 market_value_fen / nav_fen 表示，现金同分母。持股缺价时市值与净值留空，禁止回填。 |
+
+逐股股数乘以申报前收减昨日原收的差额为 reference_gap_fen，乘以今收减申报前收的差额为 from_reference_fen。两项相加等于 price_change_fen。价格差不推定为公司行动或交易收益。缺独立凭证时始终关闭正式资格。snapshot_audits 的四份快照单独核对权重留现、整手残余、起点、上限与零量，不参与连续估值。
